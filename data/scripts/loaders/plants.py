@@ -11,7 +11,7 @@ from helpers.DBHelper import DB, generateDynamicQuery
 FILE_DIR = r"C:\Users\diego.SPLELAP133\Desktop\github\RRHH\data\excels"
 
 # database information
-database_info = {
+database_info_local = {
     'database': 'RRHH',
     'password': 'root',
     'host': '127.0.0.1',
@@ -20,10 +20,19 @@ database_info = {
     'port': 3306
 }
 
+database_info_cloud = {
+    'database': 'defta_Skills',
+    'password': 'AsjE5T?39)7$',
+    'host': 'vl28119.dinaserver.com',
+    'user': 'SkillsRW', 
+    'port': 3306,
+    'charset': 'utf8'
+}
+
 
 def main():
     # make the connection object to the database
-    database =  DB(database_info)
+    database =  DB(database_info_cloud)
     tableName = "plants"
 
     colsToKeep = ['plantCode', 'plantName', 'country', 'city']
