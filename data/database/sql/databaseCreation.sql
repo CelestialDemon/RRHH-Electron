@@ -253,26 +253,64 @@ CREATE TABLE scores (
 
 -- =========================================================
 -- TABLE: hierarchy
--- Stores supervisor–employee relationships
--- One supervisor can supervise multiple employees
+-- Stores reporting relationships between positions
+-- One supervisor position can supervise multiple positions
+-- A position cannot supervise itself
 -- =========================================================
 CREATE TABLE hierarchy (
-    supervisorId VARCHAR(7) NOT NULL,
-    supervisedId VARCHAR(7) NOT NULL,
+    supervisorPositionId INT NOT NULL,
+    supervisedPositionId INT NOT NULL,
 
-    PRIMARY KEY (supervisorId, supervisedId),
+    PRIMARY KEY (
+        supervisorPositionId,
+        supervisedPositionId
+    ),
 
-    CONSTRAINT chk_hierarchy_not_self
-        CHECK (supervisorId <> supervisedId),
+--     CONSTRAINT chk_hierarchy_not_self
+--         CHECK (supervisorPositionId <> supervisedPositionId),
 
-    CONSTRAINT fk_hierarchy_supervisor
-        FOREIGN KEY (supervisorId)
-        REFERENCES employees(employeeId)
+    CONSTRAINT fk_hierarchy_supervisor_position
+        FOREIGN KEY (supervisorPositionId)
+        REFERENCES positions(positionId)
+        ON UPDATE CASCADE
         ON DELETE CASCADE,
 
-    CONSTRAINT fk_hierarchy_supervised
-        FOREIGN KEY (supervisedId)
+    CONSTRAINT fk_hierarchy_supervised_position
+        FOREIGN KEY (supervisedPositionId)
+        REFERENCES positions(positionId)
+        ON UPDATE CASCADE
+        ON DELETE CASCADE
+);
+
+
+-- =========================================================
+-- TABLE: currentScores
+-- Stores the updated scores with a pointer to its corresponding 
+-- register in the scores table.
+-- One supervisor position can supervise multiple positions
+-- A position cannot supervise itself
+-- =========================================================
+CREATE TABLE currentScores (
+    employeeId VARCHAR(7) NOT NULL,
+    skillId INT NOT NULL,
+    scoreId INT NOT NULL,
+
+    PRIMARY KEY (employeeId, skillId),
+    UNIQUE (scoreId),
+
+    FOREIGN KEY (employeeId)
         REFERENCES employees(employeeId)
+        ON UPDATE CASCADE
+        ON DELETE CASCADE,
+
+    FOREIGN KEY (skillId)
+        REFERENCES skills(skillId)
+        ON UPDATE CASCADE
+        ON DELETE RESTRICT,
+
+    FOREIGN KEY (scoreId)
+        REFERENCES scores(scoreId)
+        ON UPDATE CASCADE
         ON DELETE CASCADE
 );
 
@@ -306,6 +344,12 @@ CREATE INDEX idx_scores_skill
 CREATE INDEX idx_scores_evaluator
     ON scores(evaluatedBy);
 
-CREATE INDEX idx_hierarchy_supervisor
-    ON hierarchy(supervisorId);
+CREATE INDEX idx_hierarchy_supervisorPosition
+    ON hierarchy(supervisorPositionId);
+    
+CREATE INDEX idx_hierarchy_supervisedPosition
+    ON hierarchy(supervisedPositionId);
+    
+CREATE INDEX idx_currentScores_skills_employee
+    ON currentScores(employeeId, skillId)
     
