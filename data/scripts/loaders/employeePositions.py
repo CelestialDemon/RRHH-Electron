@@ -2,6 +2,10 @@ import sys
 import pandas as pd
 
 from pathlib import Path
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
 from helpers.DBHelper import DB, generateDynamicQuery
 
 # path of the excel folder
@@ -23,23 +27,34 @@ def main():
     database =  DB(database_info)
     tableName = "employeepositions"
 
-    colsToSkip = [
-        'Nombre Completo', 
-        'Apellido', 
-        'Nombre', 
-        'Categoria', 
-        'categoryId', 
-        'Departamento', 
-        'Puesto', 
-        'Puesto especifico', 
-        'country', 
-        'plantCode', 
-        'departmentId'
+    # colsToSkip = [
+    #     'Nombre Completo', 
+    #     'Apellido', 
+    #     'Nombre', 
+    #     'Categoria', 
+    #     'categoryId', 
+    #     'Departamento', 
+    #     'Puesto', 
+    #     'Puesto especifico', 
+    #     'country', 
+    #     'plantCode', 
+    #     'departmentId'
+    # ]
+
+    colsToKeep = [
+        'employeeId',
+        'positionId', 
+        'specifications'
     ]
 
     # read the file
     df = pd.read_excel(Path(FILE_DIR).joinpath("employeepositions.xlsx"))
-    df = df.drop(columns=colsToSkip, errors='ignore')
+    # df = df.drop(columns=colsToSkip, errors='ignore')
+    df = df[colsToKeep]
+    df['specifications'] = df['specifications'].fillna('')
+
+    
+    
     [query, params] = generateDynamicQuery(tableName, df)
 
     database.execute_many(query, params)

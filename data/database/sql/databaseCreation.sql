@@ -16,34 +16,28 @@ CREATE TABLE plants (
 
 
 -- =========================================================
--- TABLE: departmentCategories
--- Stores department category names
+-- TABLE: employeeCategories
+-- Stores employee category names
 -- Example: Production, Quality, Maintenance, HR
 -- =========================================================
-CREATE TABLE departmentCategories (
-    categoryName VARCHAR(20) PRIMARY KEY
+CREATE TABLE employeeCategories (
+    categoryId INT PRIMARY KEY AUTO_INCREMENT, 
+    category VARCHAR(20) UNIQUE NOT NULL
 );
 
 
 -- =========================================================
 -- TABLE: departments
 -- Stores department information
--- Each department belongs to one plant and one category
+-- Each department belongs to one plant
 -- =========================================================
 CREATE TABLE departments (
     departmentId INT AUTO_INCREMENT PRIMARY KEY,
     departmentName VARCHAR(50) NOT NULL,
-    categoryName VARCHAR(20) NOT NULL,
     plantCode VARCHAR(15) NOT NULL,
 
     CONSTRAINT uq_departments_name_plant
         UNIQUE (departmentName, plantCode),
-
-    CONSTRAINT fk_departments_categories
-        FOREIGN KEY (categoryName)
-        REFERENCES departmentCategories(categoryName)
-        ON UPDATE CASCADE
-        ON DELETE RESTRICT,
 
     CONSTRAINT fk_departments_plants
         FOREIGN KEY (plantCode)
@@ -60,9 +54,16 @@ CREATE TABLE departments (
 -- =========================================================
 CREATE TABLE employees (
     employeeId VARCHAR(7) PRIMARY KEY,
-    employeeName VARCHAR(20) NOT NULL,
-    employeeSurname VARCHAR(50) NOT NULL,
-    employeeFullName VARCHAR(70) NOT NULL
+    `Name` VARCHAR(20) NOT NULL,
+    Surname VARCHAR(50) NOT NULL,
+    FullName VARCHAR(70) NOT NULL, 
+    categoryId INT NOT NULL,
+    
+    CONSTRAINT fk_employee_categories
+        FOREIGN KEY (categoryId)
+        REFERENCES employeeCategories(categoryId)
+        ON UPDATE CASCADE
+        ON DELETE RESTRICT
 );
 
 
@@ -96,7 +97,7 @@ CREATE TABLE positions (
 CREATE TABLE employeePositions (
     employeeId VARCHAR(7) NOT NULL,
     positionId INT NOT NULL,
-    specifications VARCHAR(50),
+    specifications VARCHAR(100),
 
     PRIMARY KEY (employeeId, positionId),
 
@@ -121,7 +122,7 @@ CREATE TABLE employeePositions (
 -- =========================================================
 CREATE TABLE skillGroups (
     skillGroupId INT AUTO_INCREMENT PRIMARY KEY,
-    skillGroup VARCHAR(100) NOT NULL,
+    skillGroup VARCHAR(150) NOT NULL,
 
     CONSTRAINT uq_skillGroups_name
         UNIQUE (skillGroup)
@@ -135,7 +136,7 @@ CREATE TABLE skillGroups (
 -- =========================================================
 CREATE TABLE skills (
     skillId INT AUTO_INCREMENT PRIMARY KEY,
-    skillName VARCHAR(100) NOT NULL,
+    skillName VARCHAR(200) NOT NULL,
     skillGroupId INT NOT NULL,
 
     CONSTRAINT uq_skills_name_group
@@ -149,19 +150,22 @@ CREATE TABLE skills (
 );
 
 
--- =========================================================
+-- ==========================================================================
 -- TABLE: departmentSkills
--- Stores which skills are required by department
+-- Stores the number of people that the department that should satisfy the skill level required 
+-- by their corresponding position.
 -- This is a many-to-many relationship between departments and skills
 -- requiredScore defines the expected score for that skill in that department
--- Required score allowed values: 0, 1, 2, 3, 4
--- =========================================================
+-- ==========================================================================
 CREATE TABLE departmentSkills (
     departmentId INT NOT NULL,
     skillId INT NOT NULL,
-    requiredScore INT DEFAULT 0,
+    requiredPeople INT NOT NULL DEFAULT 0,
 
     PRIMARY KEY (departmentId, skillId),
+
+    CONSTRAINT chk_required_people
+        CHECK (requiredPeople >= 0),
 
     CONSTRAINT fk_departmentSkills_departments
         FOREIGN KEY (departmentId)
@@ -173,10 +177,37 @@ CREATE TABLE departmentSkills (
         FOREIGN KEY (skillId)
         REFERENCES skills(skillId)
         ON UPDATE CASCADE
+        ON DELETE RESTRICT
+);
+
+-- =========================================================
+-- TABLE: positionRequirements
+-- Stores which skills are required by each position.
+-- This is a many-to-many relationship between positions and skills.
+-- requiredScore defines the expected score for that skill in that position.
+-- Allowed requiredScore values: 0, 1, 2, 3, 4.
+-- =========================================================
+CREATE TABLE positionRequirements (
+    positionId INT NOT NULL,
+    skillId INT NOT NULL,
+    requiredScore INT NOT NULL,
+
+    PRIMARY KEY (positionId, skillId),
+
+    CONSTRAINT fk_positionRequirements_positions
+        FOREIGN KEY (positionId)
+        REFERENCES positions(positionId)
+        ON UPDATE CASCADE
+        ON DELETE RESTRICT,
+
+    CONSTRAINT fk_positionRequirements_skills
+        FOREIGN KEY (skillId)
+        REFERENCES skills(skillId)
+        ON UPDATE CASCADE
         ON DELETE RESTRICT,
 
     CONSTRAINT chk_required_score
-        CHECK (requiredScore IN (0, 1, 2, 3, 4))
+        CHECK (requiredScore BETWEEN 0 AND 4)
 );
 
 
@@ -221,26 +252,27 @@ CREATE TABLE scores (
 
 
 -- =========================================================
--- TABLE: employeeAccess
--- Stores employee access configuration
--- Defines which departments each employee can access
+-- TABLE: hierarchy
+-- Stores supervisor–employee relationships
+-- One supervisor can supervise multiple employees
 -- =========================================================
-CREATE TABLE employeeAccess (
-    employeeId VARCHAR(7) NOT NULL,
-    departmentId INT NOT NULL,
+CREATE TABLE hierarchy (
+    supervisorId VARCHAR(7) NOT NULL,
+    supervisedId VARCHAR(7) NOT NULL,
 
-    PRIMARY KEY (employeeId, departmentId),
+    PRIMARY KEY (supervisorId, supervisedId),
 
-    CONSTRAINT fk_employeeAccess_employees
-        FOREIGN KEY (employeeId)
+    CONSTRAINT chk_hierarchy_not_self
+        CHECK (supervisorId <> supervisedId),
+
+    CONSTRAINT fk_hierarchy_supervisor
+        FOREIGN KEY (supervisorId)
         REFERENCES employees(employeeId)
-        ON UPDATE CASCADE
         ON DELETE CASCADE,
 
-    CONSTRAINT fk_employeeAccess_departments
-        FOREIGN KEY (departmentId)
-        REFERENCES departments(departmentId)
-        ON UPDATE CASCADE
+    CONSTRAINT fk_hierarchy_supervised
+        FOREIGN KEY (supervisedId)
+        REFERENCES employees(employeeId)
         ON DELETE CASCADE
 );
 
@@ -249,9 +281,6 @@ CREATE TABLE employeeAccess (
 -- INDEXES
 -- Improve filtering and query performance
 -- =========================================================
-
-CREATE INDEX idx_departments_category
-    ON departments(categoryName);
 
 CREATE INDEX idx_departments_plant
     ON departments(plantCode);
@@ -277,5 +306,6 @@ CREATE INDEX idx_scores_skill
 CREATE INDEX idx_scores_evaluator
     ON scores(evaluatedBy);
 
-CREATE INDEX idx_employeeAccess_department
-    ON employeeAccess(departmentId);
+CREATE INDEX idx_hierarchy_supervisor
+    ON hierarchy(supervisorId);
+    

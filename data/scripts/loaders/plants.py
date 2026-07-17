@@ -1,6 +1,10 @@
 import sys
 import pandas as pd
 from pathlib import Path
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
 from helpers.DBHelper import DB, generateDynamicQuery
     
 # path of the excel folder
@@ -22,8 +26,11 @@ def main():
     database =  DB(database_info)
     tableName = "plants"
 
+    colsToKeep = ['plantCode', 'plantName', 'country', 'city']
+
     # read the file
     df = pd.read_excel(Path(FILE_DIR).joinpath("plants.xlsx"))
+    df = df[colsToKeep]
     [query, params] = generateDynamicQuery(tableName, df)
 
     database.execute_many(query, params)
