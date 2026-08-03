@@ -1,0 +1,87 @@
+  <div id="AddQuantityPopup" class="popup-overlay">
+    <div class="popup">
+      <div class="popup__header">
+        <h3 class="popup__title">Add quantities</h3>
+        <svg class="icon icon--close icon--white--filter">
+          <use href="../../components/images/sprite.svg#plus_1"></use>
+        </svg>
+      </div>
+
+      <div class="popup__body">
+        <div class="popup__text-container">
+          <h3 class="popup__text-title">[This is a popup]</h3>
+        </div>
+        <div class="grid grid--1x2">
+          <div class="left field-input-group">
+            <span class="field-input-group__label">Time</span>
+            <div class="field-input-group__control">
+              <div class="field-input">
+                <label class="field-input__label" for="Input_From">From</label>
+                <div class="field-input__control">
+                  <input
+                    id="Input_From"
+                    name="Input_From"
+                    class="field-input__input"
+                    type="text"
+                    autocomplete="off"
+                    placeholder="dd/mm/yyyy"
+                    required
+                  />
+                </div>
+              </div>
+              <div class="field-input">
+                <label class="field-input__label" for="Input_To">To</label>
+                <div class="field-input__control">
+                  <input
+                    id="Input_To"
+                    name="Input_To"
+                    class="field-input__input"
+                    type="text"
+                    autocomplete="off"
+                    placeholder="dd/mm/yyyy"
+                    required
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="right field-input-group">
+            <span class="field-input-group__label">Data</span>
+            <div class="field-input-group__control">
+              <div class="field-input">
+                <label class="field-input__label" for="Input_Quantity">Quantity</label>
+                <div class="field-input__control">
+                  <input
+                    id="Input_Quantity"
+                    name="Input_Quantity"
+                    class="field-input__input"
+                    type="text"
+                    autocomplete="off"
+                    required
+                  />
+                </div>
+              </div>
+              <div class="field-input">
+                <label class="field-input__label" for="Input_Price">Price</label>
+                <div class="field-input__control">
+                  <input
+                    id="Input_Price"
+                    name="Input_Price"
+                    class="field-input__input"
+                    type="text"
+                    autocomplete="off"
+                    required
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="popup__tail">
+          <button id="cancelPopupButton" class="button button--cancel">Cancel</button>
+          <button id="confirmPopupButton" class="button button--insert">Confirm</button>
+        </div>
+      </div>
+    </div>
+  </div>

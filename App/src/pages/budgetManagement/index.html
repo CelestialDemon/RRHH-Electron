@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html  data-theme="dark" lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="stylesheet" href="../../../node_modules/tabulator-tables/dist/css/tabulator.min.css">
+  <link rel="stylesheet" href="../../style.css" />
+  <title>Budget app</title>
+</head>
+<body class="insert-table-page">    
+  <!-- top bar return + possible title -->
+  <div class="top-bar">
+    <div id="returnButton" class="top-bar__left">
+      <svg  class="icon icon--return-arrow icon--white--filter">
+        <use href="../../components/images/sprite.svg#return-arrow"></use>
+      </svg>
+    </div>
+    <h3 class="top-bar__title"></h3>
+    <div class="top-bar__right">
+      <div id="moon" class="menu--wrapper">
+        <svg class="icon icon--moon icon--white--filter">
+          <use href="../../components/images/sprite.svg#moon-white"></use>
+        </svg>
+      </div>  
+      <div id="sun" class="menu--wrapper hidden">
+        <svg class="icon icon--sun icon--white--filter">
+          <use href="../../components/images/sprite.svg#sun-white"></use>
+        </svg>
+      </div>    
+    </div> <!-- empty to balance flex -->
+  </div>
+
+  <div id="dataAnalysis" class="grid grid--1x1 full--screen">
+    <div class="center width--95">
+      <div class="grid grid--2x1 budget-management-panel full--screen">
+        <div class="budget-management-panel">
+          <div class="toolbar">
+            <div class="toolbar__element--grouped">
+              <span>
+                <h3 id="toolbarHeaderdtBudgetManagement" class="toolbar__header">Budget Manager</h3>
+              </span>
+
+              <div id="budgetScenarioSelectorContainer" class="toolbar__element">
+              </div>
+              <div id="copyBudgetScenario" class="toolbar__element">
+                <button class="button button--copy-budget-scenario" type="button">Copy Scenario</button>
+              </div>
+              <div id="deleteBudgetScenario" class="toolbar__element">
+                <button class="button button--reset" type="button">Delete Scenario</button>
+              </div>
+            </div>
+            <div class="toolbar__element--grouped">
+              <div class="toolbar__element">
+                <span id="BudgetStatus" class=""></span>
+              </div>
+              <div class="toolbar__element">
+                <span class="input--group input--group__search">
+                  <img src="../../components/images/search-glass.svg" alt="" class="image image--glass-search">
+                  <input id="dtBudgetManagementSearchFilter" type="text" class="input input--filter"
+                        placeholder="Search (e.g. Source, VehicleId, ...)">
+                </span>
+              </div>
+
+              <div class="toolbar__element">
+                <div class="menu--wrapper">
+                  <button id="btnColumnsdtBudgetManagement" class="button button--column" type="button">
+                    <span>Columns</span>
+                    <svg class="icon icon--triangle-right icon--inside-button">
+                      <use href="../../components/images/sprite.svg#triangle-right"></use>
+                    </svg>
+                  </button>
+
+                  <div id="colPickerdtBudgetManagement" class="dropdown dropdown--checkbox wider hidden"></div>
+                </div>
+              </div>
+
+              <div class="toolbar__element">
+                <div id="refreshButton" class="menu--wrapper">
+                  <svg class="icon icon--download-arrow icon--white--filter">
+                    <use href="../../components/images/sprite.svg#refresh-double"></use>
+                  </svg>
+                </div>
+              </div>
+
+              <div class="toolbar__element">
+                <div id="removeFiltersdtBudgetManagement" class="menu--wrapper">
+                  <svg class="icon icon--download-arrow icon--white--filter">
+                    <use href="../../components/images/sprite.svg#filter-xmark"></use>
+                  </svg>
+                </div>
+              </div>
+
+              <div class="toolbar__element">
+                <div id="databaseUploadButton" class="menu--wrapper">
+                  <svg class="icon icon--database-upload icon--white--filter">
+                    <use href="../../components/images/sprite.svg#database-upload"></use>
+                  </svg>
+                </div>
+              </div>
+
+              <div class="toolbar__element">
+                <div id="downloaddtBudgetManagement" class="menu--wrapper">
+                  <svg class="icon icon--download-arrow icon--white--filter">
+                    <use href="../../components/images/sprite.svg#download-arrow"></use>
+                  </svg>
+                  <div class="dropdown dropdown--menu hidden">
+                    <div id="downloadCSVdtBudgetManagement" class="selector selector--menu">Export to .csv</div>
+                    <div id="downloadExceldtBudgetManagement" class="selector selector--menu">Export to excel</div>
+                  </div>
+                </div>
+              </div>
+              <div class="toolbar__element">
+                <div id="showGraphBudgetManagement" class="menu--wrapper">
+                  <svg class="icon icon--graph-growth icon--white--filter">
+                    <use href="../../components/images/sprite.svg#graph_growth"></use>
+                  </svg>
+                  <div class="dropdown dropdown--menu hidden">
+                    <div id="downloadCSVdtBudgetManagement" class="selector selector--menu">Export to .csv</div>
+                    <div id="downloadExceldtBudgetManagement" class="selector selector--menu">Export to excel</div>
+                  </div>
+                </div>
+              </div>
+              <div class="toolbar__element">
+                <div id="showAnalysisBudgetManagement" class="menu--wrapper">
+                  <svg class="icon icon--graph-growth icon--white--filter">
+                    <use href="../../components/images/sprite.svg#budget-cost"></use>
+                  </svg>
+                  <div class="dropdown dropdown--menu hidden">
+                    <div id="downloadCSVdtBudgetManagement" class="selector selector--menu">Export to .csv</div>
+                    <div id="downloadExceldtBudgetManagement" class="selector selector--menu">Export to excel</div>
+                  </div>
+                </div>
+              </div>
+              <div class="toolbar__element">
+                <div id="addQtyBudgetManagement" class="menu--wrapper">
+                  <svg class="icon icon--plus icon--green">
+                    <use href="../../components/images/sprite.svg#plus_1"></use>
+                  </svg>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="grid--1x2 dist--82-18 budget-management">
+            <div class="left no--left--padding grid grid--1x1 full--screen">
+              <div class="center no--padding">
+                  <div id = 'containerdtBudgetManagement' class="tabulator-wrapper"></div>
+                  <div id = 'containerdtBudgetManagementBarGraph' class="graph-wrapper graph-wrapper--management hidden"></div>
+              </div>
+            </div>
+            <div class="right" style="padding-top:30px; padding-left: 0px; padding-right: 0px;  ">
+              <section id="summaryTotalsdtBudgetManagement" class="summary-totals" aria-label="Budget totals summary">
+                <div class="header">Totals</div>
+                <div id="summaryTotalsBodydtBudgetManagement" class="body"></div>
+              </section>
+            </div>
+          </div>
+        </div>
+        <div class="grid--1x1 full--screen">
+          <div class="center no--padding">
+            <div id = 'downTableContainer' class="grid grid--1x4 full--screen">
+              <div class="left no--padding">
+                <h6 class="table--title">Quantity</h6>
+                <div id = 'containerdtBudgetQtyView' class="tabulator-wrapper"></div>
+              </div>
+              <div class="center">
+                <h6 class="table--title">Prices</h6>
+                <div id = 'containerdtBudgetPriceView' class="tabulator-wrapper"></div>
+              </div>
+              <div class="center">
+                <h6 class="table--title">Price Changes</h6>
+                <div id = 'containerdtBudgetPriceChangesAppView' class="tabulator-wrapper"></div>
+              </div>
+              <div class="right no--padding">
+                <h6 class="table--title">Quantity Changes</h6>
+                <div id = 'containerdtBudgetQtyChangesAppView' class="tabulator-wrapper"></div>
+              </div>
+            </div>
+            <div id = 'downGraphContainer' class="grid grid--1x3 graph-grid graph-grid--budget-evolution full--screen hidden">
+              <div class="left graph-panel">
+                <h6 class="table--title">Quantity Evolution (Units)</h6>
+                <div id = 'containerQuantityGraph' class="graph-wrapper"></div>
+              </div>
+              <div class="center graph-panel">
+                <h6 class="table--title">Amount Evolution (EUR)</h6>
+                <div id = 'containerAmountGraph' class="graph-wrapper"></div>
+              </div>
+              <div class="right graph-panel">
+                <h6 class="table--title">Price Evolution (EUR)</h6>
+                <div id = 'containerPriceViewGraph' class="graph-wrapper"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    
+  <div id="budgetAddQuantityPopupContainer" class="popup-overlay hidden">
+  </div>
+
+  <div id="copyScenarioPopupContainer" class="popup-overlay hidden">
+  </div>
+    
+  <!-- grid 1x1 with the table in the center (this is the idea behind the full-screen class) -->
+  <script src="../../../node_modules/arquero/dist/arquero.min.js"></script>
+  <script src="../../../node_modules/tabulator-tables/dist/js/tabulator.min.js"></script>
+  <script src="../../../node_modules/echarts/dist/echarts.js"></script>
+  <script type="module" src="./renderer.js"></script>
+</body>
+</html>

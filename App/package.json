@@ -1,0 +1,23 @@
+{
+  "name": "my-electron-app",
+  "author": "CelestialDemon",
+  "version": "1.0.0",
+  "description": "Budget app",
+  "main": "main.js",
+  "type": "module",
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron .",
+    "build": "echo \"(Optional) Add build script later\""
+  },
+  "devDependencies": {
+    "electron": "^31.7.7"
+  },
+  "dependencies": {
+    "arquero": "^8.0.3",
+    "echarts": "^6.1.0",
+    "mysql2": "^3.15.3",
+    "tabulator-tables": "^6.3.1",
+    "xlsx": "^0.18.5"
+  }
+}

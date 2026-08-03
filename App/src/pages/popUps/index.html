@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html data-theme="dark" lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="stylesheet" href="../../../node_modules/tabulator-tables/dist/css/tabulator.min.css">
+  <link rel="stylesheet" href="../../style.css" />
+  <title>Budget app</title>
+</head>
+<body class="insert-table-page">
+  <!-- top bar return + possible title -->
+  <div class="top-bar">
+    <div id="returnButton" class="top-bar__left">
+      <svg class="icon icon--return-arrow icon--white--filter">
+        <use href="../../components/images/sprite.svg#return-arrow"></use>
+      </svg>
+    </div>
+    <h3 class="top-bar__title"></h3>
+    <div class="top-bar__right">
+      <div id="moon" class="menu--wrapper">
+        <svg class="icon icon--moon icon--white--filter">
+          <use href="../../components/images/sprite.svg#moon-white"></use>
+        </svg>
+      </div>
+      <div id="sun" class="menu--wrapper hidden">
+        <svg class="icon icon--sun icon--white--filter">
+          <use href="../../components/images/sprite.svg#sun-white"></use>
+        </svg>
+      </div>
+    </div>
+  </div>
+
+  <!-- grid 1x1 with the table in the center -->
+  <div class="grid grid--1x1 full--screen">
+    <div class="center width--70">
+      <div class="toolbar">
+        <div class="toolbar__element--grouped">
+          <span>
+            <h3 id="toolbarHeaderMainTable" class="toolbar__header">Budget Price Setting</h3>
+          </span>
+
+          <div id="budgetScenarioSelectorContainer" class="toolbar__element"></div>
+        </div>
+
+        <div class="toolbar__element--grouped">
+          <div class="toolbar__element">
+            <span class="input--group input--group__search">
+              <img src="../../components/images/search-glass.svg" alt="" class="image image--glass-search">
+              <input
+                id="MainTableSearchFilter"
+                type="text"
+                class="input input--filter"
+                placeholder="Search (e.g. Source, VehicleId, ...)"
+              >
+            </span>
+          </div>
+
+          <div class="toolbar__element">
+            <div class="menu--wrapper">
+              <button id="btnColumnsMainTable" class="button button--column" type="button">
+                <span>Columns</span>
+                <svg class="icon icon--triangle-right icon--inside-button">
+                  <use href="../../components/images/sprite.svg#triangle-right"></use>
+                </svg>
+              </button>
+
+              <div id="colPickerMainTable" class="dropdown dropdown--checkbox hidden"></div>
+            </div>
+          </div>
+
+          <div class="toolbar__element">
+            <div id="downloadMainTable" class="menu--wrapper">
+              <svg class="icon icon--download-arrow icon--white--filter">
+                <use href="../../components/images/sprite.svg#download-arrow"></use>
+              </svg>
+              <div class="dropdown dropdown--menu hidden">
+                <div id="downloadCSVMainTable" class="selector selector--menu">Export to .csv</div>
+                <div id="downloadExcelMainTable" class="selector selector--menu">Export to excel</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TABLE WRAPPER -->
+      <div id="insertContentMainTable" class="tabulator-wrapper">
+        <div id="containerMainTable"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="AddQuantityPopup" class="popup-overlay hidden">
+    <div class="popup">
+      <div class="popup__header">
+        <h3 class="popup__title">Add Quantities and Prices on Budget Scenarios</h3>
+        <svg class="icon icon--close icon--white--filter">
+          <use href="../../components/images/sprite.svg#plus_1"></use>
+        </svg>
+      </div>
+
+      <div class="popup__body">
+        <div class="popup__text-container">
+          <h3 class="popup__text-title">[[CompanyCode][CustomerPlantName][ProductCode][ProductName]]</h3>
+        </div>
+        <div class="grid grid--1x2">
+          <div class="left field-input-group">
+            <span class="field-input-group__label">Time</span>
+            <div class="field-input-group__control">
+              <div class="field-input">
+                <label class="field-input__label" for="Input_From">From</label>
+                <div class="field-input__control">
+                  <input
+                    id="Input_From"
+                    name="Input_From"
+                    class="field-input__input"
+                    type="text"
+                    autocomplete="off"
+                    placeholder="dd/mm/yyyy"
+                    required
+                  />
+                </div>
+              </div>
+              <div class="field-input">
+                <label class="field-input__label" for="Input_To">To</label>
+                <div class="field-input__control">
+                  <input
+                    id="Input_To"
+                    name="Input_To"
+                    class="field-input__input"
+                    type="text"
+                    autocomplete="off"
+                    placeholder="dd/mm/yyyy"
+                    required
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="right field-input-group">
+            <span class="field-input-group__label">Data</span>
+            <div class="field-input-group__control">
+              <div class="field-input">
+                <label class="field-input__label" for="Input_Quantity">Quantity</label>
+                <div class="field-input__control">
+                  <input
+                    id="Input_Quantity"
+                    name="Input_Quantity"
+                    class="field-input__input"
+                    type="text"
+                    autocomplete="off"
+                    required
+                  />
+                </div>
+              </div>
+              <div class="field-input">
+                <label class="field-input__label" for="Input_Price">Price</label>
+                <div class="field-input__control">
+                  <input
+                    id="Input_Price"
+                    name="Input_Price"
+                    class="field-input__input"
+                    type="text"
+                    autocomplete="off"
+                    required
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="popup__tail">
+          <button id="cancelPopupButton" class="button button--cancel">Cancel</button>
+          <button id="confirmPopupButton" class="button button--insert">Confirm</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="AddVolumesToVehiclePlantPopup" class="popup-overlay hidden">
+    <div class="popup">
+      <div class="popup__header">
+        <h3 class="popup__title">Add Volumes to Vehicle/Plant</h3>
+        <svg class="icon icon--close icon--white--filter">
+          <use href="../../components/images/sprite.svg#plus_1"></use>
+        </svg>
+      </div>
+
+      <div class="popup__body">
+        <div class="popup__text-container">
+          <h3 class="popup__text-title">[[CompanyCode][PlantName][Reference]]</h3>
+        </div>
+        <div class="grid grid--1x2">
+          <div class="left field-input-group">
+            <span class="field-input-group__label">Time</span>
+            <div class="field-input-group__control">
+              <div class="field-input">
+                <label class="field-input__label" for="Input_From">From</label>
+                <div class="field-input__control">
+                  <input
+                    id="Input_From"
+                    name="Input_From"
+                    class="field-input__input"
+                    type="text"
+                    autocomplete="off"
+                    placeholder="dd/mm/yyyy"
+                    required
+                  />
+                </div>
+              </div>
+              <div class="field-input">
+                <label class="field-input__label" for="Input_To">To</label>
+                <div class="field-input__control">
+                  <input
+                    id="Input_To"
+                    name="Input_To"
+                    class="field-input__input"
+                    type="text"
+                    autocomplete="off"
+                    placeholder="dd/mm/yyyy"
+                    required
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="right field-input-group">
+            <span class="field-input-group__label">Data</span>
+            <div class="field-input-group__control">
+              <div class="field-input">
+                <label class="field-input__label" for="Input_Quantity">Quantity</label>
+                <div class="field-input__control">
+                  <input
+                    id="Input_Quantity"
+                    name="Input_Quantity"
+                    class="field-input__input"
+                    type="text"
+                    autocomplete="off"
+                    required
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="popup__tail">
+          <button id="cancelPopupButton" class="button button--cancel">Cancel</button>
+          <button id="confirmPopupButton" class="button button--insert">Confirm</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- required renderer -->
+  <div id="AddVolumesToVehiclePlantPopup" class=" popup-overlay hidden">
+    <div class="popup">
+      <div class="popup__header">
+        <h3 class="popup__title">Create new record on quantity budget settings</h3>
+        <svg class="icon icon--close icon--white--filter">
+          <use href="../../components/images/sprite.svg#plus_1"></use>
+        </svg>
+      </div>
+
+      <div class="popup__body">
+        <div class="popup__text-container">
+          <h3 class="popup__text-title">[BudgetScenario]</h3>
+        </div>
+        <div class="grid grid--1x2 popup-field-groups-fit-content">
+          <div class="left field-input-group">
+            <span class="field-input-group__label">Defta Part Key</span>
+            <div class="field-input-group__control vertical">
+              <div class="field-input">
+                <label class="field-input__label" for="Input_From">Company Code</label>
+                <div class="field-input__control">
+                  <input
+                    id="Input_From"
+                    name="Input_From"
+                    class="field-input__input"
+                    type="text"
+                    autocomplete="off"
+                    required
+                  />
+                </div>
+              </div>
+              <div class="field-input">
+                <label class="field-input__label" for="Input_To">Customer Plant Code</label>
+                <div class="field-input__control">
+                  <input
+                    id="Input_To"
+                    name="Input_To"
+                    class="field-input__input"
+                    type="text"
+                    autocomplete="off"
+                    required
+                  />
+                </div>
+              </div>
+              <div class="field-input">
+                <label class="field-input__label" for="Input_To">Product Code</label>
+                <div class="field-input__control">
+                  <input
+                    id="Input_To"
+                    name="Input_To"
+                    class="field-input__input"
+                    type="text"
+                    autocomplete="off"
+                    required
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="right field-input-group">
+            <span class="field-input-group__label">Data</span>
+            <div class="field-input-group__control vertical">
+              <div class="field-input">
+                <label class="field-input__label" for="Input_Quantity">Type of Change</label>
+                <div class="field-input__control">
+                  <input
+                    id="Input_Quantity"
+                    name="Input_Quantity"
+                    class="field-input__input"
+                    type="text"
+                    autocomplete="off"
+                    required
+                  />
+                </div>
+              </div>
+
+            <div class="field-input">
+                <label class="field-input__label" for="Input_Quantity">From date</label>
+                <div class="field-input__control">
+                  <input
+                    id="Input_Quantity"
+                    name="Input_Quantity"
+                    class="field-input__input"
+                    type="text"
+                    autocomplete="off"
+                    placeholder="yyyy-mm-dd"
+                    required
+                  />
+                </div>
+              </div>
+
+            <div class="field-input">
+                <label class="field-input__label" for="Input_Quantity">To date</label>
+                <div class="field-input__control">
+                  <input
+                    id="Input_Quantity"
+                    name="Input_Quantity"
+                    class="field-input__input"
+                    type="text"
+                    autocomplete="off"
+                    placeholder="dd/mm/yyyy"
+                    required
+                  />
+                </div>
+              </div>
+
+            <div class="field-input">
+                <label class="field-input__label" for="Input_Quantity">Value</label>
+                <div class="field-input__control">
+                  <input
+                    id="Input_Quantity"
+                    name="Input_Quantity"
+                    class="field-input__input"
+                    type="text"
+                    autocomplete="off"
+                    required
+                  />
+                </div>
+              </div>
+
+            <div class="field-input">
+                <label class="field-input__label" for="Input_Quantity">Notes</label>
+                <div class="field-input__control">
+                  <input
+                    id="Input_Quantity"
+                    name="Input_Quantity"
+                    class="field-input__input"
+                    type="text"
+                    autocomplete="off"
+                    required
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="popup__tail">
+          <button id="cancelPopupButton" class="button button--cancel">Cancel</button>
+          <button id="confirmPopupButton" class="button button--insert">Confirm</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="copyScenario" class="popup-overlay">
+    <div class="popup">
+      <div class="popup__header">
+        <h3 class="popup__title">Copy Budget Scenario</h3>
+        <svg class="icon icon--close icon--white--filter">
+          <use href="../../components/images/sprite.svg#plus_1"></use>
+        </svg>
+      </div>
+
+      <div class="popup__body">
+        <div class="popup__text-container">
+          <h3 class="popup__text-title">[idBudget][BudgetScenario][time(00:00:00)]</h3>
+        </div>
+        <div class="input-field-container--wrapper__push-aside input-field-container--wrapper__push-aside--grow">
+            <!-- <div class="field-input-group__control"> -->
+                <div class="field-input" data-field-name="OriginalScenarioName">
+                    <label class="field-input__label" for="Input_From">Original Scenario Name</label>
+                    <div class="field-input__control">
+                    <input
+                        id="Input_From"
+                        name="Input_From"
+                        class="field-input__input"
+                        type="text"
+                        autocomplete="off"
+                        required
+                        value="Original Scenario Name"
+                    />
+                    </div>
+                </div>
+            <!-- </div> -->
+        </div>
+        <div class="input-field-container--wrapper__push-aside input-field-container--wrapper__push-aside--grow">
+            <!-- <div class="field-input-group__control"> -->
+                <div class="field-input" data-field-name="NewScenarioName">
+                    <label class="field-input__label" for="Input_From">New Scenario Name</label>
+                    <div class="field-input__control">
+                    <input
+                        id="Input_From"
+                        name="Input_From"
+                        class="field-input__input"
+                        type="text"
+                        autocomplete="off"
+                        required
+                    />
+                    </div>
+                </div>
+                <div class="field-input" data-field-name="NewScenarioDate">
+                    <label class="field-input__label" for="Input_To">New Scenario Date</label>
+                    <div class="field-input__control">
+                    <input
+                        id="Input_To"
+                        name="Input_To"
+                        class="field-input__input"
+                        type="text"
+                        autocomplete="off"
+                        placeholder="dd/mm/yyyy"
+                        required
+                    />
+                    </div>
+                </div>
+            <!-- </div> -->
+        </div>
+        <div class="input-field-container--wrapper__push-aside input-field-container--wrapper__push-aside--grow">
+            <div class="field-input-group">
+                <span class="field-input-group__label">Date Range For Original Budget Scenario</span>
+                <div class="field-input-group__control">
+                    <div class="field-input" data-field-name="OriginalScenarioFromDate">
+                        <label class="field-input__label" for="Input_From">From</label>
+                        <div class="field-input__control">
+                            <input
+                            id="Input_From"
+                            name="Input_From"
+                            class="field-input__input"
+                            type="text"
+                            autocomplete="off"
+                            required
+                            placeholder="dd/mm/yyyy"
+                            />
+                        </div>
+                    </div>
+                    <div class="field-input" data-field-name="OriginalScenarioToDate">
+                        <label class="field-input__label" for="Input_To">To</label>
+                        <div class="field-input__control">
+                            <input
+                            id="Input_To"
+                            name="Input_To"
+                            class="field-input__input"
+                            type="text"
+                            autocomplete="off"
+                            required
+                            placeholder="dd/mm/yyyy"
+                            />
+                        </div>
+                    </div>
+            
+                </div>
+            </div>
+        </div>
+        <div class="grid grid--1x3 popup-data-sources-grid">
+          <div class="left">
+            <div id="DeliveriesActivator" class="checkbox">
+              <label class="col-option">
+                <input type="checkbox" id="getDataFromDeliveries" name="getDataFromDeliveries" />
+                Get Data from Deliveries
+              </label>
+            </div>
+              <div class="field-input-group">
+                <span class="field-input-group__label">Date Range For Real Data</span>
+                <div class="field-input-group__control vertical">
+                  <div class="field-input deactivated" data-field-name="DeliveriesFromDate">
+                    <label class="field-input__label" for="Input_From">From</label>
+                    <div class="field-input__control">
+                      <input
+                        id="Input_From"
+                        name="Input_From"
+                        class="field-input__input"
+                        type="text"
+                        autocomplete="off"
+                        required
+                        placeholder="dd/mm/yyyy"
+                        readonly
+                      />
+                    </div>
+                  </div>
+                  <div class="field-input deactivated" data-field-name="DeliveriesToDate">
+                    <label class="field-input__label" for="Input_To">To</label>
+                    <div class="field-input__control">
+                      <input
+                        id="Input_To"
+                        name="Input_To"
+                        class="field-input__input"
+                        type="text"
+                        autocomplete="off"
+                        required
+                        placeholder="yyyy-mm-dd"
+                        readonly
+                      />
+                    </div>
+                  </div>
+                </div>
+              </div>
+          </div>
+          <div class="center">
+            <div class="checkbox">
+              <label class="col-option">
+                <input type="checkbox" id="getDataFromEdi" name="getDataFromEdi" />
+                Get Data from EDI
+              </label>
+            </div>
+              <div class="field-input-group">
+                <span class="field-input-group__label">Date Range For EDI Data</span>
+                <div class="field-input-group__control vertical">
+                  <div class="field-input deactivated" data-field-name="EDIFromDate">
+                    <label class="field-input__label" for="Input_From">From</label>
+                    <div class="field-input__control">
+                      <input
+                        id="Input_From"
+                        name="Input_From"
+                        class="field-input__input"
+                        type="text"
+                        autocomplete="off"
+                        required
+                        placeholder="yyyy-mm-dd"
+                        readonly
+                      />
+                    </div>
+                  </div>
+                  <div class="field-input deactivated" data-field-name="EDIToDate">
+                    <label class="field-input__label" for="Input_To">To</label>
+                    <div class="field-input__control">
+                      <input
+                        id="Input_To"
+                        name="Input_To"
+                        class="field-input__input"
+                        type="text"
+                        autocomplete="off"
+                        required
+                        placeholder="yyyy-mm-dd"
+                        readonly
+                      />
+                    </div>
+                  </div>
+                  <div class="field-input deactivate" data-field-name="EDIDateAnalysis">
+                    <label class="field-input__label" for="Input_To">EDI date</label>
+                    <div class="field-input__control">
+                      <input
+                        id="Input_To"
+                        name="Input_To"
+                        class="field-input__input"
+                        type="text"
+                        autocomplete="off"
+                        required
+                        placeholder="yyyy-mm-dd"
+                        readonly
+                      />
+                    </div>
+                  </div>
+                </div>
+              </div>
+          </div>
+          <div class="right">
+            <div class="checkbox">
+              <label class="col-option">
+                <input type="checkbox" id="getDataFromOem" name="getDataFromOem" />
+                Get Data from OEM
+              </label>
+            </div>
+              <div class="field-input-group">
+                <span class="field-input-group__label">Date Range For OEM Data</span>
+                <div class="field-input-group__control vertical">
+                  <div class="field-input deactivated" data-field-name="OEMFromDate">
+                    <label class="field-input__label" for="Input_From">From</label>
+                    <div class="field-input__control">
+                      <input
+                        id="Input_From"
+                        name="Input_From"
+                        class="field-input__input"
+                        type="text"
+                        autocomplete="off"
+                        required
+                        placeholder="yyyy-mm-dd"
+                        readonly
+                      />
+                    </div>
+                  </div>
+                  <div class="field-input deactivated" data-field-name="OEMToDate">
+                    <label class="field-input__label" for="Input_To">To</label>
+                    <div class="field-input__control">
+                      <input
+                        id="Input_To"
+                        name="Input_To"
+                        class="field-input__input"
+                        type="text"
+                        autocomplete="off"
+                        required
+                        placeholder="yyyy-mm-dd"
+                        readonly
+                      />
+                    </div>
+                  </div>
+                  <div class="field-input deactivated" data-field-name="OEMImportedDate">
+                    <label class="field-input__label" for="Input_To">Imported date</label>
+                    <div class="field-input__control">
+                      <input
+                        id="Input_To"
+                        name="Input_To"
+                        class="field-input__input"
+                        type="text"
+                        autocomplete="off"
+                        required
+                        placeholder="yyyy-mm-dd"
+                        readonly
+                      />
+                    </div>
+                  </div>
+                  <div class="field-input deactivated" data-field-name="OEMPriorities">
+                    <label class="field-input__label" for="Input_To">Priorites</label>
+                    <div class="field-input__control">
+                      <input
+                        id="Input_To"
+                        name="Input_To"
+                        class="field-input__input"
+                        type="text"
+                        autocomplete="off"
+                        required
+                        readonly
+                      />
+                    </div>
+                  </div>
+                </div>
+              </div>
+          </div>
+
+
+        </div>
+
+        <div class="popup__tail">
+          <button id="cancelPopupButton" class="button button--cancel">Cancel</button>
+          <button id="confirmPopupButton" class="button button--insert">Confirm</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  
+
+  <script src="../../../node_modules/arquero/dist/arquero.min.js"></script>
+  <script src="../../../node_modules/tabulator-tables/dist/js/tabulator.min.js"></script>
+  <script type="module" src="./renderer.js"></script>
+</body>
+</html>

@@ -1,0 +1,163 @@
+import fs from "fs";  
+import * as aq from "arquero";
+import * as excel from "xlsx";
+
+/*                                                                           READING FILES                                                                             */
+
+// NOTE: .csv, .xlsx and .json return a JS plain object with the data. (Can be parsed with aq.from(), standarizing the output)
+
+/**
+ * Function to check for the validity of a file based on the extension.
+ * @param {string} filepath 
+ * @param {string} ending 
+ * @returns 
+ */
+function isValidFile(filepath, ending){
+    return filepath.endsWith(ending);
+}
+
+/**
+ * Function to read a .csv file from a filepath.
+ * @param {string} filepath 
+ * @param {string} encoding 
+ * @returns {string} csv string to be parsed by arquero.
+ */
+async function readFileCSV(filepath, encoding="utf-8"){
+
+    // Check for the validity of the path.
+    if(!filepath || typeof filepath !== "string" || !isValidFile(filepath, '.csv')) return null;
+    
+    // Data reading via node::fs. 
+    const data = await fs.promises.readFile(filepath, {"encoding": encoding}); 
+    const df = aq.fromCSV(data); 
+    
+    return df.objects(); 
+}
+
+/**
+ * Function to read JSONs sychronously.
+ * @param {string} filepath Filepath where the JSON is. 
+ * @param {string} encoding Type of encoding "utf-8"
+ * @returns JSON object.
+ */
+function readFileSyncJSON(filepath, encoding="utf-8"){
+
+    // Check for the validity of the path
+    if(!filepath || typeof filepath !== "string" || !isValidFile(filepath, '.json')) return null;
+
+    // Read JSON file. 
+    const data = fs.readFileSync(filepath, {encoding:encoding});
+    const rows = JSON.parse(data);
+
+    // Check the state here. 
+    return rows;
+
+}
+
+/**
+ * 
+ * @param {string} filepath: Filepath to the .xlsx file to read.
+ * @returns JSON object (parsed by arquero with aq.from())
+ */
+async function readFileExcel(filepath){
+
+    // Check for validity of the path.
+    if(!filepath || typeof filepath !== "string" || !isValidFile(filepath, '.xlsx')) return null;
+
+    // Always read the file buffer first (avoids path issues)
+    const buffer = await fs.promises.readFile(filepath);
+
+    // Parse it as a workbook
+    const workbook = excel.read(buffer, { type: "buffer" });
+
+    // Grab the first sheet
+    const sheet = workbook.Sheets[workbook.SheetNames[0]];
+
+    // Convert to JSON
+    const rows = excel.utils.sheet_to_json(sheet);
+
+    return rows
+}
+
+
+/**
+ * Function to read a JSON file.
+ * @param {string} filepath 
+ * @param {string} encoding 
+ * @returns 
+ */
+async function readFileJSON(filepath, encoding="utf-8"){
+
+    // Check for the validity of the path
+    if(!filepath || typeof filepath !== "string" || !isValidFile(filepath, '.json')) return null;
+
+    // Read JSON file. 
+    const data = await fs.promises.readFile(filepath, {encoding:encoding});
+    const object = JSON.parse(data);
+
+    // Check the state here. 
+    return object;
+
+}
+
+/*                                                                                      SAVING FILES                                                                             */
+
+// Input data is standarized to be objects.
+
+/**
+ * Function to save arquero tables to .csv.
+ * @param {object} data JSON object with the table. 
+ * @param {string} filepath to save the dataframe.
+ * @returns 
+ */
+async function saveFileCSV(data, filepath, encoding="utf-8"){
+    // Check for the validity of the path.
+    if(!filepath || typeof filepath !== "string" || !isValidFile(filepath, '.csv')) return null;
+    if(!data) throw error("Cannot save an empty dataframe."); 
+
+    // Save to .csv
+    // From JSON to arquero table and to .csv string.
+    let csv_string = aq.from(data).toCSV();
+    console.log("csv_string:", csv_string); 
+    // Save the string text into the filepath .csv.
+    await fs.promises.writeFile(filepath, csv_string, {encoding}); 
+    return 
+}
+
+
+async function saveFileJSON(data, filepath, encoding="utf-8"){
+    // Check for the validity of the path.
+    if(!filepath || typeof filepath !== "string" || !isValidFile(filepath, '.json')) return null;
+    if(!data) throw error("Cannot save an empty object."); 
+
+    // Save the string of the JSON object to a .JSON file.
+    await fs.promises.writeFile(filepath, JSON.stringify(data), {encoding});
+    return;     
+}
+
+
+/**
+ * Function to save dataframes to .xlsx.
+ * @param {object} data object comming from table.objects().
+ * @param {string} filepath filepath to save the dataframe to excel.
+ * @returns 
+ */
+async function saveFileExcel(data, filepath){
+    // Check for the validity of the path.
+    if(!filepath || typeof filepath !== "string" || !isValidFile(filepath, '.xlsx')) return null;
+    if(!data) throw error("Cannot save an empty dataframe empty")
+
+    // Create a worksheet and workbook
+    const ws = excel.utils.json_to_sheet(data);
+    const wb = excel.utils.book_new();
+    excel.utils.book_append_sheet(wb, ws, "Sheet1");
+
+    // Write to file (Synhcronous task). 
+    excel.writeFile(wb, filepath);
+
+    return;
+}
+
+// Functions to export from this handler. 
+export {isValidFile, readFileCSV, readFileExcel, readFileJSON, saveFileCSV, saveFileExcel, saveFileJSON, readFileSyncJSON};
+

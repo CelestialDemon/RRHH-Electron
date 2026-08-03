@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html data-theme="dark" lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="stylesheet" href="../../../node_modules/tabulator-tables/dist/css/tabulator.min.css">
+  <link rel="stylesheet" href="../../style.css" />
+  <title>RRHH app</title>
+</head>
+<body class = "app">
+  <div id = "sidebarContainer" class="sidebar">
+    <div class="sidebar__top">
+
+      <div id = "home--button"class="nav__item">
+        <svg class="icon">
+          <use href="../../components/images/sprite.svg#home-1"></use>
+        </svg>   
+          <h6>Home</h6>
+      </div>     
+
+      <div  id = "employees--button" class="nav__item">
+        <svg class="icon">
+          <use href="../../components/images/sprite.svg#screw"></use>
+        </svg>   
+          <h6>Competences</h6>
+      </div>  
+      
+      <div id = "position-requirements--button" class="nav__item">
+        <svg class="icon">
+          <use href="../../components/images/sprite.svg#box"></use>
+        </svg>   
+          <h6>Employees</h6>
+      </div>  
+      <div id = "competences--button" class="nav__item selected">
+        <svg class="icon">
+          <use href="../../components/images/sprite.svg#money-bag"></use>
+        </svg>   
+          <h6>Position Req.</h6>
+      </div>  
+    </div>
+    <div class="sidebar__bottom">
+      <div class="sidebar__logo">
+        <img src="../../components/images/logo.png" alt="Defta logo">
+      </div>
+      <div id= "user--avatar" class="media">
+        <div class="media__avatar">SL</div>
+        <div class="media__content">
+          <div class="media__title">Sylvie Legendre</div>
+          <div class="media__subtitle">Responsable ADV</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div id="contentContainer" class="content insert-table-page">
+    <div class="top-bar">
+      <div>
+      </div>
+      <h3 class="top-bar__title"></h3>
+      <div class="top-bar__right">
+        <div id="moon" class="menu--wrapper">
+          <svg class="icon icon--moon icon--white--filter">
+            <use href="../../components/images/sprite.svg#moon-white"></use>
+          </svg>
+        </div>  
+        <div id="sun" class="menu--wrapper hidden">
+          <svg class="icon icon--sun icon--white--filter">
+            <use href="../../components/images/sprite.svg#sun-white"></use>
+          </svg>
+        </div>    
+      </div> <!-- empty to balance flex -->
+    </div>
+
+    <div id = "menu--home" class="insert-table-page">
+      <div class="content__header">
+        <div class="content__header--title">
+          <p>Select the department</p>
+        </div>
+        <div class="content__header--subtitle">
+          <p>Choose the department that contains the position you are searching for</p>
+        </div>
+      </div>
+
+      <div class="container--wrapper__flex-vertical cardwrapper">
+        <div class="cardgroup">
+          <div class="vertical">
+            <!-- here the cards will be injected -->
+            <article id="finance--card" class="card card--indigo">
+              <div class="card__header">
+                <div class="icon--wrapper">
+                  <svg class="icon">
+                    <use href="../../components/images/sprite.svg#finance_dept"></use>
+                  </svg>
+                </div>
+                <div class="title-badge--wrapper">
+                  <h3 class="title__indigo">Finance</h3>
+                  <span class="badge badge__indigo">Department</span>
+                </div>
+              </div>
+              <div class="card__body">
+                <p class="card__desc">
+                  This card provides access to all the positions existing in the Finance department.
+                  
+                </p>
+                <h6 class="card__label">Positions</h6>
+                <div class="chips">
+                  <span class="chip">Accounts Payable Accountant</span>
+                  <span class="chip">Accounts Receivable Accountant</span>
+                  <span class="chip">FP&A Analyst</span>
+                  <span class="chip">General Ledger Accountant</span>
+                  <span class="chip">Head of Finance and Administration</span>
+                </div>
+              </div>
+              <footer class="card__footer">
+                <a class="card__link" href="#">Access this department <span aria-hidden="true">→</span></a>
+              </footer>
+            </article>
+            <article id="hr--card" class="card card--indigo">
+              <div class="card__header">
+                <div class="icon--wrapper">
+                  <svg class="icon">
+                    <use href="../../components/images/sprite.svg#HR_dept"></use>
+                  </svg>
+                </div>
+                <div class="title-badge--wrapper">
+                  <h3 class="title__indigo">HR</h3>
+                  <span class="badge badge__indigo">Department</span>
+                </div>
+              </div>
+              <div class="card__body">
+                <p class="card__desc">
+                  This card provides access to all the positions existing in the HR department.
+                  
+                </p>
+                <h6 class="card__label">Positions</h6>
+                <div class="chips">
+                  <span class="chip">CSR Manager</span>
+                  <span class="chip">HR Generalist</span>
+                  <span class="chip">Health and Safety Coordinator</span>
+                  <span class="chip">HRBP</span>
+                </div>
+              </div>
+              <footer class="card__footer">
+                <a class="card__link" href="#">Access this department <span aria-hidden="true">→</span></a>
+              </footer>
+            </article>
+            <article id="maintenance--card" class="card card--indigo">
+              <div class="card__header">
+                <div class="icon--wrapper">
+                  <svg class="icon">
+                    <use href="../../components/images/sprite.svg#maintenance_dept"></use>
+                  </svg>
+                </div>
+                <div class="title-badge--wrapper">
+                  <h3 class="title__indigo">Maintenance</h3>
+                  <span class="badge badge__indigo">Department</span>
+                </div>
+              </div>
+              <div class="card__body">
+                <p class="card__desc">
+                  This card provides access to all the positions existing in the Maintenance department.
+                  
+                </p>
+                <h6 class="card__label">Positions</h6>
+                <div class="chips">
+                  <span class="chip">Automation and Robotics Technician</span>
+                  <span class="chip">Electromechanical Technician</span>
+                  <span class="chip">Maintenance Engineer</span>
+                  <span class="chip">Maintenance Manager</span>
+                  <span class="chip">Tooling Manager</span>
+                  <span class="chip">Tooling Technician</span>
+                </div>
+              </div>
+              <footer class="card__footer">
+                <a class="card__link" href="#">Access this department <span aria-hidden="true">→</span></a>
+              </footer>
+            </article>
+            <article id="operations--card" class="card card--indigo">
+              <div class="card__header">
+                <div class="icon--wrapper">
+                  <svg class="icon">
+                    <use href="../../components/images/sprite.svg#operations_dept"></use>
+                  </svg>
+                </div>
+                <div class="title-badge--wrapper">
+                  <h3 class="title__indigo">Operations</h3>
+                  <span class="badge badge__indigo">Department</span>
+                </div>
+              </div>
+              <div class="card__body">
+                <p class="card__desc">
+                  This card provides access to all the positions existing in the Operations department.
+                  
+                </p>
+                <h6 class="card__label">Positions</h6>
+                <div class="chips">
+                  <span class="chip">Operations Manager</span>
+                  <span class="chip">Plant Engineer</span>
+                  <span class="chip">Plant Manager</span>
+                </div>
+              </div>
+              <footer class="card__footer">
+                <a class="card__link" href="#">Access this department <span aria-hidden="true">→</span></a>
+              </footer>
+            </article>
+            <article id="plant-engineering--card" class="card card--indigo">
+              <div class="card__header">
+                <div class="icon--wrapper">
+                  <svg class="icon">
+                    <use href="../../components/images/sprite.svg#plant_engineering_dept"></use>
+                  </svg>
+                </div>
+                <div class="title-badge--wrapper">
+                  <h3 class="title__indigo">Plant Engineering</h3>
+                  <span class="badge badge__indigo">Department</span>
+                </div>
+              </div>
+              <div class="card__body">
+                <p class="card__desc">
+                  This card provides access to all the positions existing in the Plant Engineering department.
+                  
+                </p>
+                <h6 class="card__label">Positions</h6>
+                <div class="chips">
+                  <span class="chip">Industrial AI & Coding Specialist</span>
+                  <span class="chip">Methods Engineer</span>
+                  <span class="chip">Process Engineer</span>
+                  <span class="chip">Robotics-Vision Engineer</span>
+                </div>
+              </div>
+              <footer class="card__footer">
+                <a class="card__link" href="#">Access this department <span aria-hidden="true">→</span></a>
+              </footer>
+            </article>        
+            <article id="production--card" class="card card--indigo">
+              <div class="card__header">
+                <div class="icon--wrapper">
+                  <svg class="icon">
+                    <use href="../../components/images/sprite.svg#production_dept"></use>
+                  </svg>
+                </div>
+                <div class="title-badge--wrapper">
+                  <h3 class="title__indigo">Production</h3>
+                  <span class="badge badge__indigo">Department</span>
+                </div>
+              </div>
+              <div class="card__body">
+                <p class="card__desc">
+                  This card provides access to all the positions existing in the Production department.
+                  
+                </p>
+                <h6 class="card__label">Positions</h6>
+                <div class="chips">
+                  <span class="chip">Assembly Operator</span>
+                  <span class="chip">Press Operator</span>
+                  <span class="chip">Production Manager</span>
+                  <span class="chip">Shift Leader</span>
+                  <span class="chip">Team Leader</span>
+                </div>
+              </div>
+              <footer class="card__footer">
+                <a class="card__link" href="#">Access this department <span aria-hidden="true">→</span></a>
+              </footer>
+            </article>   
+            <article id="project-engineering--card" class="card card--indigo">
+              <div class="card__header">
+                <div class="icon--wrapper">
+                  <svg class="icon">
+                    <use href="../../components/images/sprite.svg#project_engineering_dept"></use>
+                  </svg>
+                </div>
+                <div class="title-badge--wrapper">
+                  <h3 class="title__indigo">Project Engineering</h3>
+                  <span class="badge badge__indigo">Department</span>
+                </div>
+              </div>
+              <div class="card__body">
+                <p class="card__desc">
+                  This card provides access to all the positions existing in the Project Engineering department.
+                  
+                </p>
+                <h6 class="card__label">Positions</h6>
+                <div class="chips">
+                  <span class="chip">Industrialization & Process Engineer</span>
+                  <span class="chip">Product Engineering Leader</span>
+                  <span class="chip">Project Manager</span>
+                  <span class="chip">Project Quality Coordinator</span>
+                  <span class="chip">Purchase Project Leader</span>
+                </div>
+              </div>
+              <footer class="card__footer">
+                <a class="card__link" href="#">Access this department <span aria-hidden="true">→</span></a>
+              </footer>
+            </article>     
+            <article id="purchasing--card" class="card card--indigo">
+              <div class="card__header">
+                <div class="icon--wrapper">
+                  <svg class="icon">
+                    <use href="../../components/images/sprite.svg#purchasing_dept"></use>
+                  </svg>
+                </div>
+                <div class="title-badge--wrapper">
+                  <h3 class="title__indigo">Purchasing</h3>
+                  <span class="badge badge__indigo">Department</span>
+                </div>
+              </div>
+              <div class="card__body">
+                <p class="card__desc">
+                  This card provides access to all the positions existing in the Purchasing department.
+                  
+                </p>
+                <h6 class="card__label">Positions</h6>
+                <div class="chips">
+                  <span class="chip">Purchasing Manager</span>
+                  <span class="chip">Purchasing Officer</span>
+                </div>
+              </div>
+              <footer class="card__footer">
+                <a class="card__link" href="#">Access this department <span aria-hidden="true">→</span></a>
+              </footer>
+            </article>         
+            <article id="quality--card" class="card card--indigo">
+              <div class="card__header">
+                <div class="icon--wrapper">
+                  <svg class="icon">
+                    <use href="../../components/images/sprite.svg#quality_dept"></use>
+                  </svg>
+                </div>
+                <div class="title-badge--wrapper">
+                  <h3 class="title__indigo">Quality</h3>
+                  <span class="badge badge__indigo">Department</span>
+                </div>
+              </div>
+              <div class="card__body">
+                <p class="card__desc">
+                  This card provides access to all the positions existing in the Quality department.
+                  
+                </p>
+                <h6 class="card__label">Positions</h6>
+                <div class="chips">
+                  <span class="chip">Customer Quality Technician</span>
+                  <span class="chip">Environmental Technician</span>
+                  <span class="chip">Metrology Technician</span>
+                  <span class="chip">Project Quality Engineer</span>
+                  <span class="chip">Quality & HSE Manager</span>
+                  <span class="chip">Supplier Quality Technician</span>
+                  <span class="chip">Systems Quality Technician</span>
+                  <span class="chip">Workshop Quality Coordinator</span>
+                  <span class="chip">Workshop Quality Technician</span>                  
+                </div>
+              </div>
+              <footer class="card__footer">
+                <a class="card__link" href="#">Access this department <span aria-hidden="true">→</span></a>
+              </footer>
+            </article>           
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script type="module" src="./renderer.js"></script>
+</body>
+</html>

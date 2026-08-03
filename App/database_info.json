@@ -1,0 +1,8 @@
+{
+  "database": "defta_Budget",
+  "table_name": "VehicleTable",
+  "host": "vl28119.dinaserver.com",
+  "user": "BudgetRW",
+  "password": "YJuv2h8#55%%",
+  "port": 3306
+}

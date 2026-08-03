@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html data-theme="dark" lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="stylesheet" href="../../../node_modules/tabulator-tables/dist/css/tabulator.min.css">
+  <link rel="stylesheet" href="../../style.css" />
+  <title>RRHH App</title>
+</head>
+<body class = "app">
+  <div id = "sidebarContainer" class="sidebar">
+    <div class="sidebar__top">
+
+      <div id = "home--button"class="nav__item">
+        <svg class="icon">
+          <use href="../../components/images/sprite.svg#home-1"></use>
+        </svg>   
+          <h6>Home</h6>
+      </div>     
+
+      <div  id = "employees--button" class="nav__item">
+        <svg class="icon">
+          <use href="../../components/images/sprite.svg#screw"></use>
+        </svg>   
+          <h6>Competences</h6>
+      </div>  
+      
+      <div id = "position-requirements--button" class="nav__item">
+        <svg class="icon">
+          <use href="../../components/images/sprite.svg#box"></use>
+        </svg>   
+          <h6>Employees</h6>
+      </div>  
+      <div id = "competences--button" class="nav__item selected">
+        <svg class="icon">
+          <use href="../../components/images/sprite.svg#money-bag"></use>
+        </svg>   
+          <h6>Position Req.</h6>
+      </div>  
+    </div>
+    <div class="sidebar__bottom">
+      <div class="sidebar__logo">
+        <img src="../../components/images/logo.png" alt="Defta logo">
+      </div>
+      <div id= "user--avatar" class="media">
+        <div class="media__avatar">SL</div>
+        <div class="media__content">
+          <div class="media__title">Sylvie Legendre</div>
+          <div class="media__subtitle">Responsable ADV</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div id="contentContainer" class="content insert-table-page">
+    <div class="top-bar">
+      <div>
+      </div>
+      <h3 class="top-bar__title"></h3>
+      <div class="top-bar__right">
+        <div id="moon" class="menu--wrapper">
+          <svg class="icon icon--moon icon--white--filter">
+            <use href="../../components/images/sprite.svg#moon-white"></use>
+          </svg>
+        </div>  
+        <div id="sun" class="menu--wrapper hidden">
+          <svg class="icon icon--sun icon--white--filter">
+            <use href="../../components/images/sprite.svg#sun-white"></use>
+          </svg>
+        </div>    
+      </div> <!-- empty to balance flex -->
+    </div>
+
+    <div id = "menu--finance" class="insert-table-page">
+      <div class="content__header">
+        <div class="content__header--title">
+          <p>Select the position</p>
+        </div>
+        <div class="content__header--subtitle">
+          <p>Choose the position in the Finance department whose requirements you want to search</p>
+        </div>
+      </div>
+
+      <div class="container--wrapper__flex-vertical cardwrapper">
+        <div class="cardgroup">
+          <div class="vertical">
+            <!-- here the cards will be injected -->
+            <article id="accounts-playable-accountant--card" class="card card--indigo card--no-icon">
+              <div class="card__header">
+                <div class="title-badge--wrapper">
+                  <h3 class="title__indigo">Accounts Payable Accountant</h3>
+                  <span class="badge badge__indigo">Position</span>
+                </div>
+              </div>
+              <div class="card__body">
+                <!-- <p class="card__desc">
+                  This card provides access to all the positions existing in the Finance department.
+                  
+                </p> -->
+                <h6 class="card__label">Key Competencies</h6>
+                <div class="chips">
+                  <span class="chip">Invoice processing and reconciliations</span>
+                  <span class="chip">Proficiency in ERP systems (SAP, Oracle)</span>
+                  <span class="chip">Attention to detail and organizational skills</span>
+                  <span class="chip">English</span>
+                </div>
+              </div>
+              <footer class="card__footer">
+                <a class="card__link" href="#">View requirements <span aria-hidden="true">→</span></a>
+              </footer>
+            </article>
+            <article id="accounts-recievable-accountant--card" class="card card--indigo card--no-icon">
+              <div class="card__header">
+                <div class="title-badge--wrapper">
+                  <h3 class="title__indigo">Accounts Recievable Accountant</h3>
+                  <span class="badge badge__indigo">Position</span>
+                </div>
+              </div>
+              <div class="card__body">
+        
+                <h6 class="card__label">Key Competencies</h6>
+                <div class="chips">
+                  <span class="chip">Invoice and collection tracking</span>
+                  <span class="chip">Credit Control and Risk Management</span>
+                  <span class="chip">Proficiency in ERP systems (SAP, Oracle)</span>
+                  <span class="chip">English</span>
+                </div>
+              </div>
+              <footer class="card__footer">
+                <a class="card__link" href="#">View requirements <span aria-hidden="true">→</span></a>
+              </footer>
+            </article>
+            <article id="fp-analyst--card" class="card card--indigo card--no-icon">
+              <div class="card__header">
+                <div class="title-badge--wrapper">
+                  <h3 class="title__indigo">FP&A Analyst</h3>
+                  <span class="badge badge__indigo">Position</span>
+                </div>
+              </div>
+              <div class="card__body">
+                <h6 class="card__label">Positions</h6>
+                <div class="chips">
+                  <span class="chip">Management Control and Financial Reporting</span>
+                  <span class="chip">Cost, Variance, and Result Analysis</span>
+                  <span class="chip">Proficiency in BI and ERP Tools</span>
+                  <span class="chip">Strong Analytical Skills and Strategic Vision</span>
+                </div>
+              </div>
+              <footer class="card__footer">
+                <a class="card__link" href="#">View requirements<span aria-hidden="true">→</span></a>
+              </footer>
+            </article>
+            <article id="head-finance-administration--card" class="card card--indigo card--no-icon">
+              <div class="card__header">
+                <div class="title-badge--wrapper">
+                  <h3 class="title__indigo">Head of Finance and Administration</h3>
+                  <span class="badge badge__indigo">Position</span>
+                </div>
+              </div>
+              <div class="card__body">
+                <!-- <p class="card__desc">
+                  This card provides access to all the positions existing in the Finance department.
+                  
+                </p> -->
+                <h6 class="card__label">Key Competencies</h6>
+                <div class="chips">
+                  <span class="chip">Strategic financial leadership and business partnering</span>
+                  <span class="chip">Corporate taxation and management control expertise</span>
+                  <span class="chip">Budget, reporting, and cash flow management</span>
+                  <span class="chip">English</span>
+                </div>
+              </div>
+              <footer class="card__footer">
+                <a class="card__link" href="#">View requirements <span aria-hidden="true">→</span></a>
+              </footer>
+            </article>
+
+          
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script type="module" src="./renderer.js"></script>
+</body>
+</html>

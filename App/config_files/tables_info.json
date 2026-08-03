@@ -1,0 +1,254 @@
+{
+    "tables": {
+        "plants": {
+            "isView": false,
+            "columns": {
+                "plantCode": "string",
+                "plantName": "string",
+                "country": "string",
+                "city": "string"
+            },
+            "keys": ["plantCode"],
+            "view": ["plantCode", "plantName", "country", "city"],
+            "dropdownFields": ["plantCode", "plantName", "country", "city"],
+            "requiredFields": ["plantCode", "plantName", "country", "city"],
+            "incrementalFields": [],
+            "autoFields": []
+        },
+        "employeeCategories": {
+            "isView": false,
+            "columns": {
+                "categoryId": "numeric",
+                "category": "string"
+            },
+            "keys": ["categoryId"],
+            "view": ["categoryId", "category"],
+            "dropdownFields": ["categoryId", "category"],
+            "requiredFields": ["category"],
+            "incrementalFields": ["categoryId"],
+            "autoFields": []
+        },
+        "departments": {
+            "isView": false,
+            "columns": {
+                "departmentId": "numeric",
+                "departmentName": "string",
+                "plantCode": "string"
+            },
+            "keys": ["departmentId"],
+            "view": ["departmentId", "departmentName", "plantCode"],
+            "dropdownFields": ["departmentId", "departmentName", "plantCode"],
+            "requiredFields": ["departmentName", "plantCode"],
+            "incrementalFields": ["departmentId"],
+            "autoFields": []
+        },
+        "employees": {
+            "isView": false,
+            "columns": {
+                "employeeId": "string",
+                "Name": "string",
+                "Surname": "string",
+                "FullName": "string",
+                "categoryId": "numeric"
+            },
+            "keys": ["employeeId"],
+            "view": ["employeeId", "Name", "Surname", "FullName", "categoryId"],
+            "dropdownFields": ["employeeId", "Name", "Surname", "FullName", "categoryId"],
+            "requiredFields": ["employeeId", "Name", "Surname", "FullName", "categoryId"],
+            "incrementalFields": [],
+            "autoFields": []
+        },
+        "positions": {
+            "isView": false,
+            "columns": {
+                "positionId": "numeric",
+                "positionName": "string",
+                "departmentId": "numeric"
+            },
+            "keys": ["positionId"],
+            "view": ["positionId", "positionName", "departmentId"],
+            "dropdownFields": ["positionId", "positionName", "departmentId"],
+            "requiredFields": ["positionName", "departmentId"],
+            "incrementalFields": ["positionId"],
+            "autoFields": []
+        },
+        "employeePositions": {
+            "isView": false,
+            "columns": {
+                "employeeId": "string",
+                "positionId": "numeric",
+                "specifications": "string"
+            },
+            "keys": ["employeeId", "positionId"],
+            "view": ["employeeId", "positionId", "specifications"],
+            "dropdownFields": ["employeeId", "positionId", "specifications"],
+            "requiredFields": ["employeeId", "positionId"],
+            "incrementalFields": [],
+            "autoFields": []
+        },
+        "skillGroups": {
+            "isView": false,
+            "columns": {
+                "skillGroupId": "numeric",
+                "skillGroup": "string"
+            },
+            "keys": ["skillGroupId"],
+            "view": ["skillGroupId", "skillGroup"],
+            "dropdownFields": ["skillGroupId", "skillGroup"],
+            "requiredFields": ["skillGroup"],
+            "incrementalFields": ["skillGroupId"],
+            "autoFields": []
+        },
+        "skills": {
+            "isView": false,
+            "columns": {
+                "skillId": "numeric",
+                "skillName": "string",
+                "skillGroupId": "numeric"
+            },
+            "keys": ["skillId"],
+            "view": ["skillId", "skillName", "skillGroupId"],
+            "dropdownFields": ["skillId", "skillName", "skillGroupId"],
+            "requiredFields": ["skillName", "skillGroupId"],
+            "incrementalFields": ["skillId"],
+            "autoFields": []
+        },
+        "skillView": {
+            "isView": true,
+            "columns": {
+                "skillId": "numeric",
+                "skillName": "string",
+                "skillGroup": "string"
+            },
+            "keys": ["skillId"],
+            "view": ["skillId", "skillName", "skillGroup"],
+            "dropdownFields": ["skillId", "skillName", "skillGroup"],
+            "requiredFields": ["skillName", "skillGroup"],
+            "incrementalFields": ["skillId"],
+            "autoFields": []
+        },
+        "departmentSkills": {
+            "isView": false,
+            "columns": {
+                "departmentId": "numeric",
+                "skillId": "numeric",
+                "requiredPeople": "numeric"
+            },
+            "keys": ["departmentId", "skillId"],
+            "view": ["departmentId", "skillId", "requiredPeople"],
+            "dropdownFields": ["departmentId", "skillId", "requiredPeople"],
+            "requiredFields": ["departmentId", "skillId", "requiredPeople"],
+            "incrementalFields": [],
+            "autoFields": []
+        },
+        "positionRequirements": {
+            "isView": false,
+            "columns": {
+                "positionId": "numeric",
+                "skillId": "numeric",
+                "requiredScore": "numeric"
+            },
+            "keys": ["positionId", "skillId"],
+            "view": ["positionId", "skillId", "requiredScore"],
+            "dropdownFields": ["positionId", "skillId", "requiredScore"],
+            "requiredFields": ["positionId", "skillId", "requiredScore"],
+            "incrementalFields": [],
+            "autoFields": []
+        },
+        "scores": {
+            "isView": false,
+            "columns": {
+                "scoreId": "numeric",
+                "employeeId": "string",
+                "skillId": "numeric",
+                "score": "numeric",
+                "evaluationDate": "datetime",
+                "evaluatedBy": "string",
+                "comments": "string"
+            },
+            "keys": ["scoreId"],
+            "view": ["scoreId", "employeeId", "skillId", "score", "evaluationDate", "evaluatedBy", "comments"],
+            "dropdownFields": ["scoreId", "employeeId", "skillId", "score", "evaluationDate", "evaluatedBy", "comments"],
+            "requiredFields": ["employeeId", "skillId", "score"],
+            "incrementalFields": ["scoreId"],
+            "autoFields": ["evaluationDate"]
+        },
+        "hierarchy": {
+            "isView": false,
+            "columns": {
+                "supervisorPositionId": "numeric",
+                "supervisedPositionId": "numeric"
+            },
+            "keys": ["supervisorPositionId", "supervisedPositionId"],
+            "view": ["supervisorPositionId", "supervisedPositionId"],
+            "dropdownFields": ["supervisorPositionId", "supervisedPositionId"],
+            "requiredFields": ["supervisorPositionId", "supervisedPositionId"],
+            "incrementalFields": [],
+            "autoFields": []
+        },
+        "currentScores": {
+            "isView": false,
+            "columns": {
+                "employeeId": "string",
+                "skillId": "numeric",
+                "scoreId": "numeric"
+            },
+            "keys": ["employeeId", "skillId"],
+            "view": ["employeeId", "skillId", "scoreId"],
+            "dropdownFields": ["employeeId", "skillId", "scoreId"],
+            "requiredFields": ["employeeId", "skillId", "scoreId"],
+            "incrementalFields": [],
+            "autoFields": []
+        }
+    },
+    "links": {
+        "plants": {
+            "with": ["departments"],
+            "by": ["plantCode"]
+        },
+        "employeeCategories": {
+            "with": ["employees"],
+            "by": ["categoryId"]
+        },
+        "departments": {
+            "with": ["positions", "departmentSkills"],
+            "by": ["departmentId"]
+        },
+        "employees": {
+            "with": ["employeePositions", "scores", "currentScores"],
+            "by": ["employeeId"]
+        },
+        "positions": {
+            "with": ["employeePositions", "positionRequirements"],
+            "by": ["positionId"]
+        },
+        "skillGroups": {
+            "with": ["skills"],
+            "by": ["skillGroupId"]
+        },
+        "skills": {
+            "with": ["departmentSkills", "positionRequirements", "scores", "currentScores"],
+            "by": ["skillId"]
+        },
+        "scores": {
+            "with": ["currentScores"],
+            "by": ["scoreId"]
+        }
+    },
+    "aliases": {
+        "Plants": "plants",
+        "Employee Categories": "employeeCategories",
+        "Departments": "departments",
+        "Employees": "employees",
+        "Positions": "positions",
+        "Employee Positions": "employeePositions",
+        "Skill Groups": "skillGroups",
+        "Skills": "skills",
+        "Skill View": "skillView",
+        "Department Skills": "departmentSkills",
+        "Position Requirements": "positionRequirements",
+        "Scores": "scores",
+        "Hierarchy": "hierarchy",
+        "Current Scores": "currentScores"
+    }
+}

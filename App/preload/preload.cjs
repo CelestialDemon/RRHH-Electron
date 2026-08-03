@@ -1,0 +1,258 @@
+const { contextBridge, ipcRenderer } = require("electron");
+const { IPC } = require("./data.cjs");  // or data.js, where your channel constants live
+
+console.log('[preload] loaded');
+
+// window.api.___ for the access from the renderer.
+
+
+/*
+ *
+ * All of the functions that will posibly be called from the renderer
+ * for the main to execute, are defined in here.
+ * 
+ * context bridge is exposed to new world as 'api' => window.api (acces point)
+ * 
+ * {___function_name_for_renderer___: (args passed by renderer) => 
+ * 
+ * ipcRender.invoke(___invoking_name___, {args we want to pass to main from renderer})}
+ * 
+ * So basically, renderer calls a function through api, and this invokes
+ * a function on the main (IPC_xxxx is the summon name that maine will receive and 
+ * have to handle.)
+ * 
+ * Parameters passed to the main will have to be unpacked to call
+ * functions. 
+ * 
+ */
+
+
+contextBridge.exposeInMainWorld("api", {
+  /**
+   * Initialize database connection from config file path
+   * We will directly create the path access from the main.
+   * @param {string} configPath
+   */
+  dbInit: () =>
+    ipcRenderer.invoke(IPC.DB_INIT, {}),
+
+  /**
+   * Execute a SQL query through the main process
+   * @param {{sql: string, params?: any[]}} query_params
+   * @param {boolean} [read=true]
+   * IMPORTANT: 
+   * Missing conn that will be declared in the main for safety reasons.
+   */
+  dbExecute: (query_params, read = true) =>
+    ipcRenderer.invoke(IPC.DB_EXECUTE_TRANS, {query_params, read}),
+  
+  /**
+   * Execute a batch of SQL queries through the main process, with an optional max batch size to control transaction sizes.
+   * @param {Array<{sql: string, params?: any[]}>} query_params_array - Array of query configurations to execute in batch.
+   * @param {number} [max_batch_size=10000] - Maximum number of queries to execute in a single transaction batch.
+   * @returns 
+   */
+  dbExecuteBatch: (query_params_array, max_batch_size = 10000) =>
+    ipcRenderer.invoke(IPC.DB_EXECUTE_TRANS_BATCH, {query_params_array, max_batch_size}),
+
+  /**
+   * Read a .csv file. 
+   * @param {string} filepath 
+   * @return {Object <string, Array>} <sql_query, params>
+   */
+  db_getSelectQuery: (cfg) => 
+    ipcRenderer.invoke(IPC.DB_SELECT, {cfg}),
+
+  /**
+   * Query to insert values into the database.
+   * @param {Object} options 
+   * @returns {Object<String, array>} <sql-query, values> 
+   */
+  db_getInsertQuery: (options) => 
+    ipcRenderer.invoke(IPC.DB_INSERT, {options}), 
+
+  /**
+   * Query to delete values from the database.
+   * @param {Object} options 
+   * @returns {Object<String, array>} <sql-query, values> 
+   */
+  db_getDeleteQuery: (options) => 
+    ipcRenderer.invoke(IPC.DB_DELETE, {options}), 
+
+
+  /**
+   * Query to update values inside a database.
+   * @param {Object} options 
+   * @returns {Object<String, array>} <sql-query, values> 
+   */
+  db_getUpdateQuery: (options) =>
+    ipcRenderer.invoke(IPC.DB_UPDATE, {options}),
+
+  /**
+   * Function to read a .csv.
+   * @param {string} filepath Filepath where the .csv is located. 
+   * @returns 
+   */
+  readCSV: (filepath, encoding) => 
+    ipcRenderer.invoke(IPC.FILE_READ_CSV, {filepath, encoding}), 
+
+  /**
+   * Read a .JSON file.
+   * @param {string} filepath 
+   * @param {string} encoding 
+   */
+  readJSON: (filepath, encoding) => 
+    ipcRenderer.invoke(IPC.FILE_READ_JSON, {filepath}),   
+
+  /**
+   * Read a .xlsx file.
+   * @param {string} filepath 
+   */
+  readExcel: (filepath) => 
+    ipcRenderer.invoke(IPC.FILE_READ_EXCEL, {filepath}),
+
+  /**
+   * Save arquero dataframe to .csv.
+   * @param {object} rows the dataframe from arquero converted to a plain object.
+   * @param {string} filepath To save the file.
+   * @returns 
+   */
+  saveCSV: (rows, filepath) =>
+    ipcRenderer.invoke(IPC.FILE_SAVE_CSV, { rows, filepath }),
+  
+  /**
+   * Save arquero dataframe to .xlsx.
+   * @param {object} rows the dataframe from arquero converted to a plain object.
+   * @param {string} filepath String to save the dataframe. 
+   */
+  saveExcel: (rows, filepath) =>
+    ipcRenderer.invoke(IPC.FILE_SAVE_EXCEL, { rows, filepath }),
+
+
+  /**
+   * Function to save a JSON to a file (for internal debugging and development).
+   * @param {object} object JSON object (plain JS object). 
+   * @param {string} encoding 'utf-8' generally
+   * @param {string} filepath filepath where we want to save it.
+   * @returns 
+   */
+  saveJSON: (object, encoding, filepath) =>
+    ipcRenderer.invoke(IPC.FILE_SAVE_JSON, {object, encoding, filepath}), 
+
+
+  /**
+   * Function to open the loadind dialog.
+   * @param {string} mode csv or excel (Otherwise, it will be undefined and then handled on the main).
+   * @returns 
+   */
+  pickFile: (mode) => {
+    let filters;
+    if (mode === "csv") {
+      filters = [{ name: "CSV files", extensions: ["csv"] }];
+    } else if (mode === "excel") {
+      filters = [
+        { name: "Excel files", extensions: ["xlsx", "xls"] }
+      ];
+    } else {
+      filters = [
+      { name: "All Files", extensions: ["*"] }
+      ];
+    }
+    // Open file dialog and make visibles 
+    return ipcRenderer.invoke(IPC.OPEN_FILE_DIALOG, { filters });
+  },
+
+  /**
+   * Function to open the download dialog. 
+   * @param {string} mode csv or excel, otherwise, it will be all files and will get all of the extensions.
+   * @returns 
+   */
+  saveFile: (mode) => {
+    let filters;
+    if (mode === "csv"){
+      filters = [{name: "CSV files", extensions: ['csv']}];
+    } else if (mode === 'excel'){
+      filters = [
+        {name: "Excel files", extensions: ["xlsx", "xls"]}
+      ];
+    } else {
+      filters = [
+        { name: "All Files", extensions: ["*"] }
+      ];
+    }
+
+    return ipcRenderer.invoke(IPC.SAVE_FILE_DIALOG, {filters});
+  },
+
+  
+  /**
+   * Function to confirm the insertion of the new rows. 
+   * @param {number} rows number of rows that are going to be inserted.
+   * @param {*} tableName name of the table in which the data is going to be inserted.
+   * @returns 
+   */
+  confirmInsert: (rows, tableName) =>
+    ipcRenderer.invoke(IPC.CONFIRM_INSERT, { rows, tableName }),
+
+
+  /**
+   * Function to show an error dialog (can be used for any process that does not work). 
+   * @param {string} message 
+   * @param {string} detail 
+   * @param {string} title 
+   * @returns 
+   */
+  showErrorDialog: (message, detail, title = "Error") =>
+    ipcRenderer.invoke(IPC.SHOW_ERROR_DIALOG, { title, message, detail }),
+
+
+  /**
+   * Function to show a success dialog. When we load the table directly from the database, we want to e
+   * show it was well loaded.  
+   * @param {string} message 
+   * @param {string} detail 
+   * @param {string} title 
+   * @returns 
+   */
+  showSuccessDialog: (message, detail, title = "Success") =>
+    ipcRenderer.invoke(IPC.SHOW_SUCCESS_DIALOG, { title, message, detail }),
+
+
+  /**
+   * Function to show a confirm/reject dialog for the insert of a new value into the master table.
+   * @param {string} message 
+   * @param {string} detail 
+   * @param {string} title 
+   * @returns 
+   */
+  confirmInsertKeyColumn: (message, detail, title = 'Confirm insert') => 
+    ipcRenderer.invoke(IPC.CONFIRM_INSERT_KEY_COLUMN, {title, message, detail}), 
+
+
+  /**
+   * Function to show an error dialog that the value was not found and therefore, not inserted. 
+   * It has to say to load it first in the Master table.
+   * @param {string} message 
+   * @param {string} detail 
+   * @param {string} title 
+   * @returns 
+   */
+  showRejectInsertKeyColumn: (message, detail, title = 'Insert rejection') =>
+    ipcRenderer.invoke(IPC.REJECT_INSERT_KEY_COLUMN, {message, detail, title}), 
+
+
+  /**
+   * Function to show a confirm/reject dialog for the commit of the changes.
+   * @param {String} message 
+   * @param {String} detail 
+   * @param {String} title 
+   * @returns {{ok: true, data: boolean} || {ok: false, error: {message: string}}} 
+   * data is true if the user confirms the commit, and false if the user cancels it.
+   */
+  showCommitValidationDialog: (message, detail, title = "Save changes") => {
+    return ipcRenderer.invoke(IPC.CONFIRM_COMMIT_OP, { title, message, detail });
+  }
+
+});
+
+

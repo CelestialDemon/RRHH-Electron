@@ -1,0 +1,8 @@
+{
+    "database": "defta_Skills",
+    "password": "AsjE5T?39)7$",
+    "host": "vl28119.dinaserver.com",
+    "user": "SkillsRW", 
+    "port": 3306,
+    "charset": "utf8"
+}

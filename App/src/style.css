@@ -1,0 +1,3194 @@
+:root {
+  /* table variables */
+  --tbl-font-size: 1.4rem;
+  --tbl-padding-x: 1.2rem;
+  --tbl-padding-y: 0.8rem;
+  --tbl-radius: 0.6rem;
+  --border-radius: 30px;
+
+    /* Colors for icons and menus of the selector interface */
+  --color-strong-orange: #FD522A;
+  --color-mid-orange: #F5caa3;
+  --color-weak-orange: #ffeedd;
+
+  --color-strong-blue: #0080ff;
+  --color-mid-blue: #add1fc;
+  --color-weak-blue: #cbdfff;
+
+  --color-strong-red: #c62f2f;
+  --color-mid-red: #f1aaaa;
+  --color-weak-red: #ffe6e6;
+
+  --color-strong-green: #00ac47;
+  --color-mid-green: #9dedd1;
+  --color-weak-green: #e4fff9;
+
+  --color-strong-purple: #9805ff;
+  --color-mid-purple: #d2a6fe;
+  --color-weak-purple: #e2b9ff;
+
+  --color-strong-black: #111426;
+  --color-mid-black: #343948;
+  --color-weak-black: #9095a4;
+
+  --color-strong-teal: #0C9AA6;
+  --color-mid-teal:#BFE9ED;
+  --color-weak-teal:#EAF9FA;
+
+  --color-strong-rose: #D94B68;
+  --color-mid-rose:#F5C4CF;
+  --color-weak-rose:#FFF0F3;
+
+  --color-strong-amber:#E59B00;
+  --color-mid-amber:#F8DDA2;
+  --color-weak-amber:#FFF8E6;
+
+  --color-strong-slate: #49566D;
+  --color-mid-slate: #CDD5E0;
+  --color-weak-slate: #F3F6FA;
+
+  --color-strong-indigo: #4353FF;
+  --color-mid-indigo:#C8CEFF;
+  --color-weak-indigo:#dfe4fa;
+
+  /* colors for the cards */
+  --color-card-icons: rgb(255,255,255);
+
+  /* colors for the sidebars */
+  --sidebar-text-color: rgb(255,255,255);
+  --sidebar-bg-color: rgb(52, 57, 72);
+  --sidebar-color-icons: rgb(255,255,255);
+
+  /* nav items */
+  --nav-item-border-radius: 15px;
+
+  /* button styles */
+  --btn-text-color: #fff;
+
+  /* card text color */
+  --card-text-color: #000;
+
+}
+
+
+:root[data-theme="dark"] {
+  /* page background */
+  --page-bg: radial-gradient(60rem 40rem at 15% 10%, color-mix(in oklab, var(--glow-1) 35%, transparent), transparent 60%),
+    radial-gradient(70rem 45rem at 85% 20%, color-mix(in oklab, var(--glow-2) 35%, transparent), transparent 65%),
+    radial-gradient(100rem 70rem at 50% 100%, color-mix(in oklab, var(--glow-1) 20%, transparent), transparent 70%),
+    linear-gradient(180deg, var(--bg-1), var(--bg-2));
+
+  --tbl-bg-header: rgba(57, 77, 124, 0.671);
+  --tbl-bg-zebra: rgba(255, 255, 255, 0.035);
+  --tbl-bg-hover: rgba(8, 86, 170, 0.678);
+  --tbl-bg-insert: rgba(25, 131, 245, 0.717);
+  --tbl-bg-selected-row: rgba(25, 131, 245, 0.55);
+  --tbl-bg-selected-cell: rgba(65, 152, 245, 0.75);
+
+  --tbl-border-color: rgba(255, 255, 255, 0.12);
+  --tbl-grid-color: rgba(255, 255, 255, 0.08);
+
+  --tbl-text-main: #ffffff;
+  --tbl-text-muted: #c3c3c3;
+
+  /* selector styles*/
+  --selector-bg: rgba(255, 255, 255, .05);
+  --selector-hover: #fff;
+
+  /* input styles */
+  --input-placeholder-color: rgba(255,255,255,.6);
+
+  /* box-show styles */
+  --box-show-color: rgba(0,0,0,0.2);
+
+  /* colors for visual objects and headers */
+  --color-headings: #fff;
+  --color-body: #918ca4;
+  --color-body-darker: #5c5577;
+  --color-border: #ccc;
+  --color-icons: #ffffffc4;
+  --color-icons-hovered: #fff;
+
+  /* button colors */
+  --btn-bg-reset: linear-gradient(145deg, rgba(61, 14, 5, 0.95), rgba(49, 13, 13, 0.9));
+  --btn-bg-reset-hover: linear-gradient(145deg, rgba(97, 23, 8, 0.95), rgba(110, 29, 29, 0.9));
+  --btn-bg-cancel: linear-gradient(145deg, rgba(61, 14, 5, 0.95), rgba(49, 13, 13, 0.9));
+  --btn-bg-cancel-hover: linear-gradient(145deg, rgba(97, 23, 8, 0.95), rgba(110, 29, 29, 0.9));
+  --btn-bg-column: linear-gradient(145deg, rgba(25, 41, 95, 0.95), rgba(8, 27, 112, 0.9));
+  --btn-bg-column-hover: linear-gradient(145deg, rgba(40, 66, 151, 0.95), rgba(12, 40, 163, 0.9));
+  --btn-bg-column-selected: linear-gradient(145deg, rgba(40, 66, 151, 0.95), rgba(12, 40, 163, 0.9));
+  --btn-bg-insert: linear-gradient(145deg,rgb(18, 110, 55),rgb(8, 70, 35));
+  --btn-bg-insert-hover: linear-gradient(145deg,rgb(24, 135, 70),rgb(10, 85, 45));
+  --btn-bg-budget-scenario-hover: var(--btn-bg-insert);
+  --btn-bg-budget-scenario: linear-gradient(145deg,rgba(7, 88, 39, 0.692),rgb(4, 58, 27));;
+
+  /* dropdown background */
+  --dropdown-checkbox-bg: rgb(12, 18, 32);
+  --dropdown-menu-bg: rgb(12, 18, 32);
+  --popup-dropdown-bg: rgba(12, 18, 32, 0.98);
+
+  --border-color:rgba(255, 255, 255, 0.24);
+  --bg-1:#0f172a;     /* top navy */
+  --bg-2:#0b1324;     /* bottom navy */
+  --glow-1:#113b5a;   /* teal glow */
+  --glow-2:#2b174a;   /* purple glow */
+
+  /* checkbox color hover */
+  --checkbox--text-color: rgba(255, 255, 255, 0.884);
+  --checkbox--text-color-hover: white;
+  --checkbox--background-hover: var(--color-strong-blue);
+
+  --sidebar-text-color: white;
+  --sidebar-selected-text-color: white;
+  --sidebar-selected-icon-color: white;
+
+  /* modal colors */
+  --modal-bg: rgba(60, 85, 143, 0.95);
+
+  --field-input-group--border-color: rgba(255, 255, 255, 0.658);
+
+  /* field-input border color */
+  --field-input--border-color: rgba(255, 255, 255, 0.884);
+  --field-input-label-bg: var(--page-bg);
+
+  /* input field missing color */
+  --missing-field-color: rgba(255, 17, 0, 0.952);
+
+  /* closed scenario */
+  --closed-scenario-color: var(--missing-field-color);
+  /* open scenario */
+  --open-scenario-color: rgba(28, 194, 13, 0.952);
+
+  /* cell background color for tabulator cells */
+  --color-cell-qty-COEF: #1E3A5F;
+  --color-cell-qty-PONDERATION: #1F6F78;
+  --color-cell-qty-MANUAL: #7A4A1C;
+
+  --color-cell-price-change-LTA: #7A1C1C;
+  --color-cell-price-change-PRICE_ERROR: #B00020;
+  --color-cell-price-change-RM: #5A2D82;
+  --color-cell-price-change-TECHNICAL_MODIF: #1F4E79;
+  --color-cell-price-change-TOKEN: #8C4B00;
+  --color-cell-price-change-TOKEN1: #B26B00;
+  --color-cell-price-change-TOKEN2: #8A7A00;
+  --color-cell-price-change-TOKEN3: #4F7A28;
+  --color-cell-price-change-AGREEMENT: #03f0d4;
+  --color-cell-price-change-MANUAL: #0431f7f5;
+
+  --color-cell-price-source-REAL: #2E7D32;
+  --color-cell-price-source-MANUAL: #8D6E63;
+  --color-cell-price-source-AGREEMENT: #1565C0;
+  --color-cell-price-source-EDI: #B26A00;
+
+  --color-cell-qty-source-REAL: #2E7D32;
+  --color-cell-qty-source-MANUAL: #8D6E63;
+  --color-cell-qty-source-EDI: #B26A00;
+  --color-cell-qty-source-IHS:  #4F6A28;
+  --color-cell-qty-source-STELLANTIS: #6B3A5A	;
+  --color-cell-qty-source-RSA: #7A4A1C;
+
+  /* styles for the graphs */
+  --color-line-graph-budgetQty: #7CB5FF;
+  --color-line-graph-budgetAmpount: #FFC857;
+  --color-line-graph-budgetPrice: #6EE7B7;
+
+  /* styles for the bargraph */
+  --color-bar-graph-qty: #7CB5FF;
+  --color-bar-graph-amount: #FFC857;
+  --color-bar-graph-LTA: #B8E85A;
+  --color-bar-graph-PRICE_ERROR: #8AB4F8;
+  --color-bar-graph-TOKEN: #C792EA;
+  --color-bar-graph-TOKEN1: #6FE7F5;
+  --color-bar-graph-RM: #FF7AA8;
+  --color-bar-graph-TECHNICAL_MODIF: #8AB4F8;
+
+}
+
+:root[data-theme="light"]{
+  /* page background (light) */
+  --bg-1: #f7f9ff;
+  --bg-2: #eef3ff;
+  --glow-1: #b9d8ff;
+  --glow-2: #d8c5ff;
+
+  --page-bg:
+    radial-gradient(60rem 40rem at 15% 10%, color-mix(in oklab, var(--glow-1) 55%, transparent), transparent 60%),
+    radial-gradient(70rem 45rem at 85% 20%, color-mix(in oklab, var(--glow-2) 55%, transparent), transparent 65%),
+    radial-gradient(100rem 70rem at 50% 100%, color-mix(in oklab, var(--glow-1) 35%, transparent), transparent 70%),
+    linear-gradient(180deg, var(--bg-1), var(--bg-2));
+
+  /* typography */
+  --color-headings: #0f172a;
+  --color-body: #334155;
+  --color-body-darker: #1f2937;
+
+  /* vignette/shadows should be lighter */
+  --box-show-color: rgba(0,0,0,0.08);
+  --border-color: rgba(15,23,42,0.10);
+
+  /* table */
+  --tbl-text-main: #0f172a;
+  --tbl-text-muted: rgba(15,23,42,0.60);
+
+  --tbl-bg-header: rgba(255,255,255,0.70);
+  --tbl-bg-zebra: rgba(15,23,42,0.035);
+
+  --tbl-bg-hover: rgba(81, 159, 243, 0.678);
+  --tbl-bg-insert: rgba(25, 131, 245, 0.717);
+  --tbl-bg-selected-row: rgba(65, 152, 245, 0.75);
+  --tbl-bg-selected-cell: rgba(15, 125, 241, 0.897);
+
+  --tbl-border-color: rgba(15,23,42,0.12);
+  --tbl-grid-color: rgba(15,23,42,0.08);
+
+  /* inputs / selectors */
+  --input-placeholder-color: rgba(15,23,42,0.45);
+  --selector-bg: rgba(15,23,42,0.06);
+  --selector-hover: black;
+
+  /* icon color (if you rely on it) */
+  --color-icons: rgba(20, 25, 39, 0.7);
+  --color-icons-hovered: rgba(15,23,42,0.95);
+
+  /* checkbox colors */
+  --checkbox--text-color: rgba(36, 38, 43, 0.85);
+  --checkbox--text-color-hover: black;
+  --checkbox--background-hover: var(--color-mid-blue);
+
+  /* sidebar colors */
+  --sidebar-text-color: white;
+  --sidebar-selected-text-color: black;
+  --sidebar-selected-icon-color: black;
+
+  /* button colors */
+  --btn-bg-reset: linear-gradient(145deg, rgba(61, 14, 5, 0.95), rgba(49, 13, 13, 0.9));
+  --btn-bg-reset-hover: linear-gradient(145deg, rgba(97, 23, 8, 0.95), rgba(110, 29, 29, 0.9));
+  --btn-bg-cancel: linear-gradient(145deg, rgba(61, 14, 5, 0.95), rgba(49, 13, 13, 0.9));
+  --btn-bg-cancel-hover: linear-gradient(145deg, rgba(97, 23, 8, 0.95), rgba(110, 29, 29, 0.9));
+  --btn-bg-column: linear-gradient(145deg, rgba(25, 41, 95, 0.95), rgba(8, 27, 112, 0.9));
+  --btn-bg-column-hover: linear-gradient(145deg, rgba(40, 66, 151, 0.95), rgba(12, 40, 163, 0.9));
+  --btn-bg-column-selected: linear-gradient(145deg, rgba(40, 66, 151, 0.95), rgba(12, 40, 163, 0.9));
+  --btn-bg-insert: linear-gradient(145deg, #1f9d55, #146c43);
+  --btn-bg-insert-hover: linear-gradient(145deg, #27b86a, #1a7f50);
+    --btn-bg-budget-scenario-hover: var(--btn-bg-insert);
+  --btn-bg-budget-scenario: linear-gradient(145deg,rgba(7, 88, 39, 0.692),rgb(4, 58, 27));;
+
+  --field-input-group--border-color: rgba(105, 99, 99, 0.986);
+
+  /* field input colors */
+  --field-input--border-color: rgba(15, 23, 42, 0.884);
+  --field-input-label-bg: var(--page-bg);
+
+  /* modal / formulary panel colors */
+  --modal-bg: rgba(255, 255, 255, 0.92);
+  --popup-dropdown-bg: rgba(245, 248, 255, 0.98);
+
+  /* input field missing color */
+  --missing-field-color: rgba(255, 17, 0, 0.637);
+
+  /* closed scenario */
+  --closed-scenario-color: var(--missing-field-color);
+  /* open scenario */
+  --open-scenario-color: rgba(23, 92, 16, 0.952);
+
+  /* cell background color for tabulator cells */
+  --color-cell-qty-COEF: #81A6C6;
+  --color-cell-qty-PONDERATION: #AACDDC;
+  --color-cell-qty-MANUAL: #F3E3D0;
+
+  --color-cell-price-change-LTA: #FF8383;
+  --color-cell-price-change-PRICE_ERROR: #FF3737;
+  --color-cell-price-change-RM: #CA5995;
+  --color-cell-price-change-TECHNICAL_MODIF: #FBEFEF;
+  --color-cell-price-change-TOKEN: #FF9A86;
+  --color-cell-price-change-TOKEN1: #FFB399;
+  --color-cell-price-change-TOKEN2: #FFD6A6;
+  --color-cell-price-change-TOKEN3: #FFF0BE;
+  --color-cell-price-change-AGREEMENT: #E36A6A;
+  --color-cell-price-change-MANUAL: #abb4ddf5;
+
+  --color-cell-price-source-REAL: #BFC6C4;
+  --color-cell-price-source-MANUAL: #E8E2D8;
+  --color-cell-price-source-AGREEMENT: #6F8F72;
+  --color-cell-price-source-EDI: #F2A65A;
+
+  --color-cell-qty-source-REAL: #BFC6C4;
+  --color-cell-qty-source-MANUAL: #E8E2D8;
+  --color-cell-qty-source-EDI: #F2A65A;
+  --color-cell-qty-source-IHS: #D4E6B5;
+  --color-cell-qty-source-STELLANTIS: 	#E8C8DC;
+  --color-cell-qty-source-RSA: #ac78f0;
+
+  /* styles for the line graphs */
+  --color-line-graph-budgetQty: #4E79A7;
+  --color-line-graph-budgetAmpount: #F28E2B;
+  --color-line-graph-budgetPrice: #59A14F;
+
+  /* styles for the bargraph */
+  --color-bar-graph-qty: #4E73DF;
+  --color-bar-graph-amount: #F28E2B;
+  --color-bar-graph-LTA: #A3CB38;
+  --color-bar-graph-PRICE_ERROR: #2F5597;
+  --color-bar-graph-TOKEN: #9B6BDB;
+  --color-bar-graph-TOKEN1: #4DC3D9;
+  --color-bar-graph-RM: #FF4F87;
+  --color-bar-graph-TECHNICAL_MODIF: #2F5597;
+
+}
+
+*,
+*::after,
+*::before {
+  box-sizing: border-box;
+}
+
+
+html, body{
+  height: 100%;
+}
+
+
+/* Typography */
+html {
+  /* 62.5% of 16px = 10px */
+  font-size: 62.5%;
+}
+
+body {
+  margin: 0px;
+  font-family: Inter, Arial, Helvetica, sans-serif;
+  font-size: 2.4rem;
+  line-height: 1.5;
+  color: var(--color-body);
+  background: var(--page-bg);
+
+  box-shadow: inset 0 0 200px var(--box-show-color); /* vignette */
+}
+
+/* light mode should disable the vignette */
+:root[data-theme="light"] body{
+  box-shadow: inset 0 0 120px rgba(0,0,0,0.06);
+  /* or: box-shadow: none; */
+}
+
+/* We need to wrap the table--container and the icon--return blocks into one flex, to be able to
+stretch it to the bottom of the page */
+.insert-table-page{
+  display: flex;
+  flex: 1 1 auto;
+  max-height: 100vh;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  overflow : hidden;
+}
+
+h1,
+h2,
+h3 {
+  color: var(--color-headings);
+  line-height: 1.1;
+  margin: 0;
+}
+
+h1 {
+  font-size: 7rem;
+}
+
+h2 {
+  font-size: 4rem;
+}
+
+h3 {
+  font-size: 3rem;
+}
+
+p {
+  margin-top: 0;
+}
+
+h6.table--title{
+  margin-top: 1rem;
+  margin-bottom: 0;
+}
+
+/* container wrappers */
+/* acumular containers en vertical */
+.container--wrapper__flex-vertical{
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 2rem;
+  height: 100%;
+  min-height: 0;
+  margin-bottom: 2rem;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+.container--wrapper__flex-vertical.cardwrapper {
+  padding-bottom: 2rem;
+  padding-left: clamp(4rem, 8vw, 12rem);
+  padding-right: clamp(4rem, 8vw, 12rem);
+}
+
+/* acumular containers en horizontal */
+.container--wrapper__flex-horizontal{
+  display: flex;
+  flex-direction: row;
+  gap: 2rem;
+  height: 100%;
+  overflow-x: auto;
+}
+
+/* utility wrapper: push children to opposite sides */
+.input-field-container--wrapper__push-aside{
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1.6rem;
+  gap: 3.2rem;
+}
+
+/* optional modifier: make direct children grow and fill the row */
+.input-field-container--wrapper__push-aside--grow > *{
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+
+/* Grid style for table definition. */
+/* grid display */
+.grid {
+  display: grid;
+}
+
+/* modifiers */
+.grid.stretched {
+  align-items: stretch;
+  justify-items: stretch;
+}
+
+.grid.centered {
+  align-items: center;
+  justify-items: center;
+}
+
+/* utility subclass: set width relative to parent container */
+.width--70 {
+  width: 70%;
+}
+.width--80 {
+  width: 80%;
+}
+.width--85{
+  width: 85%;
+}
+.width--90 {
+  width: 90%;
+}
+.width--95 {
+  width: 95%;
+  margin-inline: auto;
+}
+.width--98 {
+  width: 98%;
+  margin-inline: auto;
+}
+.width--98.no--padding{
+  padding-left: 0;
+  padding-right: 0;
+}
+
+.width--95.no--padding{
+  padding-left: 0;
+  padding-right: 0;
+}
+
+.width--70.no--padding{
+  padding-left: 0;
+  padding-right: 0;
+}
+
+.width--80.no--padding{
+  padding-left: 0;
+  padding-right: 0;
+}
+.width--90.no--padding{
+  padding-left: 0;
+  padding-right: 0;
+}
+.width--70.no--padding{
+  padding-left: 0;
+  padding-right: 0;
+}
+
+.grid--1x1 {
+  grid-template-columns: 1fr;
+  grid-template-rows: 1fr;
+  gap: 4px;
+  min-height: 0;
+}
+
+.grid--1x1.full--screen{
+  flex: 1 1 auto;
+  /* allows for the scroll */
+  min-height: 0;
+  height: 100%;
+}
+
+.grid--1x1 > .center{
+  grid-column: 1;
+  grid-row: 1;
+  display: flex;
+  justify-self: center;
+  flex-direction: column;
+  padding-bottom: 3rem;
+  padding-left: 3rem;
+  padding-right: 3rem;
+  min-height: 0;
+  min-width: 0;
+  height: 100%;
+}
+
+/* specific class to avoid the padding for the budget management page */
+.grid--1x1 > .center.no--padding{
+  grid-column: 1;
+  grid-row: 1;
+  display: flex;
+  justify-self: center;
+  flex-direction: column;
+  padding-bottom: 0rem;
+  padding-left: 0rem;
+  padding-right: 0rem;
+  min-height: 0;
+  min-width: 0;
+  height: 100%;
+}
+
+.grid--1x1 > .center.budget-price-setting-layout{
+  max-width: 100vw;
+  overflow: hidden;
+}
+
+/* layout variations */
+.grid--2x2 {
+  grid-template-columns: repeat(2, 1fr);
+  grid-template-rows: repeat(2, 1fr);
+  gap: 4px;
+}
+
+/* children */
+.grid--2x2 .left {
+  grid-column: 1;
+  grid-row: 1 / 3;
+}
+
+.grid--2x2 .right{
+  grid-column: 2;
+  grid-row: 1/3;
+
+}
+
+.grid--2x2 .left,
+.grid--2x2 .right {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 3rem;
+  padding-left: 3rem;
+  padding-right: 3rem;
+  min-height: 0;  /* important to allow inner scroll containers */
+}
+
+
+.grid--2x2 .right--top {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.grid--2x2 .right--bottom {
+  grid-column: 2;
+  grid-row: 2;
+}
+
+
+.grid--2x2.full--screen{
+  flex: 1 1 auto;
+  /* allows for the scroll */
+  min-height: 0;
+}
+
+/* 1x2 grid (one row, two columns) */
+.grid--1x2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: 1fr;  /* two equal-height rows */
+  gap: 4rem;
+  min-height: 0;  /* so inner scroll areas work correctly */
+}
+
+.grid--1x2.full--screen{
+  flex: 1 1 auto;
+  min-height: 0;
+  height: 100%;
+}
+
+.grid--1x2 > .left,
+.grid--1x2 > .right{
+  display: flex;
+  flex-direction: column;
+  min-height: 0;  /* important to allow inner scroll containers */
+  min-width: 0;   /* allow items to shrink instead of forcing page overflow */
+  padding: 1.6rem;
+}
+
+.grid--1x2 > .left.no--left--padding{
+  padding-left: 0;
+}
+
+.grid--1x2 > .left.horizontal{
+  flex-direction: row;
+  gap: 1.6rem;
+}
+
+.grid--1x2 > .right.horizontal{
+  flex-direction: row;
+  gap: 1.6rem;
+}
+
+/* specific distribution for 1x2 grid (70-30) */
+.grid--1x2.dist--90-10{
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 0.1fr);
+}
+
+.grid--1x2.dist--82-18{
+  grid-template-columns: minmax(0, 0.82fr) minmax(0, 0.18fr);
+}
+
+.grid--1x2.dist--85-15{
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 0.15fr);
+}
+
+.grid--1x2.dist--80-20{
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 0.2fr);
+}
+
+
+.grid--1x2.dist--70-30{
+  grid-template-columns: minmax(0, 0.7fr) minmax(0, 0.3fr);
+}
+
+
+.budget-management-panel{
+  display: flex;
+  flex-direction: column;
+  gap: 1.6rem;
+  min-width: 0;
+}
+
+/* specific class for the budgetManagementPage */
+.grid--1x2.budget-management{
+  flex: 1 1 auto;
+  gap: 2rem;
+  height: 100%;
+  min-height: 0;
+}
+
+.summary-totals{
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+  /* border: 1px solid var(--border-color); */
+  background: transparent;
+  color: var(--tbl-text-main);
+  font-size: var(--tbl-font-size);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.summary-totals .header{
+  flex: 0 0 auto;
+  padding: var(--tbl-padding-x);
+  padding-top: 0.3rem;
+  padding-bottom: 0.3rem;
+  border-bottom: 1px solid var(--tbl-border-color);
+  background: var(--tbl-bg-header);
+  color: var(--tbl-text-muted);
+  font-weight: 700;
+  text-align: left;
+}
+
+.summary-totals .body{
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: auto;
+  padding: 0.8rem 0.6rem;
+  gap: 0.1rem;
+}
+
+.summary-totals__row{
+  display: grid;
+  grid-template-columns: minmax(13.5rem, 1fr) minmax(7.8rem, 10rem);
+  align-items: center;
+  width: 100%;
+  min-height: 1.35rem;
+  background: transparent;
+  font-family: Consolas, "Courier New", monospace;
+  font-size: 1.15rem;
+  line-height: 1.15;
+}
+
+.summary-totals__label,
+.summary-totals__value{
+  min-width: 0;
+  padding-top: 0;
+  padding-bottom: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  font-weight: 700;
+}
+
+.summary-totals__label{
+  padding-left: 0.3rem;
+  padding-right: 0.4rem;
+  border-right: 1px solid var(--color-strong-blue);
+  text-align: right;
+}
+
+.summary-totals__value{
+  min-width: 7.8rem;
+  padding-left: 0.6rem;
+  padding-right: 0.3rem;
+  text-align: right;
+}
+
+.summary-totals__empty{
+  padding: 1rem;
+  color: var(--tbl-text-muted);
+  font-size: 1.3rem;
+  text-align: center;
+}
+
+/* grid for 1x4 */
+.grid--1x3 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: 1fr;  /* two equal-height rows */
+  gap: 0rem;
+  min-height: 0;  /* so inner scroll areas work correctly */
+}
+
+/* general element, not left or right */
+.grid--1x3 > .left{
+  display: flex;
+  flex-direction: column;
+  min-height: 0;  /* important to allow inner scroll containers */
+  padding-left: 1.6rem;
+  padding-right: 0.8rem;
+  padding-bottom: 1.6rem;
+  padding-top: 1.6rem;
+}
+
+.grid--1x3 > .center{
+  display: flex;
+  flex-direction: column;
+  min-height: 0;  /* important to allow inner scroll containers */
+  padding-left: 0.8rem;
+  padding-right: 0.8rem;
+  padding-bottom: 1.6rem;
+  padding-top: 1.6rem;
+}
+
+
+.grid--1x3 > .right{
+  display: flex;
+  flex-direction: column;
+  min-height: 0;  /* important to allow inner scroll containers */
+  padding-left: 0.8rem;
+  padding-right: 1.6rem;
+  padding-bottom: 1.6rem;
+  padding-top: 1.6rem;
+}
+
+/* horizontal expansion (not vertical) */
+.grid--1x3 > .center.horizontal,
+.grid--1x3 > .right.horizontal,
+.grid--1x3 > .left.horizontal{
+  flex-direction: row;
+  gap: 1rem;
+}
+
+/* grid for a 1 row 4 columns distribution  */
+.grid--1x4 {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-rows: 1fr;  /* two equal-height rows */
+  gap: 0rem;
+  min-height: 0;  /* so inner scroll areas work correctly */
+  height: 100%;
+}
+
+.grid--1x4.full--screen{
+  flex: 1 1 auto;
+  /* allows for the scroll */
+  min-height: 0;
+  height: 100%;
+}
+
+.grid--1x4 > .left{
+  display: flex;
+  flex-direction: column;
+  min-height: 0;  /* important to allow inner scroll containers */
+  min-width: 0;
+  padding-bottom: 3rem;
+  padding-left: 3rem;
+  padding-right: 1.5rem;
+  grid-column: 1;
+}
+
+.grid--1x4 > .left.no--padding{
+  padding-left: 0rem;
+}
+
+.grid--1x4 > .center{
+  display: flex;
+  flex-direction: column;
+  min-height: 0;  /* important to allow inner scroll containers */
+  min-width: 0;
+  padding-bottom: 3rem;
+  padding-left: 1.5rem;
+  padding-right: 1.5rem;
+}
+
+.grid--1x4 > .center:nth-child(2) {
+  grid-column: 2;
+}
+
+.grid--1x4 > .center:nth-child(3) {
+  grid-column: 3;
+}
+
+.grid--1x4 > .right{
+  display: flex;
+  flex-direction: column;
+  min-height: 0;  /* important to allow inner scroll containers */
+  min-width: 0;
+  padding-bottom: 3rem;
+  padding-left: 1.5rem;
+  padding-right: 3rem;
+  grid-column: 4;
+}
+
+.grid--1x4 > .right.no--padding{
+  padding-right: 0rem;
+}
+
+.grid--2x1 {
+  display: grid;
+  grid-template-columns: 1fr;
+  grid-template-rows: repeat(2, 1fr);  /* two equal-height rows */
+  gap: 4rem;
+  min-height: 0;  /* so inner scroll areas work correctly */
+}
+
+.grid--2x1.budget-management-panel{
+  display: grid;
+  grid-template-rows: 0.6fr 0.4fr;
+  gap: 1.5rem;
+}
+
+.grid--2x1.budget-management-panel > .budget-management-panel{
+  height: 100%;
+  min-height: 0;
+}
+
+.grid--2x1 > * {
+  min-width: 0;
+  min-height: 0;
+}
+
+.grid--2x1.full--screen{
+  flex: 1 1 auto;
+  /* allows for the scroll */
+  min-height: 0;
+  height: 100%;
+}
+
+/* optional, if you want the inner sections to behave like your current panels */
+.grid--2x1 > .top,
+.grid--2x1 > .bottom {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+}
+
+/* 1x3 grid (to show the cards) */
+.grid--1x3 {
+  display: grid;
+  grid-template-rows: 1fr;
+  grid-template-columns: repeat(3, 1fr);  /* three equal-height rows */
+  gap: 4rem;
+  min-height: 0;  /* so inner scroll areas work correctly */
+}
+
+.grid--1x3.full--screen{
+  flex: 1 1 auto;
+  /* allows for the scroll */
+  min-height: 0;
+  height: 100%;
+}
+
+/* grid for adding the commit icon in the middle  */
+.grid--3x2{
+  grid-template-columns: 1fr 0.0635fr 0.9375fr;
+  grid-template-rows: repeat(2, 1fr);
+  gap: 4px;
+}
+
+.grid--3x2__links{
+  grid-template-columns: 1fr 0.0635fr 1fr;
+  grid-template-rows: 1fr 0.5fr;
+}
+
+.grid--3x2 .left {
+  grid-column: 1;
+  grid-row: 1 / 3;
+}
+
+/* Not best practice, but it works */
+/* Selection of part of the frame */
+.grid--3x2 .center{
+  grid-column: 2;
+  grid-row: 1 / 3;
+}
+
+/* Distribution inside the section */
+.grid--3x2 .center{
+  display: flex;
+  min-height: 0;  /* important to allow inner scroll containers */
+}
+
+.grid--3x2 .right{
+  grid-column: 3;
+  grid-row: 1 / 3;
+}
+
+.grid--3x2 .left,
+.grid--3x2 .right{
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 3rem;
+  padding-left: 3rem;
+  padding-right: 3rem;
+  min-height: 0;  /* important to allow inner scroll containers */
+}
+
+/* For grid like this */
+/* [] [] []  */ /* top row with three divisions */
+/* [      ] */  /* full bottom row */
+.grid--3x2 > .top-left{
+  grid-column: 1;
+  grid-row: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding-bottom: 0;
+  padding-right: 3rem;
+  padding-left: 3rem;
+}
+
+/* here is where the icon goes */
+.grid--3x2 > .top-center{
+  grid-column: 2;
+  grid-row: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+}
+
+.grid--3x2 > .top-right{
+  grid-column: 3;
+  grid-row: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding-bottom: 0;
+  padding-right: 3rem;
+  padding-left: 3rem;
+}
+
+/* Bottom row full */
+.grid--3x2 > .bottom{
+  grid-column: 1 / 4; /* spans all 3 columns */
+  grid-row: 2;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  margin-top: 0;
+  margin-bottom: 1.5rem;
+  margin-left: 3rem;
+  margin-right: 3rem;
+}
+
+.grid--3x2.full--screen{
+  flex: 1 1 auto;
+  /* allows for the scroll */
+  min-height: 0;
+  height: 100%;
+}
+
+/* tells the grid not to grow to full content, but up to its delimited size*/
+.grid--2x2 .left,
+.grid--2x2 .right,
+.grid--3x2 .left,
+.grid--3x2 .right,
+.grid--3x2 .top-left,
+.grid--3x2 .top-right,
+.grid--3x2 .top-center{
+  min-width: 0;
+}
+
+.grid--3x2 > .bottom > h6{
+  margin-top: 0;
+}
+
+/* layout for split representation */
+.sidebar-content-layout{
+  display: grid;
+  grid-template-columns: 1fr 350px;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+  grid-template-areas: "table-content row-insertion-sidebar";
+}
+
+/* div will need to have the class "content" or "sidebar" to be placed in the correct area of the grid*/
+.table-content {
+  grid-area: table-content;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.row-insertion-sidebar {
+  padding-right: 5rem;
+  padding-left: 4rem;
+  grid-area: row-insertion-sidebar;
+  border-left: solid 1px var(--border-color);
+  height: 100%;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.tabulator-wrapper > div {
+  height: 100%;
+  min-height: 0;
+}
+
+/* When sidebar is hidden */
+.sidebar-content-layout:has(.row-insertion-sidebar.hidden){
+  grid-template-columns: 1fr;
+  grid-template-areas: "table-content";
+}
+
+.row-insertion-sidebar.hidden{
+  display: none;
+}
+
+
+/* icons */
+/* Perfect to be inserted in a line block*/
+.icon {
+  display: inline-block;
+  vertical-align: middle;
+  fill: currentColor;  /* only for one-color icons */
+  stroke: currentColor;
+}
+
+.icon--return-arrow{
+  max-width: 4rem;
+  max-height: 4rem;
+}
+
+.icon--upload-arrow{
+  max-width: 3rem;
+  max-height: 3rem;
+}
+
+.icon--plus{
+  max-width: 3.5rem;
+  max-height: 3.5rem;
+}
+
+.icon--minus{
+  max-width: 3.5rem;
+  max-height: 3.5rem;
+}
+
+.icon--graph-growth {
+  max-width: 3.5rem;
+  max-height: 3.5rem;
+}
+
+.icon--double-arrow{
+  max-width: 3.5rem;
+  max-height: 3.5rem;
+}
+
+.icon--download-arrow{
+  max-width: 3rem;
+  max-height: 3rem;
+}
+
+.icon--moon{
+  max-width: 20px;
+  max-height: 20px;
+}
+
+.icon--sun{
+  max-width: 20px;
+  max-height: 20px;
+}
+
+
+.icon--database-upload{
+  max-width : 3rem;
+  max-height : 3rem;
+  width: 3rem;
+  height: 3rem;
+}
+
+.icon--triangle-right{
+  padding-left: 0.5rem;
+  max-width: 1.5rem;
+  max-height: 1.6rem;
+  fill: var(--color-icons);
+}
+
+.icon--commit-arrow{
+  max-width: 6rem;
+  max-height: 6rem;
+}
+
+.icon--commit-link{
+  max-width: 5rem;
+  max-height: 5rem;
+  color: white;
+}
+
+.icon--close{
+  width: 3rem;
+  height: 3rem;
+  rotate: 45deg;
+}
+
+.icon--commit-arrow:hover{
+  cursor: pointer;
+  fill: var(--color-strong-blue) !important;
+}
+
+.icon--white {
+  color: var(--color-icons);
+}
+
+.icon--green{
+  color: var(--open-scenario-color);
+}
+
+.icon--red{
+  color: var(--closed-scenario-color);
+}
+
+
+.icon--white--filter {
+  color: var(--color-icons);
+  filter: drop-shadow(0 0 6px rgba(255,255,255,0.35));
+  transition: all 0.25s ease;
+}
+
+.icon--white--filter:hover{
+  color: var(--color-icons-hovered);
+  filter: drop-shadow(0 0 10px rgba(255,255,255,0.55));
+  transform: translateY(-2px);
+  cursor: pointer;
+}
+
+:root[data-theme="light"] .icon--white--filter {
+  color: var(--color-icons);
+  filter: drop-shadow(0 0 6px rgba(15, 23, 42, 0.18));
+}
+
+:root[data-theme="light"] .icon--white--filter:hover{
+  color: var(--color-icons-hovered);
+  filter: drop-shadow(0 0 10px rgba(15, 23, 42, 0.26));
+}
+
+.icon--green:hover{
+  color: var(--color-strong-green);
+  filter: drop-shadow(0 0 10px rgba(23, 92, 16, 0.952));
+  transform: translateY(-2px);
+  cursor: pointer;
+}
+
+.icon--red:hover{
+  color: var(--color-strong-red);
+  filter: drop-shadow(0 0 10px rgba(184, 3, 3, 0.918));
+  transform: translateY(-2px);
+  cursor: pointer;
+}
+
+.icon--inside-button{
+  color: var(--btn-text-color);
+}
+
+.icon--black {
+  color: var(--color-body-darker);
+}
+
+/* Property to apply every time we click on columns, we will 'toggle' this class over the icon */
+.icon--rotated {
+  transform: rotate(90deg);
+  transform-origin: center;
+  transform-box: fill-box; /* very important for SVGs */
+}
+
+
+/* general wrapper */
+.icon--wrapper{
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.icon--wrapper .left{
+  align-items: center;
+  justify-content: left;
+}
+
+
+/* general wrapper to push an icon to th right */
+.icon--wrapper__right{
+  display: flex;
+  justify-content: flex-end;
+}
+
+
+.grid--3x2__links > .top-center > .icon--wrapper{
+  padding: 0.8rem;
+  background: var(--color-strong-blue);
+  border-radius: 10rem;
+}
+
+
+/* badges */
+.badge {
+  border-radius: 20px;
+  font-size: 1.2rem;
+  font-weight: 600;
+  padding: 0.5rem 2rem;
+  white-space: nowrap;
+  align-items: center;
+  align-self: flex-start;
+  display: inline-flex;
+}
+
+.badge__blue {
+  background: var(--color-mid-blue);
+}
+
+.badge__orange {
+  background: var(--color-mid-orange);
+}
+
+.badge__green {
+  background: var(--color-mid-green);
+}
+
+.badge__purple {
+  background: var(--color-mid-purple);
+}
+
+.badge__teal {
+  background: var(--color-mid-teal);
+}
+
+.badge__rose {
+  background: var(--color-mid-rose);
+}
+
+.badge__slate {
+  background: var(--color-mid-slate);
+}
+
+.badge__amber {
+  background: var(--color-mid-amber);
+}
+
+.badge__indigo {
+  background: var(--color-mid-indigo);
+}
+
+
+.badge__small {
+  font-size: 1.6rem;
+}
+
+/* app main container */
+.app { display: flex; height: 100vh; }
+
+
+/* container that will wrap the cards with the grids */
+.cardgroup{
+  margin-top: 3rem;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  min-height: 100%;
+}
+
+.cardgroup .grid--1x3{
+  margin-left: 10rem;
+  margin-right: 10rem;
+}
+
+.cardgroup .grid--1x2{
+  margin-left: 34rem;
+  margin-right: 34rem;
+}
+
+/* cambio */
+.cardgroup .vertical{
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+  width: 100%;
+  max-width: 120rem;
+}
+
+/* card */
+.card{
+  border-radius: 18px;
+  padding: 2.2rem;
+  border: 1px solid rgba(255,255,255,.08);
+  box-shadow: 0 12px 28px var(--box-show-color);
+  display: flex;
+  flex-direction: column;
+  min-width: 0; /* prevents overflow in grid */
+  color: var(--card-text-color);
+  transition: all 0.2s ease;
+}
+
+.card:hover {
+  transform: translateY(-5px);
+  cursor: pointer;
+}
+
+/* color variants */
+.card--orange{ background: var(--color-weak-orange); }
+.card--blue{ background: var(--color-weak-blue); }
+.card--green{ background: var(--color-weak-green); }
+.card--purple{ background: var(--color-weak-purple); }
+.card--teal{ background: var(--color-weak-teal); }
+.card--rose{ background: var(--color-weak-rose); }
+.card--slate{ background: var(--color-weak-slate); }
+.card--amber{ background: var(--color-weak-amber); }
+.card--indigo{ background: var(--color-weak-indigo); }
+
+
+/* negrita styles for the card with span */
+.card span.bold{
+  font-weight: 600;
+}
+
+/* color card icons */
+.card .card__header .icon{
+  color : var(--color-card-icons);
+}
+
+
+/*  card header */
+.card__header{
+  display: flex;
+  align-items: center;
+  gap: 1.4rem;
+  min-height: 0 !important;        /* remove the clamp behavior for this goal */
+}
+
+.card__header > .icon--wrapper{
+  /* align-self: stretch; */
+  height: 100%;
+  aspect-ratio: 1 / 1;             /* square */
+
+  display: grid;                    /* centers icon */
+  place-items: center;
+
+  padding: 10px;
+
+  border-radius: 14px;
+
+}
+
+.card--orange .icon--wrapper{
+  background: var(--color-strong-orange);
+}
+
+.card--green .icon--wrapper{
+  background: var(--color-strong-green);
+}
+
+.card--purple .icon--wrapper{
+  background-color: var(--color-strong-purple);
+}
+
+.card--blue .icon--wrapper{
+  background-color: var(--color-strong-blue);
+}
+
+.card--teal .icon--wrapper{
+  background: var(--color-strong-teal);
+}
+
+.card--rose .icon--wrapper{
+  background: var(--color-strong-rose);
+}
+
+.card--slate .icon--wrapper{
+  background-color: var(--color-strong-slate);
+}
+
+.card--amber .icon--wrapper{
+  background-color: var(--color-strong-amber);
+}
+
+.card--indigo .icon--wrapper{
+  background-color: var(--color-strong-indigo);
+}
+
+
+
+.title-badge--wrapper{
+  display: flex;
+  flex-direction: column;
+  justify-content: left;
+
+  align-items: flex-start;
+  gap: 1rem;
+}
+
+.card--no-icon .card__header{
+  justify-content: flex-start;
+  text-align: left;
+}
+
+.card--no-icon .title-badge--wrapper{
+  justify-content: flex-start;
+  text-align: left;
+}
+
+.card__header .icon{
+  width: 5.2rem;
+  height: 5.2rem;
+  color: var(--color-headings);
+}
+
+.card__header .icon--white--filter {
+  filter: none;
+}
+
+.card__header .icon--white--filter:hover{
+  filter: none;
+  transform: none;
+  box-shadow: none;
+  cursor: pointer;
+}
+
+.card .title__orange{ color: var(--color-strong-orange);}
+.card .title__blue{ color: var(--color-strong-blue);}
+.card .title__green{ color: var(--color-strong-green);}
+.card .title__purple{ color: var(--color-strong-purple);}
+.card .title__teal{ color: var(--color-strong-teal);}
+.card .title__rose{ color: var(--color-strong-rose);}
+.card .title__slate{ color: var(--color-strong-slate);}
+.card .title__amber{ color: var(--color-strong-amber);}
+.card .title__indigo{ color: var(--color-strong-indigo);}
+
+
+.card__title h3{
+  margin: 0;
+  font-size: 3rem;
+  line-height: 1.1;
+}
+
+
+/* --- body --- */
+.card__body{
+  margin-top: 1.6rem;
+  flex: 1 1 auto;
+}
+
+
+.card__body p{
+  font-size: 1.6rem;
+}
+
+
+.card__desc{
+  margin: 0 0 1.6rem 0;
+  font-size: 1.5rem;
+  line-height: 1.5;
+  color: var(--card-text-color);
+}
+
+.card__label{
+  margin: 0 0 1rem 0;
+  font-size: 1.3rem;
+  font-weight: 700;
+  color: var(--card-text-color);
+}
+
+/* chips in 2 columns */
+.chips{
+  display: inline-flex;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .8rem;
+  flex-wrap: wrap;
+}
+
+.chip{
+  font-size: 1.2rem;
+  padding: .7rem 1rem;
+  border-radius: 999px;
+  background: rgba(0,0,0,.07);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* --- footer --- */
+.card__footer{
+  margin-top: 2rem;
+}
+
+.card__link{
+  font-size: 1.4rem;
+  font-weight: 600;
+  color: rgba(0,0,0,.75);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+/* sidebar main container */
+.sidebar{
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+
+  background: var(--sidebar-bg-color);
+  color: var(--sidebar-text-color);
+  height: 100vh;
+  width: 15%;
+
+  font-weight: 100;
+
+}
+
+/* sidebar menu */
+.sidebar__top {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: 1.9rem}
+
+.sidebar__bottom {
+  display: flex;
+  flex-direction: column;
+}
+
+.sidebar__logo {
+  height: 7.2rem;
+  margin: 0 1.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.sidebar__logo img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+/* navigation items */
+.nav__item{
+  padding: 1rem;
+  display: inline-flex;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 1.5rem;
+  padding-left: 2.5rem;
+  border-radius: var(--nav-item-border-radius);
+  color: var(--sidebar-text-color);
+  transition: all 0.2s ease;
+  margin-left: 1.5rem;
+  margin-right: 1.5rem;
+}
+
+.nav__item:hover{
+  background: rgba(255,255,255,.1);
+  color: var(--color-icons-hovered);
+  cursor: pointer;
+}
+
+.nav__item.selected{
+  background: var(--page-bg) !important;
+  color: var(--sidebar-selected-text-color);
+}
+
+.nav__item h6{
+  display: inline-flex;
+  margin: 0;
+  font-weight: 600;
+}
+
+.nav__item .icon{
+  /* color: var(--sidebar-color-icons); */
+  width: 2rem;
+  height: 2rem;
+}
+
+.nav__item:selected .icon{
+  color: var(--sidebar-selected-icon-color) !important;
+}
+
+
+/* content */
+.content {
+  flex: 1;
+  overflow-y: auto;
+  height: 100vh;
+}
+
+.content.insert-table-page {
+  overflow: hidden;
+}
+
+.content .hidden {
+  display: none;
+}
+
+.content__header {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  margin-top: 6rem;
+
+}
+
+.content__header--title{
+  display: inline-flex;
+  font-size: 5rem;
+  color: var(--color-headings);
+}
+
+.content__header--title p{
+  margin-bottom: 0;
+}
+
+
+.content__header--subtitle{
+  font-size: 2rem;
+  color: var(--color-body);
+}
+
+/* media */
+.media {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  background: #ffffff;
+  border-radius: 10px;
+  max-width: 320px;
+}
+
+/* avatar */
+.media__avatar {
+  width: 5rem;
+  height: 5rem;
+  border-radius: 50%;
+  background: #f0e2d0;
+  color: #5a4a3f;
+  font-weight: 600;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.media__content {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.media__title {
+  font-weight: 600;
+  font-size: 1.4rem;
+  color: var(--card-text-color);
+}
+
+.media__subtitle {
+  font-size: 1.2rem;
+  color: var(--card-text-color);
+}
+
+.sidebar .media{
+  margin: 1.5rem;
+}
+
+
+
+/* Images */
+/* Multi column SVG I was not capable of loading them properly in the sprite */
+.image{
+  display: inline-block;
+  vertical-align: middle;
+}
+
+.image--glass-search{
+  max-width: 1.5rem;
+  min-width: 1.5rem;
+}
+
+.image--commit-arrow{
+  max-width: 7rem;
+  max-width: 7rem;
+}
+
+
+
+/* Input */
+.input {
+  border-radius: var(--border-radius);
+  border: 1px solid var(--color-border);
+  color: var(--color-headings);
+  font-size: 1.4rem;
+  outline: 0;
+  padding: 0;
+  background-color: transparent;
+}
+
+.input--filter{
+  border: 0;
+  padding-left: 1rem;
+  width: 25rem;
+}
+
+.input--filter::placeholder {
+  color: var(--input-placeholder-color);
+  opacity: 1;
+}
+
+
+/* input groups (generally is input + icon) */
+.input--group{
+  display:inline-flex;
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  align-items: center;
+}
+
+.toolbar .input--group{
+  border: 2px solid var(--border-color);
+}
+
+.input--group__search{
+  padding : 1.2rem 1rem;
+}
+
+.grid--1x1 .input--group__search{
+  padding: 1.2rem 9rem 1.2rem 1rem;
+}
+
+/* Button*/
+/* Padding and everything should be adjusted to fit search badge and this stuff*/
+.button{
+  display: inline-flex;
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  align-items: center;
+  cursor: pointer;
+  color: var(--btn-text-color);
+  padding: 1.3rem 1.8rem;
+  font-size: 1.4rem;
+  font-weight: 500;
+  box-shadow: 0 4px 10px var(--box-show-color);
+  transition: all 0.2s ease;
+}
+
+.button--reset{
+  background: var(--btn-bg-reset);
+}
+
+.button--reset:hover{
+  background: var(--btn-bg-reset-hover);
+}
+
+.button--copy-budget-scenario{
+  background: var(--btn-bg-budget-scenario);
+}
+
+.button--copy-budget-scenario:hover{
+  background: var(--btn-bg-budget-scenario-hover);
+}
+
+.button--cancel{
+  background: var(--btn-bg-cancel);
+}
+
+.button--cancel:hover{
+  background: var(--btn-bg-cancel-hover);
+}
+
+/* button for the column dropdown */
+.button--column{
+  background: var(--btn-bg-column);
+}
+
+.button--column:hover{
+  background: var(--btn-bg-column-hover);
+}
+
+.button--column .selected{
+  background: var(--btn-bg-column-selected);
+}
+
+.button--insert{
+  background: var(--btn-bg-insert);
+}
+
+.button--insert:hover{
+  background: var(--btn-bg-insert-hover);
+}
+
+/* checkbox */
+
+.checkbox {
+  display: flex;
+  align-items: center;
+  padding-bottom: 0.5rem;
+  color: var(--checkbox--text-color);
+}
+
+.checkbox:hover{
+  color: var(--checkbox--text-color-hover);
+}
+
+
+.col-option, .cell-option{
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  cursor: pointer;
+}
+
+
+.col-option input[type="checkbox"] {
+  margin: 0;
+  vertical-align: middle;
+  transform: translateY(-0.5px); /* minor optical fix if needed */
+}
+
+
+/* Toolbar */
+/* Class that englobes all of the rest in the header of the table.*/
+.toolbar{
+  display: flex;
+  justify-content: space-between;
+  flex-direction: row;
+  gap: .6rem;
+  /* Important so dropdown can overflow on top of table */
+  overflow: visible;
+  border-radius: var(--border-radius);
+  border: 2px solid var(--border-color);
+}
+
+
+.toolbar__header{
+  margin-top: 0px;
+  margin-bottom: 0px;
+  padding-top: 2rem;
+  padding-bottom: 2rem;
+  padding-left: 1.5rem;
+}
+
+.toolbar__element{
+  display: inline-flex;
+  align-items: center;
+  margin: 0px;
+  padding: 0px;
+}
+
+.toolbar__element .end-of-toolbar{
+  padding-right: 1.5rem;
+}
+
+
+.toolbar__element--grouped{
+  display: inline-flex;
+  gap: 0.7rem;
+  padding-right: 1.5rem;
+}
+
+
+/* Wrapper para hacer los dropdown menus */
+.menu--wrapper{
+  position: relative;
+  display: inline-flex;
+  font-size: 1.6rem;
+  justify-content: center;
+  align-items: center;
+}
+
+/* Positional caracteristics */
+.dropdown{
+  position: absolute;
+  cursor: pointer;
+  top: calc(100% + 6px);
+  left: 0;
+}
+
+/* Aesthetics characteristics for the dropdown */
+.dropdown--checkbox{
+  min-width: 120px;
+  max-height: 40vh;
+  overflow-y: auto;
+  overflow-x: hidden;
+  z-index: 1000;
+  background: var(--dropdown-checkbox-bg);
+  color: var(--tbl-text-main);
+  border: 1px solid rgba(255, 255, 255, .08);
+  border-radius: 10px;
+  padding: .75rem;
+  font-size: 1.3rem;
+  backdrop-filter: blur(8px);
+  box-shadow: 0 12px 28px var(--box-show-color);
+}
+
+.dropdown--checkbox.wider{
+  min-width: 220px;
+}
+
+/* Aesthetics characteristics for the dropdown menu for selection purposes. */
+.dropdown--selector{
+  width: 100%;
+  max-height: 10rem;
+  z-index: 1000;
+  background: var(--dropdown-checkbox-bg);
+  color: var(--tbl-text-main);
+  border: 1px solid rgba(255, 255, 255, .08);
+  border-radius: 5px;
+  padding: .75rem;
+  padding-left: 2rem;
+  font-size: 1.3rem;
+  backdrop-filter: blur(8px);
+  box-shadow: 0 12px 28px var(--box-show-color);
+  overflow-y: auto; /* allows for scrolling if there are many options */
+}
+
+.dropdown--menu{
+  min-width: 50px;
+  z-index: 1000;
+  background: var(--dropdown-menu-bg);
+  border: 1px solid rgba(255, 255, 255, .08);
+  border-radius: 10px;
+  font-size: 1.3rem;
+  backdrop-filter: blur(8px);
+  box-shadow: 0 12px 28px var(--box-show-color);
+}
+
+
+/* Dropright menu for the positional display */
+.dropright {
+  position: absolute;
+  top: 0;
+  cursor: pointer;
+  left: calc(100% + 6px);  /* push to the right */
+  /* min-width: 120px;
+  z-index: 100;
+  background: rgba(12, 18, 32, .08);
+  border: 1px solid rgba(255, 255, 255, .08);
+  border-radius: 10px;
+  padding: .75rem;
+  font-size: 1.3rem;
+  backdrop-filter: blur(8px);
+  box-shadow: 0 12px 28px var(--box-show-color); */
+}
+
+.hidden{
+  display: none;
+}
+
+
+/* table */
+/* Classes: .table, .table_stripped, .table__head */
+
+/* Need to setup the minimum table width */
+.table{
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: var(--tbl-font-size);
+  color: var(--tbl-text-main);
+  width: 100%;
+  white-space: nowrap;
+}
+
+.table--wrapper {
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  overflow-y: auto;     /* vertical scroll lives here */
+  overflow-x: auto;     /* horizontal scroll if needed */
+  margin-top: 1.5rem;
+  margin-bottom: 1.5rem;
+}
+
+
+.table__head{
+  /* Sticky to stay at the top of the scrollbar */
+  position: sticky;
+  top: 0;
+  /* Header will overwrite the cell content in case of overflowing */
+  z-index: 1;
+}
+
+
+.table thead th {
+  background: var(--tbl-bg-header);
+  color: var(--tbl-text-muted);
+  font-weight: 600;
+  padding: var(--tbl-padding-y) var(--tbl-padding-x);
+  border-bottom: 1px solid var(--tbl-border-color);
+  backdrop-filter: blur(8px);
+  text-align: center;
+}
+
+/* rounded borders of the top row (header)*/
+.table thead th:first-child {
+  border-top-left-radius: var(--tbl-radius);
+}
+
+.table thead th:last-child {
+  border-top-right-radius: var(--tbl-radius);
+}
+
+/* body cells */
+.table td {
+  padding: var(--tbl-padding-y) var(--tbl-padding-x);
+  border-top: 1px solid var(--tbl-grid-color);
+  vertical-align: middle;
+  text-align: center;
+}
+
+.table td .insertion{
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+
+  /* Remove browser default padding/borders */
+  border: none;
+  outline: none;
+  padding: 0;
+  margin: 0;
+
+  /* Make it look clean inside the table */
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+
+
+/* subtle vertical separators */
+/* takes the second, third, fourth, fifth, etc... th+th, not the first... */
+.table th + th,
+.table td + td {
+  box-shadow: inset 1px 0 0 var(--box-show-color);
+}
+
+/* zebra rows */
+.table--striped tbody tr:nth-child(even) td {
+  background-color: var(--tbl-bg-zebra);
+}
+
+/* row hover */
+.table tbody tr:hover td {
+  background-color: var(--tbl-bg-hover);
+}
+
+/* compact modifier */
+.table--compact td {
+  padding-block: 0.55rem;
+}
+
+.table tr.selected{
+  background-color: var(--tbl-bg-selected-row);
+}
+
+
+.table td.selected{
+  background-color: var(--color-strong-blue) !important;
+}
+
+
+/* Tabulator classes*/
+/*
+.tabulator
+  .tabulator-header
+    .tabulator-col
+  .tabulator-tableholder
+    .tabulator-table
+      .tabulator-row
+        .tabulator-cell
+*/
+
+
+/* =========================================================
+   TABULATOR DARK-GLASS THEME (fixes "white background")
+   Paste this and REMOVE older conflicting tabulator rules
+   ========================================================= */
+
+/* Wrapper */
+.tabulator-wrapper{
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  margin-top: 1.5rem;
+  margin-bottom: 1.5rem;
+  padding: 0;
+  overflow: hidden; /* Tabulator manages scrolling */
+}
+
+.graph-wrapper{
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  height: 100%;
+  margin-top: 0rem;
+  margin-bottom: 0rem;
+  padding: 0;
+  overflow: hidden;
+}
+
+.graph-wrapper--management{
+  margin-top: 0.4rem;
+}
+
+.graph-grid--budget-evolution{
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 3.2rem;
+  align-items: stretch;
+}
+
+.graph-grid--budget-evolution > .graph-panel{
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  padding: 1.2rem 0 2.4rem;
+}
+
+.graph-grid--budget-evolution .table--title{
+  flex: 0 0 auto;
+  margin: 0 0 0.8rem;
+  padding-left: 0.4rem;
+}
+
+.graph-grid--budget-evolution .graph-wrapper{
+  height: auto;
+}
+
+/* --------- KEY: dark glass on the grid "canvas" --------- */
+/* Root element */
+.tabulator-theme-like-table-host .tabulator{
+  width: 100%;
+  height: 100%;
+  border: none;
+  background: transparent;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: var(--tbl-text-main);
+  font-size: var(--tbl-font-size);
+}
+
+/* Scroll area behind cells */
+.tabulator-theme-like-table-host .tabulator-tableholder{
+  height: 100%;
+  overflow: auto;
+  background: transparent;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+/* Table element stays transparent */
+.tabulator-theme-like-table-host .tabulator-table{
+  background: transparent !important;
+}
+
+/* ---------------- HEADER ---------------- */
+.tabulator-theme-like-table-host .tabulator-header{
+  background: transparent;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--tbl-border-color);
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+
+.tabulator-theme-like-table-host .tabulator-header .tabulator-col{
+  background: var(--tbl-bg-header);
+  box-shadow: inset 1px 0 0 var(--box-show-color); /* vertical header line */
+  border-right: none;
+}
+
+.tabulator-theme-like-table-host .tabulator-col .tabulator-col-content{
+  padding: var(--tbl-padding-y) var(--tbl-padding-x);
+  color: var(--tbl-text-muted);
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.tabulator-theme-like-table-host .tabulator-col .tabulator-col-sorter{
+  display: none;
+}
+
+/* ---------------- ROWS/CELLS ---------------- */
+/* Rows should not paint backgrounds */
+.tabulator-theme-like-table-host .tabulator-row{
+  background: transparent;
+}
+
+/* Base cell styling */
+.tabulator-theme-like-table-host .tabulator-cell{
+  padding: var(--tbl-padding-y) var(--tbl-padding-x);
+  color: var(--tbl-text-main);
+  text-align: center;
+  vertical-align: middle;
+  white-space: nowrap;
+
+  /* IMPORTANT: cells are transparent by default,
+     so the dark tableholder background shows through */
+  background: transparent;
+
+  /* Gridlines (same strength horizontal + vertical) */
+  box-shadow:
+    inset 0 1px 0 var(--tbl-grid-color),
+    inset 1px 0 0 var(--tbl-grid-color);
+
+  transition: background-color 0.15s ease;
+  border-right: none;
+}
+
+/* Zebra (cells) */
+.tabulator-theme-like-table-host
+.tabulator-row.tabulator-row-even{
+  background: var(--tbl-bg-zebra);
+}
+
+/* Hover (rows) */
+.tabulator-theme-like-table-host
+.tabulator-row:hover{
+  background: var(--tbl-bg-hover);
+}
+
+/* Selected row (cells) */
+.tabulator-theme-like-table-host
+.tabulator-row.tabulator-selected{
+  background: var(--tbl-bg-selected-row);
+}
+
+.tabulator-theme-like-table-host
+.tabulator-row.tabulator-selected
+.tabulator-cell.tabulator-selected{
+  background: var(--tbl-bg-selected-cell);
+}
+
+
+/* Active/selected cell (wins over row selection) */
+.tabulator-theme-like-table-host .tabulator-cell.tabulator-selected,
+.tabulator-theme-like-table-host .tabulator-cell.tabulator-active{
+  background: var(--color-strong-blue);
+  color: var(--tbl-text-main);
+}
+
+/* Focus outline removal */
+.tabulator-theme-like-table-host .tabulator-row:focus,
+.tabulator-theme-like-table-host .tabulator-cell:focus{
+  outline: none;
+}
+
+/* Footer / placeholder */
+.tabulator-theme-like-table-host .tabulator-footer{
+  background: transparent;
+  border-top: 1px solid var(--tbl-border-color);
+  color: var(--tbl-text-muted);
+}
+
+.tabulator-theme-like-table-host .tabulator-placeholder{
+  color: var(--tbl-text-muted);
+  padding: 1.5rem;
+}
+
+/* classes for the coloring of the cells */
+.tabulator-cell.qty-COEF{
+  background: var(--color-cell-qty-COEF);
+}
+
+.tabulator-cell.qty-PONDERATION{
+  background: var(--color-cell-qty-PONDERATION);
+}
+
+.tabulator-cell.qty-MANUAL{
+  background: var(--color-cell-qty-MANUAL);
+}
+
+.tabulator-cell.price-change-LTA{
+  background: var(--color-cell-price-change-LTA);
+}
+
+.tabulator-cell.price-change-PRICE_ERROR{
+  background: var(--color-cell-price-change-PRICE_ERROR);
+}
+
+.tabulator-cell.price-change-RM{
+  background: var(--color-cell-price-change-RM);
+}
+
+.tabulator-cell.price-change-TECHNICAL_MODIF{
+  background: var(--color-cell-price-change-TECHNICAL_MODIF);
+}
+
+.tabulator-cell.price-change-MANUAL{
+  background: var(--color-cell-price-change-MANUAL);
+}
+
+.tabulator-cell.price-change-TOKEN{
+  background: var(--color-cell-price-change-TOKEN);
+}
+
+.tabulator-cell.price-change-TOKEN1{
+  background: var(--color-cell-price-change-TOKEN1);
+}
+
+.tabulator-cell.price-change-TOKEN2{
+  background: var(--color-cell-price-change-TOKEN2);
+}
+
+.tabulator-cell.price-change-TOKEN3{
+  background: var(--color-cell-price-change-TOKEN3);
+}
+
+.tabulator-cell.price-change-AGREEMENT{
+  background: var(--color-cell-price-change-AGREEMENT);
+}
+
+.tabulator-cell.price-source-REAL{
+  background: var(--color-cell-price-source-REAL);
+}
+
+.tabulator-cell.price-source-MANUAL{
+  background: var(--color-cell-price-source-MANUAL);
+}
+
+.tabulator-cell.price-source-EDI{
+  background: var(--color-cell-price-source-EDI);
+}
+
+.tabulator-cell.price-source-AGREEMENT{
+  background: var(--color-cell-price-source-AGREEMENT);
+}
+
+.tabulator-cell.qty-source-REAL{
+  background: var(--color-cell-qty-source-REAL);
+}
+
+.tabulator-cell.qty-source-MANUAL{
+  background: var(--color-cell-qty-source-MANUAL);
+}
+
+.tabulator-cell.qty-source-EDI{
+  background: var(--color-cell-qty-source-EDI);
+}
+
+.tabulator-cell.qty-source-IHS{
+  background: var(--color-cell-qty-source-IHS);
+}
+
+.tabulator-cell.qty-source-STELLANTIS{
+  background: var(--color-cell-qty-source-STELLANTIS);
+}
+
+.tabulator-cell.qty-source-RSA{
+  background: var(--color-cell-qty-source-RSA);
+}
+
+.tabulator-cell.data-source-EDI{
+  background: var(--color-cell-data-source-EDI);
+}
+
+.tabulator-cell.data-source-REAL{
+  background: var(--color-cell-data-source-IHS);
+}
+
+.tabulator-cell.data-source-OEM{
+  background: var(--color-cell-data-source-OEM);
+}
+
+/* State priority: hover/selection must override semantic source/type colors. */
+.tabulator-theme-like-table-host .tabulator-row:hover .tabulator-cell{
+  background: var(--tbl-bg-hover);
+}
+
+.tabulator-theme-like-table-host .tabulator-row.tabulator-selected .tabulator-cell{
+  background: var(--tbl-bg-selected-row);
+}
+
+.tabulator-theme-like-table-host .tabulator-row.tabulator-selected .tabulator-cell.tabulator-selected,
+.tabulator-theme-like-table-host .tabulator-cell.tabulator-active,
+.tabulator-theme-like-table-host .tabulator-cell.tabulator-selected{
+  background: var(--tbl-bg-selected-cell);
+  color: var(--tbl-text-main);
+}
+
+/* selectors for the menus */
+.selector{
+  display: flex;
+  align-items: center;
+  text-align: left;
+}
+
+.selector--menu{
+  padding: 0.4rem 1.2rem;
+  position: relative;
+  display: block;  /* nice for full-width click area */
+  white-space: nowrap;        /* stay on one line */
+  overflow: hidden;           /* required for ellipsis */
+  text-overflow: ellipsis;    /* show "..." if too long */
+}
+
+.selector--menu.selector--submenu {
+  overflow: visible;          /* let submenu show */
+}
+
+.selector--menu:hover{
+  color: var(--selector-hover);
+  background: var(--selector-bg)
+
+}
+
+
+/* top bar modifications */
+.top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;   /* centers the title */
+  padding: 1.5rem 2rem;
+  position: relative;
+}
+
+/* Left and right sections */
+.top-bar__left,
+.top-bar__right {
+  width: 4rem; /* same width as icon so layout balances */
+  display: flex;
+  align-items: center;
+}
+
+/* Center title */
+.top-bar__title {
+  margin: 0 auto;
+  color: var(--color-headings);
+  font-size: 3rem;
+  text-align: center;
+}
+
+/* Left icon positioning */
+.top-bar__left svg {
+  cursor: pointer;
+}
+
+
+
+/* scroolbar styles */
+
+/* Make scrollbars thicker */
+::-webkit-scrollbar {
+    width: 12px;      /* thickness of vertical bar */
+    height: 12px;     /* thickness of horizontal bar */
+}
+
+/* Scrollbar track (background) */
+::-webkit-scrollbar-track {
+    background: rgba(255, 255, 255, 0.03); /* subtle contrast */
+    margin: 4px;                           /* spacing around track */
+    border-radius: 10px;
+}
+
+/* Scrollbar thumb (the handle) */
+::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.12); /* lightly visible */
+    border-radius: 10px;
+    border: 3px solid rgba(0,0,0,0);       /* inner padding illusion */
+    background-clip: padding-box;
+    transition: background 0.2s ease;
+}
+
+/* Hover state */
+::-webkit-scrollbar-thumb:hover {
+    background: rgba(255, 255, 255, 0.25);
+}
+
+/* Optional: make the corner clean */
+::-webkit-scrollbar-corner {
+    background: transparent;
+}
+
+/* light mode config for the light mode */
+:root[data-theme="light"] ::-webkit-scrollbar-thumb{
+  background: rgba(15,23,42,0.18);
+}
+:root[data-theme="light"] ::-webkit-scrollbar-track{
+  background: rgba(15,23,42,0.06);
+}
+
+:root[data-theme="light"] .tabulator-theme-like-table-host .tabulator-tableholder{
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+/* container for the selection options in the dropdown menus */
+.selectbox {
+  display: flex;
+  align-items: center;
+  padding-bottom: 0.5rem;
+  color: var(--checkbox--text-color);
+  border-radius: 0.5rem;
+}
+
+/* modals for the insertions of new registers */
+.insertion-formulary {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  background: var(--modal-bg);
+}
+
+.insertion-formulary__header {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  width: 100%;
+  padding-top: 2.2rem;
+  padding-bottom: 2rem;
+}
+
+.insertion-formulary__header h3{
+  font-size: 2.5rem;
+  color: var(--color-headings);
+}
+
+
+.insertion-formulary__body{
+  display: flex;
+  flex-direction: column;
+  gap: 2.5rem;
+}
+
+/* field inputs inside formularies */
+.insertion-formulary__body .input--group{
+  display:inline-flex;
+  border: 2px solid var(--field-input--border-color);
+  border-radius: 3px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.insertion-formulary__body .input--group .icon--wrapper{
+  margin-right: 1rem;
+}
+
+.insertion-formulary__body .input--group:focus-within{
+  border-color: var(--color-strong-blue);
+}
+
+.insertion-formulary__body .input--group:hover{
+  border-color: var(--color-strong-blue);
+}
+
+.insertion-formulary__body .selectbox{
+  padding-top: 5px;
+  padding-bottom: 5px;
+}
+
+.insertion-formulary__body .selectbox:hover{
+  background: var(--checkbox--background-hover);
+}
+
+.insertion-formulary__body .dropdown--selector{
+  border-radius: 0.5rem;
+  padding-left: 1rem;
+  padding-right: 1rem;
+}
+
+.insertion-formulary__body .selectbox{
+  padding-top: 5px;
+  padding-bottom: 5px;
+}
+
+.insertion-formulary__body .selectbox:hover{
+  background: var(--checkbox--background-hover);
+}
+
+.insertion-formulary__body .dropdown--selector{
+  border-radius: 0.5rem;
+  padding-left: 1rem;
+  padding-right: 1rem;
+}
+
+.insertion-formulary__body .dropdown--selector .cell-option{
+  padding-left: 1rem;
+  padding-right: 1rem;
+  /* border-radius: 0.5rem; */
+  background-color: transparent;
+  border: none ;
+}
+
+.insertion-formulary__tail {
+  margin-top : 2rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+
+.insertion-formulary__tail .button{
+  padding: 0.8rem 2rem;
+  font-size: 1.4rem;
+  border-radius: 50px;
+}
+
+
+/* Floating-label input group like screenshot */
+.field-input{
+  position: relative;
+  width: 100%;
+}
+
+/* Border box */
+.field-input__control{
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  border: 2px solid var(--field-input--border-color);
+  border-radius: 4px;
+
+  padding: 12px 12px;
+  background: transparent;
+}
+
+.field-input.deactivated .field-input__control{
+  border-color: var(--field-input-group--border-color);
+  color: var(--field-input-group--border-color);
+  cursor: not-allowed;
+}
+
+.field-input.deactivated .field-input__label{
+  border-color: var(--field-input-group--border-color);
+  color: var(--field-input-group--border-color);
+  cursor: not-allowed;
+}
+
+.field-input.missing-field .field-input__control{
+  border: 2px solid var(--missing-field-color);
+}
+
+.field-input__control:focus-within{
+  border-color: var(--color-strong-blue);
+}
+
+.field-input.missing-field .field-input__control:focus-within{
+  border-color: var(--missing-field-color);
+}
+
+.field-input__control:hover{
+  border-color: var(--color-strong-blue);
+}
+
+.field-input.missing-field .field-input__control:hover{
+  border-color: var(--missing-field-color);
+}
+
+/* Floating label sitting on the border */
+.field-input__label{
+  position: absolute;
+  top: -8px;
+  left: 18px;
+
+  padding: 0;
+  font-size: 1.3rem;
+  color: var(--color-headings);
+  background: var(--field-input-label-bg);
+  background-attachment: fixed;
+  border-radius: 4px;
+  line-height: 1;
+  z-index: 2;
+}
+
+.field-input__label::before{
+  content: "";
+  position: absolute;
+  inset: -3px -6px;
+  background: var(--field-input-label-bg);
+  background-attachment: fixed;
+  border-radius: 6px;
+  z-index: -1;
+}
+
+.field-input.missing-field .field-input__label{
+  color: var(--missing-field-color);
+}
+
+/* The real input */
+.field-input__input{
+  border: 0;
+  outline: 0;
+  background: transparent;
+
+  width: 100%;
+  font-size: 1.4rem;
+  color: var(--color-headings);
+
+  padding: 0;
+  margin: 0;
+}
+
+/* Dropdown positioned under the field */
+.dropdown--field{
+  position: relative;
+  left: 0;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 2000;
+}
+
+.dropdown--field--toolbar{
+  position: absolute;
+}
+
+.field-input__icon{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  cursor:pointer;
+  transition: transform 0.2s ease;
+}
+
+/* dropdown positioning */
+.field-input__icon .icon{
+  color: var(--color-icons);
+}
+
+
+.field-input .selectbox button {
+  color: var(--checkbox--text-color);
+}
+
+
+/* field input characteristics inside the toolbar */
+.toolbar .field-input{
+  margin-left: 5rem;
+}
+
+.toolbar .field-input .field-input__control{
+  border: 2px solid var(--border-color);
+}
+
+.toolbar .field-input .selectbox{
+  padding-top: 5px;
+  padding-bottom: 5px;
+}
+
+.toolbar .field-input .selectbox:hover{
+  background: var(--checkbox--background-hover);
+}
+
+.toolbar .field-input .dropdown--selector{
+  border-radius: 0.5rem;
+  padding-left: 1rem;
+  padding-right: 1rem;
+}
+
+.toolbar .field-input .selectbox{
+  padding-top: 5px;
+  padding-bottom: 5px;
+}
+
+.toolbar .field-input .selectbox:hover{
+  background: var(--checkbox--background-hover);
+}
+
+.toolbar .field-input .dropdown--selector{
+  border-radius: 0.5rem;
+  padding-left: 1rem;
+  padding-right: 1rem;
+}
+
+.toolbar .field-input .dropdown--selector .cell-option{
+  padding-left: 1rem;
+  padding-right: 1rem;
+  /* border-radius: 0.5rem; */
+  background-color: transparent;
+  border: none ;
+}
+
+.popup .field-input .selectbox{
+  padding-top: 5px;
+  padding-bottom: 5px;
+}
+
+.popup .field-input .selectbox:hover{
+  background: var(--checkbox--background-hover);
+}
+
+.popup .field-input .dropdown--selector{
+  background: var(--popup-dropdown-bg);
+  border-radius: 0.5rem;
+  padding-left: 1rem;
+  padding-right: 1rem;
+  backdrop-filter: none;
+}
+
+.popup .field-input .dropdown--field{
+  position: relative;
+  left: 0;
+  right: 0;
+  top: 0;
+  margin-top: 0.6rem;
+  z-index: 10000;
+}
+
+.popup .field-input:has(.dropdown--field:not(.hidden)){
+  z-index: 100;
+}
+
+.popup .field-input .dropdown--selector .cell-option{
+  padding-left: 1rem;
+  padding-right: 1rem;
+  background-color: transparent;
+  border: none;
+}
+
+.popup .field-input-group,
+.popup .field-input-group__control,
+.popup .field-input{
+  overflow: visible;
+}
+
+.popup:has(.popup-field-groups-fit-content),
+.popup:has(.popup-field-groups-fit-content) .popup__body,
+.popup .popup-field-groups-fit-content{
+  overflow: visible;
+}
+
+/* popup overlay */
+.popup-overlay{
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  padding: 3rem;
+  background: var(--page-bg);
+  backdrop-filter: blur(30px);
+}
+
+/* important: must come AFTER .popup-overlay */
+.popup-overlay.hidden{
+  display: none;
+}
+
+.popup{
+  width: max-content;
+  min-width: 42rem;
+  max-width: 90vw;
+  max-height: 85vh;
+
+  display: flex;
+  flex-direction: column;
+
+  background: var(--pg-background);
+  border: 1px solid var(--border-color);
+  border-radius: 2rem;
+  box-shadow: 0 24px 70px rgba(0,0,0,0.35);
+
+  overflow: hidden;
+}
+
+.popup__header{
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1.6rem;
+}
+
+.popup__title{
+  margin: 0;
+  font-size: 2rem;
+}
+
+.popup__text-container{
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  padding: 1.6rem;
+  padding-top: 0;
+  padding-bottom: 3rem;
+}
+
+.popup__text-container h3{
+  margin: 0;
+  padding-top: 0;
+  font-size: 2rem;
+  color: var(--color-body);
+}
+
+.popup__body{
+  padding: 1.6rem;
+  overflow: auto;
+  padding-left: 4rem;
+  padding-right: 4rem;
+}
+
+/* Dedicated 3-column layout for popup data source groups + checkboxes. */
+.popup-data-sources-grid{
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4rem;
+}
+
+.popup-data-sources-grid > .left,
+.popup-data-sources-grid > .center,
+.popup-data-sources-grid > .right{
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+  min-width: 0;
+  padding: 0;
+  padding-top: 1.6rem;
+  padding-bottom: 1.6rem;
+}
+
+.popup-data-sources-grid > .left > .checkbox,
+.popup-data-sources-grid > .center > .checkbox,
+.popup-data-sources-grid > .right > .checkbox{
+  padding-bottom: 1rem;
+}
+
+.popup-data-sources-grid > .left{
+  padding-left: 1.6rem;
+}
+.popup-data-sources-grid > .right{
+  padding-right: 1.6rem;
+}
+
+.popup-data-sources-grid .checkbox{
+  font-size: 1.3rem;
+}
+
+.popup-data-sources-grid .col-option{
+  font-size: 1.3rem;
+}
+
+.popup__tail{
+  margin-top: 2rem;
+  margin-bottom: 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-left: 5rem;
+  padding-right: 5rem;
+  background: transparent;
+}
+
+.popup__tail .button{
+  padding: 0.8rem 2rem;
+  font-size: 1.4rem;
+  border-radius: 5rem;
+}
+
+
+/* Floating-label input group like screenshot */
+.field-input-group{
+  position: relative;
+  width: 100%;
+
+  border: 1px solid var(--field-input-group--border-color);
+  border-radius: 4px;
+
+  padding: 1.2rem;
+  background: transparent;
+}
+
+.popup-field-groups-fit-content > .field-input-group{
+  align-self: start;
+}
+
+
+/* Border box */
+.field-input-group__control{
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.6rem;
+  margin-top: 1rem;
+}
+
+.field-input-group__control.vertical{
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+}
+
+.field-input-group__control .field-input{
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+/* Keep popup inputs readable when groups are compressed. */
+.popup .field-input-group__control .field-input{
+  min-width: 18rem;
+}
+
+.popup--insert-new-defta-part .field-input-group{
+  overflow: visible;
+}
+
+.popup--insert-new-defta-part .field-input-group__control.vertical{
+  max-height: min(56vh, 52rem);
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding-top: 1.2rem;
+  padding-right: 0.8rem;
+  padding-bottom: 1.2rem;
+  scrollbar-gutter: stable;
+}
+
+.popup--insert-new-defta-part .field-input-group__control.vertical .field-input{
+  flex: 0 0 auto;
+}
+
+.popup--insert-new-defta-part .popup-defta-part-key-field-row{
+  display: flex;
+  align-items: flex-start;
+  gap: 1.2rem;
+  width: 100%;
+  overflow: visible;
+}
+
+.popup--insert-new-defta-part .field-input-group__control.vertical .popup-defta-part-key-field-row{
+  flex: 0 0 auto;
+}
+
+.popup--insert-new-defta-part .field-input-group__control.vertical .popup-defta-part-key-field-row .field-input{
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.popup--insert-new-defta-part .popup-defta-part-key-field-action{
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 4.8rem;
+  min-height: 4.4rem;
+  padding: 0.4rem 0.8rem;
+  border: 1px solid var(--border-color);
+  border-radius: 0.5rem;
+  background: var(--popup-dropdown-bg);
+  color: var(--open-scenario-color);
+  cursor: pointer;
+  box-shadow: 0 4px 10px var(--box-show-color);
+  transition: all 0.2s ease;
+}
+
+.popup--insert-new-defta-part .popup-defta-part-key-field-action:hover{
+  border-color: var(--color-strong-blue);
+  transform: translateY(-2px);
+}
+
+.popup--insert-new-defta-part .popup-defta-part-key-field-action .icon{
+  width: 2.4rem;
+  height: 2.4rem;
+  filter: invert(33%) sepia(92%) saturate(1010%) hue-rotate(88deg) brightness(91%) contrast(92%);
+  transform: none;
+}
+
+/* Floating label sitting on the border */
+.field-input-group__label{
+  position: absolute;
+  top: -8px;
+  left: 3.2rem;
+
+  padding: 0;
+  font-size: 1.3rem;
+  color: var(--field-input-group--border-color);
+  background: var(--field-input-label-bg);
+  background-attachment: fixed;
+  border-radius: 4px;
+  line-height: 1;
+  z-index: 2;
+}
+
+.field-input-group__label::before{
+  content: "";
+  position: absolute;
+  inset: -3px -6px;
+  background: var(--field-input-label-bg);
+  background-attachment: fixed;
+  border-radius: 6px;
+  z-index: -1;
+}
+
+.indicator {
+  font-size: 3rem;
+}
+
+.indicator.budget-scenario--OPEN {
+  color: var(--open-scenario-color);
+}
+
+.indicator.budget-scenario--CLOSED {
+  color: var(--closed-scenario-color);
+}
+
+span.indicator {
+  padding-right: 1rem;
+}

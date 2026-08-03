@@ -1,0 +1,70 @@
+Main (grid grid--2x2)
+|
+|-> top (return button)
+| |-> icon--wrapper
+| | |-> svg.icon.icon--return-arrow
+|
+|-> left
+| |-> toolbar
+| | |-> span
+| | | |-> h3.toolbar__header ("RSA Projects Table")
+| |
+| | |-> toolbar__element--grouped
+| | |-> toolbar__element (search)
+| | | |-> badge badge--search
+| | | |-> img.search-glass
+| | | |-> input.input--filter
+| |
+| | |-> toolbar__element (column selector)
+| | | |-> dropdown-wrapper
+| | | |-> button#btnColumnsModTable
+| | | |-> span "Columns"
+| | | |-> svg.icon--triangle-right
+| | | |-> div#colPickerModTable.dropdown.hidden
+| | | |-> multiple checkbox rows
+|
+| | |-> toolbar__element (Reset)
+| | | |-> button.button--reset
+|
+| | |-> toolbar__element (download icon)
+| | | |-> svg.icon--download-arrow
+|
+| | |-> toolbar__element (upload icon)
+| | |-> icon--wrapper.end-of-toolbar
+| | |-> svg.icon--upload-arrow
+|
+| |-> table--wrapper
+| |-> table.table.table--striped.table--mods
+| |-> thead
+| | |-> tr (ID, Category, Description, Price, Status)
+| |-> tbody
+| |-> multiple tr rows (24 items)
+|
+|
+|-> right
+| |-> toolbar
+| | |-> span
+| | | |-> h3.toolbar__header ("Master data Table")
+|
+| | |-> toolbar__element--grouped
+| | |-> toolbar__element (search)
+| | | |-> badge badge--search
+| | | |-> img
+| | | |-> input.input--filter
+|
+| | |-> toolbar__element (column selector)
+| | | |-> dropdown-wrapper
+| | | |-> button#btnColumnsMasterTable
+| | | |-> dropdown#colPickerMasterTable
+|
+| | |-> toolbar__element (Reset)
+| | | |-> button.button--reset
+|
+| | |-> toolbar__element (download icon)
+| | | |-> svg.icon--download-arrow
+|
+| | |-> toolbar__element (upload icon)
+| |-> icon--wrapper.end-of-toolbar
+| |-> svg.icon--upload-arrow
+|
+| |-> (empty table area placeholder)

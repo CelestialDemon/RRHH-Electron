@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html data-theme="dark" lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="stylesheet" href="../../../node_modules/tabulator-tables/dist/css/tabulator.min.css">
+  <link rel="stylesheet" href="../../style.css" />
+  <title>RRHH App</title>
+</head>
+<body class="app" data-department-key="operations">
+  <div id="sidebarContainer" class="sidebar">
+    <div class="sidebar__top">
+      <div id="home--button" class="nav__item">
+        <svg class="icon">
+          <use href="../../components/images/sprite.svg#home-1"></use>
+        </svg>
+        <h6>Home</h6>
+      </div>
+      <div id="employees--button" class="nav__item">
+        <svg class="icon">
+          <use href="../../components/images/sprite.svg#screw"></use>
+        </svg>
+        <h6>Competences</h6>
+      </div>
+      <div id="position-requirements--button" class="nav__item">
+        <svg class="icon">
+          <use href="../../components/images/sprite.svg#box"></use>
+        </svg>
+        <h6>Employees</h6>
+      </div>
+      <div id="competences--button" class="nav__item selected">
+        <svg class="icon">
+          <use href="../../components/images/sprite.svg#money-bag"></use>
+        </svg>
+        <h6>Position Req.</h6>
+      </div>
+    </div>
+    <div class="sidebar__bottom">
+      <div class="sidebar__logo">
+        <img src="../../components/images/logo.png" alt="Defta logo">
+      </div>
+      <div id="user--avatar" class="media">
+        <div class="media__avatar">SL</div>
+        <div class="media__content">
+          <div class="media__title">Sylvie Legendre</div>
+          <div class="media__subtitle">Responsable ADV</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div id="contentContainer" class="content insert-table-page">
+    <div class="top-bar">
+      <div></div>
+      <h3 class="top-bar__title"></h3>
+      <div class="top-bar__right">
+        <div id="moon" class="menu--wrapper">
+          <svg class="icon icon--moon icon--white--filter">
+            <use href="../../components/images/sprite.svg#moon-white"></use>
+          </svg>
+        </div>
+        <div id="sun" class="menu--wrapper hidden">
+          <svg class="icon icon--sun icon--white--filter">
+            <use href="../../components/images/sprite.svg#sun-white"></use>
+          </svg>
+        </div>
+      </div>
+    </div>
+    <div id="menu--department" class="insert-table-page">
+      <div class="content__header">
+        <div class="content__header--title">
+          <p>Select the position</p>
+        </div>
+        <div class="content__header--subtitle">
+          <p id="department-subtitle"></p>
+        </div>
+      </div>
+      <div class="container--wrapper__flex-vertical cardwrapper">
+        <div class="cardgroup">
+          <div id="position-cards" class="vertical"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script type="module" src="./renderer.js"></script>
+</body>
+</html>

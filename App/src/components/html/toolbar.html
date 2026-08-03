@@ -1,0 +1,52 @@
+      <div class="toolbar">
+        <span>
+          <h3 class="toolbar__header">RSA Projects Table</h2>
+        </span>
+        <div class="toolbar__element--grouped">
+            <!-- search filter -->
+            <div class="toolbar__element">
+              <span class="badge badge--search">
+              <img src="components/images/search-glass.svg" alt="" class="image image--glass-search">
+              <input type="text" class="input input--filter" placeholder="Search (e.g. Source, VehicleId, ...)">
+              </span>
+            </div>
+            <!-- column filter -->
+             <div class = "toolbar__element">
+              <div class="dropdown-wrapper">
+                <button id='btnColumns' class = "button button--column">
+                <span>Columns</span>
+                <svg class="icon icon--triangle-right icon--whited">
+                <use href="components/images/sprite.svg#triangle-right"></use>
+                </svg>
+                </button>
+                  <div id='colPicker' class = "dropdown hidden">
+                  <div class="checkbox"><label class="col-option"><input type="checkbox" data-col="id" checked> id</label></div>
+                  <div class="checkbox"><label class="col-option"><input type="checkbox" data-col="category" checked> category</label></div>
+                  <div class="checkbox"><label class="col-option"><input type="checkbox" data-col="id" checked> id</label></div>
+                  <div class="checkbox"><label class="col-option"><input type="checkbox" data-col="category" checked> category</label></div>
+                  <div class="checkbox"><label class="col-option"><input type="checkbox" data-col="id" checked> id</label></div>
+                  <label class="col-option"><input type="checkbox" data-col="category" checked> category</label>
+                </div>
+              </div>
+            </div>
+
+            <!-- reset button -->
+            <div class="toolbar__element"><button class="button button--reset">Reset</button></div>
+
+            <!-- upload icon -->
+            <div class="toolbar__element">
+              <svg class="icon icon--download-arrow">
+                <use href="components/images/sprite.svg#download-arrow"></use>
+              </svg>
+            </div>
+
+            <!-- download icon -->
+            <div class="toolbar__element">
+              <div class="icon--wrapper end-of-toolbar">
+                <svg class="icon icon--upload-arrow" >
+                  <use href="components/images/sprite.svg#upload-arrow"></use>
+                </svg>
+              </div>
+            </div>
+        </div> 
+      </div>
