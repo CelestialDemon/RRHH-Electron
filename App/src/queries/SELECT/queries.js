@@ -24,6 +24,7 @@ SELECT
     c.category
 FROM employees AS e
 INNER JOIN employeeCategories AS c
+    ON e.categoryId = c.categoryId
 ORDER BY e.Surname;
 `;
 
@@ -61,7 +62,7 @@ FROM skills AS s
 INNER JOIN skillGroups AS sg
     ON s.skillGroupId = sg.skillGroupId
 ORDER BY s.skillId ASC;
-`;
+`;   
 
 
 /**
@@ -110,6 +111,112 @@ INNER JOIN departments AS d
 ORDER BY
     d.plantCode,
     p.positionName;
+`;
+
+
+/**
+ * Query to get all employee positions of the table with their corresponding employee and position joined.
+ * Number of parameters: 0
+ */
+export const getAllEmployeePositionsQuery = `
+SELECT
+    ep.employeeId,
+    ep.positionId,
+    p.positionName,
+    d.departmentId,
+    d.departmentName,
+    pl.plantCode,
+    ep.specifications
+FROM employeePositions ep
+INNER JOIN positions p
+    ON ep.positionId = p.positionId
+INNER JOIN departments d
+    ON p.departmentId = d.departmentId
+INNER JOIN plants pl
+    ON d.plantCode = pl.plantCode
+ORDER BY ep.employeeId, p.positionName;
+`;
+
+
+/**
+ * Query to get all the positions of the people that are superthat are supervised by the user.
+ * Number of parameters: 1
+ * - employeeId list: ('1/0087', '887', ...) as strings.
+ */
+export const getEmployeePositionsByEmployeeIdQuery = `
+    SELECT
+        e.employeeId,
+        e.Name,
+        e.Surname,
+        ep.positionId,
+        p.positionName,
+        d.departmentName,
+        pl.plantCode,
+        ep.specifications
+    FROM employeePositions ep
+    INNER JOIN employees e
+        ON ep.employeeId = e.employeeId
+    INNER JOIN positions p
+        ON ep.positionId = p.positionId
+    INNER JOIN departments d
+        ON p.departmentId = d.departmentId
+    INNER JOIN plants pl
+        ON d.plantCode = pl.plantCode
+    WHERE e.employeeId IN (?)
+    ORDER BY e.employeeId, p.positionName;
+`;
+
+
+/**
+ * Query to get all the skills required by the departments.
+ * Number of parameters: 0 
+ */
+export const getAllDepartmentSkillsQuery = `
+SELECT * FROM departmentSkills AS ds;
+`;
+
+
+/**
+ * Query to get all the skills required by the departments with their corresponding department.
+ * Number of parameters: 0
+ */
+export const getAllDepartmentsSkillsExtendedQuery = `
+SELECT
+    ds.departmentId,
+    d.departmentName,
+    pl.plantCode,
+    ds.skillId,
+    s.skillName,
+    sg.skillGroup,
+    ds.requiredPeople
+FROM departmentSkills ds
+INNER JOIN departments d
+    ON ds.departmentId = d.departmentId
+INNER JOIN plants pl
+    ON d.plantCode = pl.plantCode
+INNER JOIN skills s
+    ON ds.skillId = s.skillId
+INNER JOIN skillGroups sg
+    ON s.skillGroupId = sg.skillGroupId
+ORDER BY
+    pl.plantCode,
+    d.departmentName,
+    sg.skillGroup,
+    s.skillName;
+`; 
+
+
+export const getAllDepartmentsQuery = `
+SELECT * FROM departments AS d
+`;
+
+
+/**
+ * Query to get all the scores of the table.
+ * Number of parameters: 0
+ */
+export const getAllScoresQuery = `
+SELECT * from scores as s;
 `;
 
 

@@ -55,7 +55,7 @@ function createWindow(){
     },
   }); 
 
-  win.loadFile(path.join(paths.project_path, 'src', 'pages', 'skillGroups', 'index.html')); 
+  win.loadFile(path.join(paths.project_path, 'src', 'pages', 'departmentLinkSkills', 'index.html')); 
   win.webContents.openDevTools(); 
 };
 

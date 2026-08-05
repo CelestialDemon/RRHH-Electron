@@ -7,8 +7,13 @@
  * - getSupervisedEmployeesQueryParams(employeeIds): Supervised employees by employeeIds.
  * - getSkillByIdQueryParams(skillIds): Skills filtered by skillIds.
  * - getAllPositionsQueryParams(): Full positions table.
+ * - getAllEmployeePositionsQueryParams(): Full employee positions table.
+ * - getSupervisedEmployeePositionsQueryParams(employeeIds): Employee positions filtered by supervised employeeIds.
  * - getSupervisedPositionsQueryParams(employeeId): Supervised positions for an employee.
  * - getAllSkillsQueryParams(): All skills with skill-group join.
+ * - getAllDepartmentSkillsQueryParams(): All department-skill requirements.
+ * - getAllDepartmentsSkillsExtendedQueryParams(): Extended department-skill requirements with joins.
+ * - getAllDepartmentsQueryParams(): Full departments table.
  * - getSupervisedPositionIdsQueryParams(employeeId): Supervised position ids for an employee.
  * - getHierarchyPositionDetailsQueryParams(): Recursive position hierarchy details.
  * - getHierarchyPositionDetailsBySupervisorPositionQueryParams(employeeId): Recursive hierarchy filtered by supervisor scope.
@@ -174,6 +179,61 @@ export function getAllPositionsQueryParams(){
 
 
 /**
+ * Function to get the queryParams of the full employee positions table.
+ * Functions should get the full employee positions table that are valid.
+ * @returns {{ok: true, data: {sql: String, params: []}}} | {ok: false, error: {message: String}} standard response with {sql, params} as payload.
+ */
+export function getAllEmployeePositionsQueryParams(){
+    const functionName = 'getAllEmployeePositionsQueryParams';
+
+    const queryParams = {sql: queries.getAllEmployeePositionsQuery, params: []};
+    if (!isValidQueryParams(queryParams)) return fail(functionName, 'queryParams generated do not match the SQL parameter placeholders.');
+
+    return {ok: true, data: queryParams};
+};
+
+
+/**
+ * Function to get the queryParams of all employee positions that are supervised.
+ * Functions should get the employeeIds that are valid.
+ * @param {String[] | Number[] | String | Number} employeeIds list with all the employees.
+ * @returns {{ok: true, data: {sql: String, params: String[]}} | {ok: false, error: {message: String}}} standard response with {sql, params} as payload.
+ */
+export function getEmployeePositionsByEmployeeIdQueryParams(employeeIds){
+    const functionName = 'getEmployeePositionsByEmployeeIdQueryParams';
+
+    if (!Array.isArray(employeeIds) && !isNonEmptyString(employeeIds) && !isNumeric(employeeIds)) {
+        return fail(functionName, 'employeeIds must be a non-empty string, number, or array of valid ids.');
+    }
+
+    try{
+        employeeIds = normalizeIdentifierList(employeeIds, 'employeeIds');
+    }catch(err){
+        return catchFail(functionName, err?.message);
+    }
+
+    const queryParams = {sql: queries.getEmployeePositionsByEmployeeIdQuery, params: [employeeIds]};
+    if (!isValidQueryParams(queryParams)) return fail(functionName, 'queryParams generated do not match the SQL parameter placeholders.');
+
+    return {ok: true, data: queryParams};
+};
+
+
+/**
+ * Function to get the queryParams of the full scores table table.
+ * @returns {{ok: true, data: {sql: String, params: []}}} | {ok: false, error: {message: String}} standard response with {sql, params} as payload.
+ */
+export function getAllScoresQueryParams(){
+    const functionName = 'getAllScoresQueryParams';
+
+    const queryParams = {sql: queries.getAllScoresQuery, params: []};
+    if (!isValidQueryParams(queryParams)) return fail(functionName, 'queryParams generated do not match the SQL parameter placeholders.');
+
+    return {ok: true, data: queryParams};
+};
+
+
+/**
  * Function to get the queryParams of the supervised positions based on an employeeId.
  * Functions should get the employeeId that is valid.
  * @param {String | Number} employeeId Id of the employee.
@@ -225,6 +285,55 @@ export function getAllSkillGroupsQueryParams(){
 
     // generate the queryParams 
     const queryParams = {sql: queries.getAllSkillGroupsQuery, params: []};
+    if (!isValidQueryParams(queryParams)) return fail(functionName, 'queryParams generated do not match the SQL parameter placeholders.');
+
+    return {ok: true, data: queryParams};
+};
+
+
+/**
+ * Function to get the queryParams of all the required skills by departments.
+ * Functions should get the full departmentSkills table that are valid.
+ * @returns {{ok: true, data: {sql: String, params: []}} | {ok: false, error: {message: String}}} standard response with {sql, params} as payload.
+ */
+export function getAllDepartmentSkillsQueryParams(){
+    // define the function name for error handling
+    const functionName = 'getAllDepartmentSkillsQueryParams';
+
+    // generate the queryParams
+    const queryParams = {sql: queries.getAllDepartmentSkillsQuery, params: []};
+    if (!isValidQueryParams(queryParams)) return fail(functionName, 'queryParams generated do not match the SQL parameter placeholders.');
+
+    return {ok: true, data: queryParams};
+};
+
+
+/**
+ * Function to get the queryParams of all required department skills with extended joins.
+ * Functions should get the extended department skills rows that are valid.
+ * @returns {{ok: true, data: {sql: String, params: []}} | {ok: false, error: {message: String}}} standard response with {sql, params} as payload.
+ */
+export function getAllDepartmentsSkillsExtendedQueryParams(){
+    // define the function name for error handling
+    const functionName = 'getAllDepartmentsSkillsExtendedQueryParams';
+
+    // generate the queryParams
+    const queryParams = {sql: queries.getAllDepartmentsSkillsExtendedQuery, params: []};
+    if (!isValidQueryParams(queryParams)) return fail(functionName, 'queryParams generated do not match the SQL parameter placeholders.');
+
+    return {ok: true, data: queryParams};
+};
+
+
+/**
+ * Function to get the queryParams of the full departments table.
+ * Functions should get the full departments table that are valid.
+ * @returns {{ok: true, data: {sql: String, params: []}}} | {ok: false, error: {message: String}} standard response with {sql, params} as payload.
+ */
+export function getAllDepartmentsQueryParams(){
+    const functionName = 'getAllDepartmentsQueryParams';
+
+    const queryParams = {sql: queries.getAllDepartmentsQuery, params: []};
     if (!isValidQueryParams(queryParams)) return fail(functionName, 'queryParams generated do not match the SQL parameter placeholders.');
 
     return {ok: true, data: queryParams};

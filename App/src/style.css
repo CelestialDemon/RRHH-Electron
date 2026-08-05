@@ -1053,6 +1053,7 @@ h6.table--title{
 .grid--3x2 .top-right,
 .grid--3x2 .top-center{
   min-width: 0;
+  gap: 5rem;
 }
 
 .grid--3x2 > .bottom > h6{
@@ -1177,7 +1178,8 @@ h6.table--title{
   max-height: 6rem;
 }
 
-.icon--commit-link{
+.icon--commit-link,
+.icon--commit-unlink{
   max-width: 5rem;
   max-height: 5rem;
   color: white;
@@ -1284,6 +1286,11 @@ h6.table--title{
   padding: 0.8rem;
   background: var(--color-strong-blue);
   border-radius: 10rem;
+}
+
+
+.grid--3x2__links > .top-center > #unlinkButton{
+  background: var(--color-strong-red);
 }
 
 

@@ -36,7 +36,8 @@ export function createOperationGroupId() {
  * @returns {Promise<{ok: true, data: object} | {ok: false, error: {message: string}}>}
  */
 async function applyAfterTableLoadingHooks(options, tableId, table, payload = {}) {
-    const fail = (msg) => ({ok: false, error: {message: `Error in [applyAfterTableLoadingHooks]: ${msg ?? "Unknown error"}`}});
+    const functionName = "applyAfterTableLoadingHooks";
+    const fail = (msg) => ({ok: false, error: {message: `Error in [${functionName}]: ${msg ?? "Unknown error"}`}});
 
     if (!isNonEmptyString(tableId)) return fail("tableId must be a non-empty string.");
     tableId = tableId.trim();
@@ -88,9 +89,10 @@ async function applyAfterTableLoadingHooks(options, tableId, table, payload = {}
  * @returns {{ok: true} | {ok:false, error: {message: `` }}} we use unwrap to get the result of the operation (data).
 */
 export async function onClickLoadFromCSV(e, tableId, tablesStates, tableData, tablesInformation, behaviors, registry, groupId, cssClasses = {}, options = {}){
+    const functionName = "onClickLoadFromCSV";
 
     // helper for fail return
-    const fail = (msg) => ({ok: false, error: {message: `Error in [onClickLoadFromCSV]: ${msg ?? "Unknown error."}`}});
+    const fail = (msg) => ({ok: false, error: {message: `Error in [${functionName}]: ${msg ?? "Unknown error."}`}});
 
     // check tableId
     if (!tableId) return fail("tableId is not defined.");
@@ -149,7 +151,7 @@ export async function onClickLoadFromCSV(e, tableId, tablesStates, tableData, ta
         return {
             ok: false,
             error: {
-                message: `Error in [onClickLoadFromCSV]: ${err?.message?? 'Error checking pending operations before loading the new table.'}`
+                message: `Error in [${functionName}]: ${err?.message?? 'Error checking pending operations before loading the new table.'}`
             }
         }
     }; 
@@ -173,20 +175,20 @@ export async function onClickLoadFromCSV(e, tableId, tablesStates, tableData, ta
         fileExtension = res?.fileExtension;
 
         // check table.
-        if (!table) return { ok:false, error:{ message: "Error in [onClickLoadFromCSV]: User cancelled or no file selected." } };
+        if (!table) return { ok:false, error:{ message: `Error in [${functionName}]: User cancelled or no file selected.` } };
 
         // check if the table is an arquero table
-        if (typeof table.columnNames !== 'function') return {ok: false, error: {message: `Error in [onClickLoadFromCSV]: table resulting from the [handleCSVLoadingDialog] is not an arquero table.` }};
+        if (typeof table.columnNames !== 'function') return {ok: false, error: {message: `Error in [${functionName}]: table resulting from the [handleCSVLoadingDialog] is not an arquero table.` }};
 
         // if the length of the columns of the table is 0, then just return.
         const cols = table.columnNames();
-        if (cols.length === 0) return {ok: false, error: {message: `Error in [onClickLoadFromCSV]: table resulting from the .csv filepath reading has no columns.`}};
+        if (cols.length === 0) return {ok: false, error: {message: `Error in [${functionName}]: table resulting from the .csv filepath reading has no columns.`}};
 
         // check the filepath
-        if (!filepath || typeof filepath !== 'string' || filepath.trim().length === 0) return {ok: false, error: {message: `Error in [onClickLoadFromCSV]: filepath must be a non-empty string.`}}; 
+        if (!filepath || typeof filepath !== 'string' || filepath.trim().length === 0) return {ok: false, error: {message: `Error in [${functionName}]: filepath must be a non-empty string.`}}; 
 
         // check the fileExtension 
-        if (!fileExtension || typeof fileExtension !== 'string' || fileExtension.trim().length === 0) return {ok: false, error: {message: `Error in [onClickLoadFromCSV]: fileExtension must be a non-empty string.`}};
+        if (!fileExtension || typeof fileExtension !== 'string' || fileExtension.trim().length === 0) return {ok: false, error: {message: `Error in [${functionName}]: fileExtension must be a non-empty string.`}};
 
         // get the tableName from columns (if no matching columns, it will just throw)
         databaseTableName = utils.unwrapSync(utils.getTableNameFromColumns(cols, tablesInformation)); 
@@ -204,7 +206,7 @@ export async function onClickLoadFromCSV(e, tableId, tablesStates, tableData, ta
         table = aq_pipelines.addIdAndSearchColumnsToTable(table);
 
     }catch(err){
-        return {ok: false, error: {message: `Error caught in [onClickLoadFromCSV]: ${err?.message? err.message : 'Unknown Error.'}` }}; 
+        return {ok: false, error: {message: `Error caught in [${functionName}]: ${err?.message? err.message : 'Unknown Error.'}` }}; 
     }
 
     // check if what we are loading is a base table.
@@ -212,7 +214,7 @@ export async function onClickLoadFromCSV(e, tableId, tablesStates, tableData, ta
         return {
             ok: false, 
             error: {
-                message: `Error in [onClickLoadFromCSV]: table id "${tableId}" does not appear as a base table in tableData.`
+                message: `Error in [${functionName}]: table id "${tableId}" does not appear as a base table in tableData.`
             }
         }; 
     };
@@ -225,7 +227,7 @@ export async function onClickLoadFromCSV(e, tableId, tablesStates, tableData, ta
         return {
             ok: false,
             error: {
-                message: `Error in [onClickLoadFromCSV]: containerTableId must be a valid string.`
+                message: `Error in [${functionName}]: containerTableId must be a valid string.`
             }
         };
     }; 
@@ -238,7 +240,7 @@ export async function onClickLoadFromCSV(e, tableId, tablesStates, tableData, ta
         return {
             ok: false, 
             error: {
-                message: `Error in [onClickLoadFromCSV]: containerTableId must be a non-empty string (either the real containerId OR 'no-render' if the table is not rendered in the DOM).`
+                message: `Error in [${functionName}]: containerTableId must be a non-empty string (either the real containerId OR 'no-render' if the table is not rendered in the DOM).`
             }
         };
     }; 
@@ -250,7 +252,7 @@ export async function onClickLoadFromCSV(e, tableId, tablesStates, tableData, ta
         return {
             ok: false, 
             error: {
-                message: `Error in [onClickLoadFromCSV]: ${err?.message?? 'Error cleaning operations from the operation buffer before logging new operations'}`
+                message: `Error in [${functionName}]: ${err?.message?? 'Error cleaning operations from the operation buffer before logging new operations'}`
             }
         };
     };
@@ -289,7 +291,7 @@ export async function onClickLoadFromCSV(e, tableId, tablesStates, tableData, ta
         
 
     }catch(err){
-        return {ok: false, error: {message: `Error caught in [onClickLoadFromCSV]: ${err?.message?? `Error rendering the table to its containerTableId "${containerTableId}".`}` }}; 
+        return {ok: false, error: {message: `Error caught in [${functionName}]: ${err?.message?? `Error rendering the table to its containerTableId "${containerTableId}".`}` }}; 
     }
 
     // initialize the table UI & bind functionalities to the tables (base and views).
@@ -299,7 +301,7 @@ export async function onClickLoadFromCSV(e, tableId, tablesStates, tableData, ta
         return {
             ok: false, 
             error: {
-                message: `Error caught in [onClickLoadFromCSV]: ${err?.message ?? "Error initializing the UI of the table."}`
+                message: `Error caught in [${functionName}]: ${err?.message ?? "Error initializing the UI of the table."}`
             }
         }; 
     }
@@ -328,9 +330,10 @@ export async function onClickLoadFromCSV(e, tableId, tablesStates, tableData, ta
  * @returns {{ok: true} | {ok:false, error: {message: `` }}} we use unwrap to get the result of the operation (data).
 */
 export async function onClickLoadFromExcel(e, tableId, tablesStates, tableData, tablesInformation, behaviors, registry, groupId, cssClasses = {}, options = {}){
+    const functionName = "onClickLoadFromExcel";
 
     // helper for fail return
-    const fail = (msg) => ({ok: false, error: {message: `Error in [onClickLoadFromExcel]: ${msg ?? "Unknown error."}`}});
+    const fail = (msg) => ({ok: false, error: {message: `Error in [${functionName}]: ${msg ?? "Unknown error."}`}});
     
     // check tableId
     if (!tableId) return fail("tableId is not defined.");
@@ -387,7 +390,7 @@ export async function onClickLoadFromExcel(e, tableId, tablesStates, tableData, 
         return {
             ok: false,
             error: {
-                message: `Error in [onClickLoadFromCSV]: ${err?.message?? 'Error checking pending operations before loading the new table.'}`
+                message: `Error in [${functionName}]: ${err?.message?? 'Error checking pending operations before loading the new table.'}`
             }
         }
     }; 
@@ -412,20 +415,20 @@ export async function onClickLoadFromExcel(e, tableId, tablesStates, tableData, 
         fileExtension = res?.fileExtension;
 
         // check table.
-        if (!table) return { ok:false, error:{ message: "Error in [onClickLoadFromExcel]: User cancelled or no file selected." } };
+        if (!table) return { ok:false, error:{ message: `Error in [${functionName}]: User cancelled or no file selected.` } };
 
         // check if the table is an arquero table
-        if (typeof table.columnNames !== 'function') return {ok: false, error: {message: `Error in [onClickLoadFromExcel]: table resulting from the [handleExcelLoadingDialog] is not an arquero table.` }};
+        if (typeof table.columnNames !== 'function') return {ok: false, error: {message: `Error in [${functionName}]: table resulting from the [handleExcelLoadingDialog] is not an arquero table.` }};
 
         // if the length of the columns of the table is 0, then just return.
         const cols = table.columnNames();
-        if (cols.length === 0) return {ok: false, error: {message: `Error in [onClickLoadFromExcel]: table resulting from the .xlsx filepath reading has no columns.`}};
+        if (cols.length === 0) return {ok: false, error: {message: `Error in [${functionName}]: table resulting from the .xlsx filepath reading has no columns.`}};
 
         // check the filepath
-        if (!filepath || typeof filepath !== 'string' || filepath.trim().length === 0) return {ok: false, error: {message: `Error in [onClickLoadFromExcel]: filepath must be a non-empty string.`}}; 
+        if (!filepath || typeof filepath !== 'string' || filepath.trim().length === 0) return {ok: false, error: {message: `Error in [${functionName}]: filepath must be a non-empty string.`}}; 
 
         // check the fileExtension 
-        if (!fileExtension || typeof fileExtension !== 'string' || fileExtension.trim().length === 0) return {ok: false, error: {message: `Error in [onClickLoadFromExcel]: fileExtension must be a non-empty string.`}};
+        if (!fileExtension || typeof fileExtension !== 'string' || fileExtension.trim().length === 0) return {ok: false, error: {message: `Error in [${functionName}]: fileExtension must be a non-empty string.`}};
 
         // get the tableName from columns (if no matching columns, it will just throw)
         databaseTableName = utils.unwrapSync(utils.getTableNameFromColumns(cols, tablesInformation)); 
@@ -443,7 +446,7 @@ export async function onClickLoadFromExcel(e, tableId, tablesStates, tableData, 
         table = aq_pipelines.addIdAndSearchColumnsToTable(table);
 
     }catch(err){
-        return {ok: false, error: {message: `Error caught in [onClickLoadFromExcel]: ${err?.message? err.message : 'Unknown Error.'}` }}; 
+        return {ok: false, error: {message: `Error caught in [${functionName}]: ${err?.message? err.message : 'Unknown Error.'}` }}; 
     }
 
     // check if the tableId is in tableData.bases.
@@ -451,7 +454,7 @@ export async function onClickLoadFromExcel(e, tableId, tablesStates, tableData, 
         return {
             ok: false, 
             error: {
-                message: `Error in [onClickLoadFromExcel]: table id "${tableId}" does not appear as a base table in tableData.`
+                message: `Error in [${functionName}]: table id "${tableId}" does not appear as a base table in tableData.`
             }
         }; 
     };
@@ -464,7 +467,7 @@ export async function onClickLoadFromExcel(e, tableId, tablesStates, tableData, 
         return {
             ok: false,
             error: {
-                message: `Error in [onClickLoadFromExcel]: containerTableId must be a valid string.`
+                message: `Error in [${functionName}]: containerTableId must be a valid string.`
             }
         };
     }; 
@@ -477,7 +480,7 @@ export async function onClickLoadFromExcel(e, tableId, tablesStates, tableData, 
         return {
             ok: false, 
             error: {
-                message: `Error in [onClickLoadFromExcel]: containerTableId must be a non-empty string (either the real containerId OR 'no-render' if the table is not rendered in the DOM).`
+                message: `Error in [${functionName}]: containerTableId must be a non-empty string (either the real containerId OR 'no-render' if the table is not rendered in the DOM).`
             }
         };
     }; 
@@ -489,7 +492,7 @@ export async function onClickLoadFromExcel(e, tableId, tablesStates, tableData, 
         return {
             ok: false, 
             error: {
-                message: `Error in [onClickLoadFromExcel]: ${err?.message?? 'Error cleaning operations from the operation buffer before logging new operations'}`
+                message: `Error in [${functionName}]: ${err?.message?? 'Error cleaning operations from the operation buffer before logging new operations'}`
             }
         };
     };
@@ -528,7 +531,7 @@ export async function onClickLoadFromExcel(e, tableId, tablesStates, tableData, 
         return {
             ok: false, 
             error: {
-                message: `Error caught in [onClickLoadFromExcel]: ${err?.message?? `Error rendering the table to its containerTableId "${containerTableId}".`}` 
+                message: `Error caught in [${functionName}]: ${err?.message?? `Error rendering the table to its containerTableId "${containerTableId}".`}`
             }
         }; 
     }
@@ -540,7 +543,7 @@ export async function onClickLoadFromExcel(e, tableId, tablesStates, tableData, 
         return {
             ok: false, 
             error: {
-                message: `Error caught in [onClickLoadFromExcel]: ${err?.message ?? "Error initializing the UI of the table."}`
+                message: `Error caught in [${functionName}]: ${err?.message ?? "Error initializing the UI of the table."}`
             }
         }; 
     }
@@ -591,8 +594,9 @@ export async function onClickLoadFromExcel(e, tableId, tablesStates, tableData, 
  * @returns {{ok: true} | {ok:false, error: {message: `` }}} we use unwrap to get the result of the operation (data).
 */
 export async function onClickSubMenuLoadFromDatabase(e, tableId, tablesStates, tableData, tablesInformation, behaviors, registry, groupId, cssClasses = {}, options = {}){
+    const functionName = "onClickSubMenuLoadFromDatabase";
     // helper for the fail return
-    const fail = (msg) => ({ok: false, error: {message: `Error in [onClickSubMenuLoadFromDatabase]: ${msg?? "Unknown error."}`}});
+    const fail = (msg) => ({ok: false, error: {message: `Error in [${functionName}]: ${msg?? "Unknown error."}`}});
 
     // check tableId
     if (!tableId) return fail("tableId is not defined.");
@@ -653,13 +657,13 @@ export async function onClickSubMenuLoadFromDatabase(e, tableId, tablesStates, t
     const clickedElement = e?.currentTarget;
     
     // element checks
-    if (!(clickedElement instanceof HTMLElement)) return {ok: false, error: {message: `Error in [onClickSubMenuLoadFromDatabase]: e.currentTarget must the an HTMLElement.`}};
+    if (!(clickedElement instanceof HTMLElement)) return {ok: false, error: {message: `Error in [${functionName}]: e.currentTarget must the an HTMLElement.`}};
 
     // get the textContent
     const aliasName = (clickedElement.textContent ?? "").trim();
 
     // check textContent
-    if (aliasName.length === 0) return {ok: false, error: {message: `Error in [onClickSubMenuLoadFromDatabase]: aliasName must be a non-empty string.`}};
+    if (aliasName.length === 0) return {ok: false, error: {message: `Error in [${functionName}]: aliasName must be a non-empty string.`}};
     
     // guard cssClasses
     cssClasses = isObject(cssClasses)? cssClasses : {}; 
@@ -686,7 +690,7 @@ export async function onClickSubMenuLoadFromDatabase(e, tableId, tablesStates, t
         return {
             ok: false,
             error: {
-                message: `Error in [onClickLoadFromCSV]: ${err?.message?? 'Error checking commitable operations before loading the new table.'}`
+                message: `Error in [${functionName}]: ${err?.message?? 'Error checking commitable operations before loading the new table.'}`
             }
         }
     }; 
@@ -721,7 +725,7 @@ export async function onClickSubMenuLoadFromDatabase(e, tableId, tablesStates, t
         table = aq_pipelines.addIdAndSearchColumnsToTable(table);
 
     }catch(err){
-        return {ok: false, error: {message: `Error caught in [onClickSubMenuLoadFromDatabase]: ${err?.message ?? "Error somewhere in the reading and rendering process."}` }}; 
+        return {ok: false, error: {message: `Error caught in [${functionName}]: ${err?.message ?? "Error somewhere in the reading and rendering process."}` }}; 
     }
 
     // check if the table is a valid arquero table
@@ -735,7 +739,7 @@ export async function onClickSubMenuLoadFromDatabase(e, tableId, tablesStates, t
         return {
             ok: false, 
             error: {
-                message: `Error in [onClickSubMenuLoadFromDatabase]: ${err?.message?? 'Error cleaning operations from the operation buffer before logging new operations'}`
+                message: `Error in [${functionName}]: ${err?.message?? 'Error cleaning operations from the operation buffer before logging new operations'}`
             }
         };
     };
@@ -775,7 +779,7 @@ export async function onClickSubMenuLoadFromDatabase(e, tableId, tablesStates, t
         return {
             ok: false, 
             error: {
-                message: `Error caught in [onClickSubMenuLoadFromDatabase]: ${err?.message?? `Error in the rendering process of [renderBaseTable] or [renderDerivedViewsForBaseTable]".`}` 
+                message: `Error caught in [${functionName}]: ${err?.message?? `Error in the rendering process of [renderBaseTable] or [renderDerivedViewsForBaseTable]".`}`
             }
         }; 
     };
@@ -784,7 +788,7 @@ export async function onClickSubMenuLoadFromDatabase(e, tableId, tablesStates, t
     try{
         await utils.unwrap(initTableUI({tableId, containerTableId, tablesStates, tablesInformation, tableData, baseTableId: tableId, registry, options, behaviors, context: "Load from DB"}));
     }catch(err){
-        return {ok: false, error: {message: `Error caught in [onClickSubMenuLoadFromDatabase]: ${err?.message ?? "Error initializing the table UI and functionality application."}`}}; 
+        return {ok: false, error: {message: `Error caught in [${functionName}]: ${err?.message ?? "Error initializing the table UI and functionality application."}`}};
     }
 
     return {ok: true};
@@ -803,9 +807,10 @@ export async function onClickSubMenuLoadFromDatabase(e, tableId, tablesStates, t
  */
 export async function onClickDownloadToExcel(e, tableId, tablesStates, tablesInformation){
     console.log("onClickDownloadToExcel called with tableId:", tableId);
+    const functionName = "onClickDownloadToExcel";
 
     // helper function for the return
-    const fail = (msg) => ({ok: false, error: {message: `Error in [onClickDownloadToExcel]: ${msg?? "Unknown error."}`}});
+    const fail = (msg) => ({ok: false, error: {message: `Error in [${functionName}]: ${msg?? "Unknown error."}`}});
 
     // check tableId
     if (!tableId) return fail("tableId is not defined.");
@@ -869,7 +874,7 @@ export async function onClickDownloadToExcel(e, tableId, tablesStates, tablesInf
         // tablesStates[`Init${tableId}`] = typeof table.reify === "function" ? table.reify() : table;
 
     }catch(err){
-        return {ok: false, error: {message: `Error caught in [onClickDownloadToExcel]: ${err?.message? err.message : 'Unknown Error.'}` }}; 
+        return {ok: false, error: {message: `Error caught in [${functionName}]: ${err?.message? err.message : 'Unknown Error.'}` }}; 
     }
 
     return {ok: true};
@@ -890,9 +895,10 @@ export async function onClickDownloadToExcel(e, tableId, tablesStates, tablesInf
  * @returns downloads the table to .csv and mutates the tablesStates variable. 
  */
 export async function onClickDownloadToCSV(e, tableId, tablesStates, tablesInformation){
+    const functionName = "onClickDownloadToCSV";
 
     // helper function for the return
-    const fail = (msg) => ({ok: false, error: {message: `Error in [onClickDownloadToCSV]: ${msg?? "Unknown error."}`}});
+    const fail = (msg) => ({ok: false, error: {message: `Error in [${functionName}]: ${msg?? "Unknown error."}`}});
 
     // check tableId
     if (!tableId) return fail("tableId is not defined.");
@@ -956,7 +962,7 @@ export async function onClickDownloadToCSV(e, tableId, tablesStates, tablesInfor
         // tablesStates[`Init${tableId}`] = typeof table.reify === "function" ? table.reify() : table;
 
     }catch(err){
-        return {ok: false, error: {message: `Error caught in [onClickDownloadToCSV]: ${err?.message? err.message : 'Unknown Error.'}` }}; 
+        return {ok: false, error: {message: `Error caught in [${functionName}]: ${err?.message? err.message : 'Unknown Error.'}` }}; 
     }
 
     return {ok: true};
@@ -992,9 +998,11 @@ export async function onClickDownloadToCSV(e, tableId, tablesStates, tablesInfor
  * 
  */
 export async function manualDatabaseLoadFromTableName(databaseTableName, tableId, tablesStates, tableData, tablesInformation, behaviors, registry, groupId, cssClasses = {}, options = {}){
+    // define the functionName 
+    const functionName = "manualDatabaseLoadFromTableName";
 
     // helper function for the fail return
-    const fail = (msg) => ({ok: false, error: {message: `Error in [manualDatabaseLoadFromTableName]: ${msg?? "Unknown error."}`}});
+    const fail = (msg) => ({ok: false, error: {message: `Error in [${functionName}]: ${msg?? "Unknown error."}`}});
 
     // check tableId
     if (!tableId) return fail("tableId is not defined.");
@@ -1065,7 +1073,7 @@ export async function manualDatabaseLoadFromTableName(databaseTableName, tableId
         return {
             ok: false, 
             error: {
-                message: `Error in [manualDatabaseLoadFromTableName]: containerTableId must be a non-empty string (either the real containerId OR 'no-render' if the table is not rendered in the DOM).`
+                message: `Error in [${functionName}]: containerTableId must be a non-empty string (either the real containerId OR 'no-render' if the table is not rendered in the DOM).`
             }
         };
     }; 
@@ -1128,7 +1136,7 @@ export async function manualDatabaseLoadFromTableName(databaseTableName, tableId
         table = aq_pipelines.addIdAndSearchColumnsToTable(table);
 
     }catch(err){
-        return {ok: false, error: {message: `Error caught in [manualDatabaseLoadFromTableName]: ${err?.message ?? "Error somewhere in the reading and rendering process."}` }}; 
+        return {ok: false, error: {message: `Error caught in [${functionName}]: ${err?.message ?? "Error somewhere in the reading and rendering process."}` }}; 
     }
 
     // check if the table is a valid arquero table
@@ -1143,7 +1151,7 @@ export async function manualDatabaseLoadFromTableName(databaseTableName, tableId
         return {
             ok: false, 
             error: {
-                message: `Error in [manualDatabaseLoadFromTableName]: ${err?.message?? 'Error cleaning operations from the operation buffer before logging new operations'}`
+                message: `Error in [${functionName}]: ${err?.message?? 'Error cleaning operations from the operation buffer before logging new operations'}`
             }
         };
     };
@@ -1186,7 +1194,7 @@ export async function manualDatabaseLoadFromTableName(databaseTableName, tableId
         return {
             ok: false, 
             error: {
-                message: `Error caught in [manualTableLoadFromDatabaseName]: ${err?.message?? `Error in the rendering process of [renderBaseTable] or [renderDerivedViewsForBaseTable]".`}` 
+                message: `Error caught in [${functionName}]: ${err?.message?? `Error in the rendering process of [renderBaseTable] or [renderDerivedViewsForBaseTable]".`}` 
             }
         }; 
     }
@@ -1196,7 +1204,7 @@ export async function manualDatabaseLoadFromTableName(databaseTableName, tableId
 
         await utils.unwrap(initTableUI({tableId, containerTableId, tablesStates, tablesInformation, tableData, baseTableId: tableId, registry, behaviors, options, context: "Load from DB"}));
     }catch(err){
-        return {ok: false, error: {message: `Error caught in [manualTableLoadFromDatabaseName]: ${err?.message ?? "Error initializing the table UI and functionality application."}`}}; 
+        return {ok: false, error: {message: `Error caught in [${functionName}]: ${err?.message ?? "Error initializing the table UI and functionality application."}`}}; 
     }
 
     return {ok: true};
@@ -1234,8 +1242,9 @@ export async function manualDatabaseLoadFromTableName(databaseTableName, tableId
  * @returns {{ok: true} | {ok:false, error: {message: `` }}} we use unwrap to get the result of the operation (data).
  */
 export async function manualDatabaseLoadFromQuery(queryParams, tableId, tablesStates, tableData, tablesInformation, behaviors, registry, groupId, cssClasses = {}, options = {}){
+    const functionName = "manualDatabaseLoadFromQuery";
     // helper function for the fail return
-    const fail = (msg) => ({ok: false, error: {message: `Error in [manualDatabaseLoadFromQuery]: ${msg?? "Unknown error."}`}});
+    const fail = (msg) => ({ok: false, error: {message: `Error in [${functionName}]: ${msg?? "Unknown error."}`}});
 
     // normalized query object for execution/logging compatibility
     let normalizedQueryParams;
@@ -1333,7 +1342,7 @@ export async function manualDatabaseLoadFromQuery(queryParams, tableId, tablesSt
         return {
             ok: false, 
             error: {
-                message: `Error in [manualTableLoadFromQuery]: containerTableId must be a non-empty string (either the real containerId OR 'no-render' if the table is not rendered in the DOM).`
+                message: `Error in [${functionName}]: containerTableId must be a non-empty string (either the real containerId OR 'no-render' if the table is not rendered in the DOM).`
             }
         };
     }; 
@@ -1382,7 +1391,7 @@ export async function manualDatabaseLoadFromQuery(queryParams, tableId, tablesSt
         }
 
     }catch(err){
-        return {ok: false, error: {message: `Error caught in [manualTableLoadFromQuery]: ${err?.message ?? "Error somewhere in the table reading and _id _search indexing."}` }}; 
+        return {ok: false, error: {message: `Error caught in [${functionName}]: ${err?.message ?? "Error somewhere in the table reading and _id _search indexing."}` }}; 
     }
 
     // check if the table is a valid arquero table
@@ -1397,7 +1406,7 @@ export async function manualDatabaseLoadFromQuery(queryParams, tableId, tablesSt
         return {
             ok: false, 
             error: {
-                message: `Error in [manualTableLoadFromQuery]: ${err?.message?? 'Error cleaning operations from the operation buffer before logging new operations'}`
+                message: `Error in [${functionName}]: ${err?.message?? 'Error cleaning operations from the operation buffer before logging new operations'}`
             }
         };
     };
@@ -1438,7 +1447,7 @@ export async function manualDatabaseLoadFromQuery(queryParams, tableId, tablesSt
         return {
             ok: false, 
             error: {
-                message: `Error caught in [manualTableLoadFromQuery]: ${err?.message?? `Error in the rendering process of [renderBaseTable] or [renderDerivedViewsForBaseTable]".`}` 
+                message: `Error caught in [${functionName}]: ${err?.message?? `Error in the rendering process of [renderBaseTable] or [renderDerivedViewsForBaseTable]".`}`
             }
         }; 
     }
@@ -1449,7 +1458,7 @@ export async function manualDatabaseLoadFromQuery(queryParams, tableId, tablesSt
         await utils.unwrap(initTableUI({tableId, containerTableId, tablesStates, tablesInformation, tableData, baseTableId: tableId, registry, behaviors, options, context: "Load from DB"})); 
 
     }catch(err){    
-        return {ok: false, error: {message: `Error caught in [manualTableLoadFromQuery]: ${err?.message ?? "Error initializing the table UI and functionality application."}`}}; 
+        return {ok: false, error: {message: `Error caught in [${functionName}]: ${err?.message ?? "Error initializing the table UI and functionality application."}`}}; 
     }
 
     return {ok: true};
@@ -1486,7 +1495,8 @@ export async function manualDatabaseLoadFromQuery(queryParams, tableId, tablesSt
  */
 export async function onClickSubMenuLoadFromDatabaseAndRenderFormulary(e, tableId, tablesStates, tableData, tablesInformation, behaviors, registry, containerFormularyId, groupId, cssClasses = {}, options = {}, cfgFormulary = {}){
     // data checks are done in the specific functions, since this function is just a wrapper of them.
-    const fail = (msg) => ({ok: false, error: {message: `Error in [onClickSubMenuLoadFromDatabaseAndRenderFormulary]: ${msg ?? "Unknown error."}`}});
+    const functionName = "onClickSubMenuLoadFromDatabaseAndRenderFormulary";
+    const fail = (msg) => ({ok: false, error: {message: `Error in [${functionName}]: ${msg ?? "Unknown error."}`}});
 
     if (!isNonEmptyString(groupId)) return fail("groupId must be a non-empty string.");
     groupId = groupId.trim();
@@ -1498,7 +1508,7 @@ export async function onClickSubMenuLoadFromDatabaseAndRenderFormulary(e, tableI
         return {
             ok: false, 
             error: {
-                message: `Error in [onClickSubMenuLoadFromDatabaseAndRenderFormulary]: ${err?.message?? "Error in the loading part of the function."}`
+                message: `Error in [${functionName}]: ${err?.message?? "Error in the loading part of the function."}`
             }
         };
     };
@@ -1510,7 +1520,7 @@ export async function onClickSubMenuLoadFromDatabaseAndRenderFormulary(e, tableI
         return {
             ok: false, 
             error: {
-                message: `Error in [onClickSubMenuLoadFromDatabaseAndRenderFormulary]: ${err?.message?? "Error in the formulary rendering part of the function."}`
+                message: `Error in [${functionName}]: ${err?.message?? "Error in the formulary rendering part of the function."}`
             }
         }
     }
