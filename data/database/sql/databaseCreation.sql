@@ -58,6 +58,7 @@ CREATE TABLE employees (
     Surname VARCHAR(50) NOT NULL,
     FullName VARCHAR(70) NOT NULL, 
     categoryId INT NOT NULL,
+    username VARCHAR(50),
     
     CONSTRAINT fk_employee_categories
         FOREIGN KEY (categoryId)

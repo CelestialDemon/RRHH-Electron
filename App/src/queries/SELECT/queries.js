@@ -21,11 +21,30 @@ SELECT
     e.Name,
     e.Surname,
     e.FullName,
-    c.category
+    c.category,
+    e.username
 FROM employees AS e
 INNER JOIN employeeCategories AS c
     ON e.categoryId = c.categoryId
 ORDER BY e.Surname;
+`;
+
+
+/**
+ * Query to get the employee data from it's username.
+ * Number of parameters: 1
+ * - username (String): username of the employee.
+ */
+export const getEmployeeByUsernameQuery = `
+SELECT
+    e.employeeId,
+    e.Name,
+    e.Surname,
+    e.FullName,
+    c.category,
+    e.username
+FROM employees AS e
+WHERE e.username = ?
 `;
 
 
@@ -219,6 +238,14 @@ export const getAllScoresQuery = `
 SELECT * from scores as s;
 `;
 
+/**
+ * Query to get all the current score pointers.
+ * Number of parameters: 0
+ */
+export const getAllCurrentScoresQuery = `
+SELECT * FROM currentScores AS cs;
+`;
+
 
 /**
  * Query to get all the positions that are supervised by the user.
@@ -268,6 +295,42 @@ ORDER BY
     d.plantCode ,
     d.departmentName,
     p.positionName;
+`;
+
+
+/**
+ * Query to get just the ids of all positions that are supervised by the user.
+ * Number of parameters: 1
+ * - employeeId: Id of the employee that is using the app.
+ */
+export const getSupervisedPositionIdsQuery = `
+WITH RECURSIVE PositionHierarchy AS (
+    -- Directly supervised positions from every position
+    -- assigned to the selected supervisor employee
+    SELECT
+        h.supervisedPositionId
+    FROM employeePositions AS supervisorEp
+    JOIN hierarchy AS h
+        ON h.supervisorPositionId = supervisorEp.positionId
+    WHERE supervisorEp.employeeId = ?
+
+    UNION
+
+    -- Indirectly supervised positions
+    SELECT
+        h.supervisedPositionId
+    FROM hierarchy AS h
+    JOIN PositionHierarchy AS ph
+        ON h.supervisorPositionId = ph.supervisedPositionId
+)
+
+SELECT DISTINCT
+    p.positionId
+FROM PositionHierarchy AS ph
+JOIN positions AS p
+    ON p.positionId = ph.supervisedPositionId
+ORDER BY
+    p.positionId;
 `;
 
 

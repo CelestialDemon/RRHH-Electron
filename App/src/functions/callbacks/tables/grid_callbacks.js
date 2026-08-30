@@ -30,7 +30,7 @@ import {
   makeRemoveRowOp
 } from '../../operations/generation/mutable_ops.js';
 
-import { isNumeric, isObject, normalizeValue, isTabulatorGrid, isBoolean, resolveElementSpecificOptions, isString, isNonEmptyString } from '../../utilities/type_utilities.js';
+import { isNumeric, isObject, normalizeValue, isTabulatorGrid, isBoolean, resolveElementSpecificOptions, isString, isNonEmptyString, isArqueroTable } from '../../utilities/type_utilities.js';
 import { getBaseTablesFromSet } from '../../utilities/table_data_utilities.js';
 import { reRenderTable } from '../actions/render_callbacks.js';
 import { checkValueInColumnTable, removeRow } from '../../arquero_pipelines.js';
@@ -40,6 +40,39 @@ import { isLeftClick, isRightClick } from '../../utilities/event_utilities.js';
 import { runTableHooks } from '../../utilities/hook_utilities.js';
 
 import { commitPendingMutableOpsForTable } from '../actions/commit_callbacks.js';
+
+/**
+ * Re-renders loaded base tables affected by target table ids.
+ *
+ * Selection/filter callbacks can run while a page is still loading dependent
+ * hidden base tables. In that case the filter operation can be valid, but the
+ * target base table is still null in tablesStates. Skipping unloaded bases keeps
+ * the click callback harmless; the later load will render the table normally.
+ *
+ * @param {Set<string>} targetTableIds Table ids affected by the new operations.
+ * @param {object} tablesStates Page table state.
+ * @param {object} tableData Page table/view topology.
+ * @param {object} registry Grid registry.
+ * @param {object} options Render options.
+ * @returns {{ok: true} | {ok: false, error: {message: string}}}
+ */
+function reRenderLoadedBaseTables(targetTableIds, tablesStates, tableData, registry, options = {}) {
+  const functionName = "reRenderLoadedBaseTables";
+  const fail = (msg) => ({ok: false, error: {message: `Error in [${functionName}]: ${msg ?? "Unknown error."}`}});
+
+  if (!(targetTableIds instanceof Set)) return fail("targetTableIds must be a Set.");
+  if (!isObject(tablesStates)) return fail("tablesStates must be an object.");
+
+  const baseTableIdsForReRender = utils.unwrapSync(getBaseTablesFromSet(targetTableIds, tableData));
+  for (const baseTableId of baseTableIdsForReRender) {
+    const baseTable = tablesStates[baseTableId];
+    if (!isArqueroTable(baseTable)) continue;
+
+    utils.unwrapSync(reRenderTable(baseTable, baseTableId, tablesStates, tableData, registry, options));
+  }
+
+  return {ok: true};
+}
 
 /**
  * Function to assign as a callback to a table.
@@ -335,12 +368,9 @@ export async function selectRowAndApplyCellFilters(eventArgs, ctx) {
   const targetTableIds = new Set(Object.values(filterInstructions).flat().filter(tid => typeof tid === "string" && tid.trim().length > 0));
   setTimeout(() => {
     try {
-      const baseTableIdsForReRender = utils.unwrapSync(getBaseTablesFromSet(targetTableIds, tableData));
-      for (const baseTableId of baseTableIdsForReRender){
-        utils.unwrapSync(reRenderTable(tablesStates[baseTableId], baseTableId, tablesStates, tableData, registry, options));
-      }
+      utils.unwrapSync(reRenderLoadedBaseTables(targetTableIds, tablesStates, tableData, registry, options));
     } catch (err) {
-      console.error(`Error caught in [toggleRowSelectionContext] deferred re-render: ${err?.message ?? "Unknown error during re-rendering process"}`);
+      console.error(`Error caught in [selectRowAndApplyCellFilters] deferred re-render: ${err?.message ?? "Unknown error during re-rendering process"}`);
     }
   }, 0);
 
@@ -546,10 +576,7 @@ export async function toggleRowSelectionContext(eventArgs, ctx) {
     const targetTableIds = new Set(Object.values(filterInstructions).flat().filter(tid => typeof tid === "string" && tid.trim().length > 0));
     setTimeout(() => {
       try {
-        const baseTableIdsForReRender = utils.unwrapSync(getBaseTablesFromSet(targetTableIds, tableData));
-        for (const baseTableId of baseTableIdsForReRender){
-          utils.unwrapSync(reRenderTable(tablesStates[baseTableId], baseTableId, tablesStates, tableData, registry, options));
-        }
+        utils.unwrapSync(reRenderLoadedBaseTables(targetTableIds, tablesStates, tableData, registry, options));
       } catch (err) {
         console.error(`Error caught in [toggleRowSelectionContext] deferred re-render: ${err?.message ?? "Unknown error during re-rendering process"}`);
       }
@@ -1550,10 +1577,7 @@ export async function onClickCellTableFiltering(eventArgs, ctx){
   const targetTableIds = new Set([tableId]);
   setTimeout(async () => {
     try {
-      const baseTableIdsForReRender = utils.unwrapSync(getBaseTablesFromSet(targetTableIds, tableData));
-      for (const baseTableId of baseTableIdsForReRender){
-        utils.unwrapSync(reRenderTable(tablesStates[baseTableId], baseTableId, tablesStates, tableData, registry, options));
-      }
+      utils.unwrapSync(reRenderLoadedBaseTables(targetTableIds, tablesStates, tableData, registry, options));
 
       // call the hook for anything that should run for that tableId after the search filter is applied.
       await utils.unwrap(runTableHooks(options, sourceTableId, "afterSearchFilter", {

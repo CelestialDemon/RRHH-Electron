@@ -17,9 +17,14 @@ const isNumericLike = (value) => isNumeric(value) || (isNonEmptyString(value) &&
 
 
 /**
- * Function to delete a skill by its id. It returns the query and the params to be used in the database operation.
- * @param {String | Number} skillId id of the skill to be deleted. 
- * @returns {{ok: true, data: {sql: String, params: [String | Number]}} | {ok: false, error: {message: String}}} standard response with {sql, params} as payload.
+ * Build query params to delete one row from the skills table by primary key.
+ *
+ * The database schema defines skills.skillId as an INT AUTO_INCREMENT primary key. Because
+ * scores, departmentSkills, positionRequirements, and currentScores reference skills, callers
+ * should remove dependent rows first when deleting a skill directly.
+ *
+ * @param {String | Number} skillId skills.skillId value. Numeric strings are converted to numbers.
+ * @returns {{ok: true, data: {sql: String, params: [Number]}} | {ok: false, error: {message: String}}} standard response with DELETE SQL and params ordered as [skillId].
  */
 export function deleteSkillByIdQueryParams(skillId) {
     const functionName = "deleteSkillByIdQueryParams";
@@ -40,9 +45,14 @@ export function deleteSkillByIdQueryParams(skillId) {
 
 
 /**
- * Function to delete all scores associated with a skill id.
- * @param {String | Number} skillId id of the skill whose scores should be deleted.
- * @returns {{ok: true, data: {sql: String, params: [String | Number]}} | {ok: false, error: {message: String}}} standard response with {sql, params} as payload.
+ * Build query params to delete score history rows associated with one skill.
+ *
+ * The database schema defines scores.skillId as a foreign key to skills.skillId. Deleting these
+ * scores also removes related currentScores rows through the currentScores.scoreId ON DELETE
+ * CASCADE relationship.
+ *
+ * @param {String | Number} skillId skills.skillId value used to match rows in scores. Numeric strings are converted to numbers.
+ * @returns {{ok: true, data: {sql: String, params: [Number]}} | {ok: false, error: {message: String}}} standard response with DELETE SQL and params ordered as [skillId].
  */
 export function deleteScoresForSkillByIdQueryParams(skillId) {
     const functionName = "deleteScoresForSkillByIdQueryParams";
@@ -63,9 +73,13 @@ export function deleteScoresForSkillByIdQueryParams(skillId) {
 
 
 /**
- * Function to delete all position requirements associated with a skill id.
- * @param {String | Number} skillId id of the skill whose position requirements should be deleted.
- * @returns {{ok: true, data: {sql: String, params: [String | Number]}} | {ok: false, error: {message: String}}} standard response with {sql, params} as payload.
+ * Build query params to delete position requirement rows associated with one skill.
+ *
+ * positionRequirements has a composite primary key (positionId, skillId) and references
+ * skills.skillId with ON DELETE RESTRICT, so these rows must be removed before deleting the skill.
+ *
+ * @param {String | Number} skillId skills.skillId value used to match rows in positionRequirements. Numeric strings are converted to numbers.
+ * @returns {{ok: true, data: {sql: String, params: [Number]}} | {ok: false, error: {message: String}}} standard response with DELETE SQL and params ordered as [skillId].
  */
 export function deletePositionRequirementsForSkillByIdQueryParams(skillId) {
     const functionName = "deletePositionRequirementsForSkillByIdQueryParams";
@@ -86,9 +100,13 @@ export function deletePositionRequirementsForSkillByIdQueryParams(skillId) {
 
 
 /**
- * Function to delete all department-skill relations associated with a skill id.
- * @param {String | Number} skillId id of the skill whose department-skill relations should be deleted.
- * @returns {{ok: true, data: {sql: String, params: [String | Number]}} | {ok: false, error: {message: String}}} standard response with {sql, params} as payload.
+ * Build query params to delete department skill requirement rows associated with one skill.
+ *
+ * departmentSkills has a composite primary key (departmentId, skillId), stores requiredPeople,
+ * and references skills.skillId with ON DELETE RESTRICT.
+ *
+ * @param {String | Number} skillId skills.skillId value used to match rows in departmentSkills. Numeric strings are converted to numbers.
+ * @returns {{ok: true, data: {sql: String, params: [Number]}} | {ok: false, error: {message: String}}} standard response with DELETE SQL and params ordered as [skillId].
  */
 export function deleteDepartmentSkillsForSkillByIdQueryParams(skillId) {
     const functionName = "deleteDepartmentSkillsForSkillByIdQueryParams";
@@ -109,9 +127,50 @@ export function deleteDepartmentSkillsForSkillByIdQueryParams(skillId) {
 
 
 /**
- * Function to delete all scores associated with all skills in a skill group.
- * @param {String | Number} skillGroupId id of the skill group whose related scores should be deleted.
- * @returns {{ok: true, data: {sql: String, params: [String | Number]}} | {ok: false, error: {message: String}}} standard response with {sql, params} as payload.
+ * Build query params to delete one department-skill requirement row.
+ *
+ * departmentSkills uses (departmentId, skillId) as its composite primary key,
+ * so both identifiers are required to remove a single department link without
+ * affecting other departments that use the same skill.
+ *
+ * @param {String | Number} departmentId departments.departmentId value. Numeric strings are converted to numbers.
+ * @param {String | Number} skillId skills.skillId value. Numeric strings are converted to numbers.
+ * @returns {{ok: true, data: {sql: String, params: [Number, Number]}} | {ok: false, error: {message: String}}} standard response with DELETE SQL and params ordered as [departmentId, skillId].
+ */
+export function deleteDepartmentSkillByDepartmentAndSkillQueryParams(departmentId, skillId) {
+    const functionName = "deleteDepartmentSkillByDepartmentAndSkillQueryParams";
+
+    if (!isNumericLike(departmentId)) {
+        return fail(functionName, "departmentId must be a numeric variable or a string convertible to a number.");
+    }
+    if (!isNumericLike(skillId)) {
+        return fail(functionName, "skillId must be a numeric variable or a string convertible to a number.");
+    }
+
+    try {
+        departmentId = isNumeric(departmentId) ? departmentId : Number(departmentId);
+        skillId = isNumeric(skillId) ? skillId : Number(skillId);
+    } catch (err) {
+        return catchFail(functionName, err?.message);
+    }
+
+    const queryParams = {
+        sql: queries.deleteDepartmentSkillByDepartmentAndSkillQuery,
+        params: [departmentId, skillId]
+    };
+
+    return {ok: true, data: queryParams};
+}
+
+
+/**
+ * Build query params to delete score history rows for every skill in one skill group.
+ *
+ * The query resolves skills by skills.skillGroupId, then deletes matching rows from scores.
+ * Related currentScores rows are removed by the currentScores.scoreId ON DELETE CASCADE foreign key.
+ *
+ * @param {String | Number} skillGroupId skillGroups.skillGroupId value used to find child skills. Numeric strings are converted to numbers.
+ * @returns {{ok: true, data: {sql: String, params: [Number]}} | {ok: false, error: {message: String}}} standard response with DELETE SQL and params ordered as [skillGroupId].
  */
 export function deleteScoresForSkillGroupByIdQueryParams(skillGroupId) {
     const functionName = "deleteScoresForSkillGroupByIdQueryParams";
@@ -132,9 +191,13 @@ export function deleteScoresForSkillGroupByIdQueryParams(skillGroupId) {
 
 
 /**
- * Function to delete all position requirements associated with all skills in a skill group.
- * @param {String | Number} skillGroupId id of the skill group whose related position requirements should be deleted.
- * @returns {{ok: true, data: {sql: String, params: [String | Number]}} | {ok: false, error: {message: String}}} standard response with {sql, params} as payload.
+ * Build query params to delete position requirements for every skill in one skill group.
+ *
+ * The query resolves skills by skills.skillGroupId, then deletes matching rows from
+ * positionRequirements, whose skillId foreign key restricts skill deletion.
+ *
+ * @param {String | Number} skillGroupId skillGroups.skillGroupId value used to find child skills. Numeric strings are converted to numbers.
+ * @returns {{ok: true, data: {sql: String, params: [Number]}} | {ok: false, error: {message: String}}} standard response with DELETE SQL and params ordered as [skillGroupId].
  */
 export function deletePositionRequirementsForSkillGroupByIdQueryParams(skillGroupId) {
     const functionName = "deletePositionRequirementsForSkillGroupByIdQueryParams";
@@ -155,9 +218,13 @@ export function deletePositionRequirementsForSkillGroupByIdQueryParams(skillGrou
 
 
 /**
- * Function to delete all department-skill links associated with all skills in a skill group.
- * @param {String | Number} skillGroupId id of the skill group whose related department-skill links should be deleted.
- * @returns {{ok: true, data: {sql: String, params: [String | Number]}} | {ok: false, error: {message: String}}} standard response with {sql, params} as payload.
+ * Build query params to delete department skill requirement rows for every skill in one skill group.
+ *
+ * The query resolves skills by skills.skillGroupId, then deletes matching rows from
+ * departmentSkills, whose skillId foreign key restricts skill deletion.
+ *
+ * @param {String | Number} skillGroupId skillGroups.skillGroupId value used to find child skills. Numeric strings are converted to numbers.
+ * @returns {{ok: true, data: {sql: String, params: [Number]}} | {ok: false, error: {message: String}}} standard response with DELETE SQL and params ordered as [skillGroupId].
  */
 export function deleteDepartmentSkillsForSkillGroupByIdQueryParams(skillGroupId) {
     const functionName = "deleteDepartmentSkillsForSkillGroupByIdQueryParams";
@@ -178,9 +245,13 @@ export function deleteDepartmentSkillsForSkillGroupByIdQueryParams(skillGroupId)
 
 
 /**
- * Function to delete all skills associated with a skill group id.
- * @param {String | Number} skillGroupId id of the skill group whose skills should be deleted.
- * @returns {{ok: true, data: {sql: String, params: [String | Number]}} | {ok: false, error: {message: String}}} standard response with {sql, params} as payload.
+ * Build query params to delete all skills that belong to one skill group.
+ *
+ * skills.skillGroupId references skillGroups.skillGroupId with ON DELETE RESTRICT. Callers should
+ * delete dependent score, current score, department skill, and position requirement rows first.
+ *
+ * @param {String | Number} skillGroupId skillGroups.skillGroupId value used to match rows in skills. Numeric strings are converted to numbers.
+ * @returns {{ok: true, data: {sql: String, params: [Number]}} | {ok: false, error: {message: String}}} standard response with DELETE SQL and params ordered as [skillGroupId].
  */
 export function deleteSkillsForSkillGroupByIdQueryParams(skillGroupId) {
     const functionName = "deleteSkillsForSkillGroupByIdQueryParams";
@@ -201,9 +272,14 @@ export function deleteSkillsForSkillGroupByIdQueryParams(skillGroupId) {
 
 
 /**
- * Function to delete a skill group by its id using the alias query constant.
- * @param {String | Number} skillGroupId id of the skill group to be deleted.
- * @returns {{ok: true, data: {sql: String, params: [String | Number]}} | {ok: false, error: {message: String}}} standard response with {sql, params} as payload.
+ * Build query params to delete one row from the skillGroups table by primary key.
+ *
+ * This is an alias-style wrapper for deleting a skill group record. The schema prevents deleting
+ * a skill group while skills still reference it, so callers should remove child skills and their
+ * dependent rows first.
+ *
+ * @param {String | Number} skillGroupId skillGroups.skillGroupId value. Numeric strings are converted to numbers.
+ * @returns {{ok: true, data: {sql: String, params: [Number]}} | {ok: false, error: {message: String}}} standard response with DELETE SQL and params ordered as [skillGroupId].
  */
 export function deleteSkillGroupRecordByIdQueryParams(skillGroupId) {
     const functionName = "deleteSkillGroupRecordByIdQueryParams";
@@ -218,15 +294,20 @@ export function deleteSkillGroupRecordByIdQueryParams(skillGroupId) {
         return catchFail(functionName, err?.message);
     }
 
-    const queryParams = {sql: queries.deleteSkillGroupRecordByIdQuery, params: [skillGroupId]};
+    const queryParams = {sql: queries.deleteSkillGroupByIdQuery, params: [skillGroupId]};
     return {ok: true, data: queryParams};
 }; 
 
 
 /**
- * Function to delete a skillGroup by its id.
- * @param {String | Number} skillGroupId id of the skill group to be deleted.
- * @returns {{ok: true, data: {sql: String, params: [String | Number]}} | {ok: false, error: {message: String}}} standard response with {sql, params} as payload.
+ * Build query params to delete one row from the skillGroups table by primary key.
+ *
+ * The database schema defines skillGroups.skillGroupId as an INT AUTO_INCREMENT primary key and
+ * skills.skillGroupId as an ON DELETE RESTRICT foreign key, so this wrapper should be used after
+ * deleting or moving every skill in the target group.
+ *
+ * @param {String | Number} skillGroupId skillGroups.skillGroupId value. Numeric strings are converted to numbers.
+ * @returns {{ok: true, data: {sql: String, params: [Number]}} | {ok: false, error: {message: String}}} standard response with DELETE SQL and params ordered as [skillGroupId].
  */
 export function deleteSkillGroupByIdQueryParams(skillGroupId) {
     const functionName = "deleteSkillGroupByIdQueryParams";

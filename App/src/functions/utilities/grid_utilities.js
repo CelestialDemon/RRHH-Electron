@@ -286,6 +286,29 @@ export function buildTabulatorColumns(cols, options = {}) {
 
 
 /**
+ * Get the plain data objects for the currently selected rows in a Tabulator grid.
+ *
+ * @param {Object} grid Tabulator grid instance.
+ * @param {String} [tableLabel="grid"] Label used in validation errors.
+ * @returns {Object[]} Selected row data objects.
+ * @throws {Error} Throws when the grid or selected row data shape is invalid.
+ */
+export function getSelectedRowData(grid, tableLabel = "grid") {
+  const label = isNonEmptyString(tableLabel) ? tableLabel.trim() : "grid";
+
+  if (!grid || typeof grid.getSelectedRows !== "function") throw new Error(`${label} grid must expose getSelectedRows().`);
+
+  const selectedRows = grid.getSelectedRows();
+  if (!Array.isArray(selectedRows)) throw new Error(`${label} grid getSelectedRows() must return an array.`);
+
+  const selectedData = selectedRows.map((row) => row?.getData?.()).filter(isObject);
+  if (selectedData.length !== selectedRows.length) throw new Error(`Every selected row in ${label} must expose valid row data.`);
+
+  return selectedData;
+}
+
+
+/**
  * Helper function to check if a specific number of rows is selected in the grid.
  * 
  * @param {String} tableId id of the table in the registry to check the selected rows from.
@@ -341,4 +364,4 @@ export function checkSpecificNumberOfRowsSelected(tableId, registry, numberOfRow
   // check if the number of selected rows is equal to the expected number
   return {ok: true, data: {isMatch, numberOfSelectedRows}}; 
 
-}; 
+};

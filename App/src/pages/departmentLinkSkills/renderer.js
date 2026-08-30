@@ -25,6 +25,10 @@ import { bindRemoveFiltersForTableId } from "../../functions/callbacks/actions/f
 import * as selectQueries from "../../queries/SELECT/queryWrappers.js";
 
 import { isValidQueryParams } from "../../functions/utilities/type_utilities.js";
+import {
+  bindLinkSkillToDepartment,
+  bindUnlinkSkillToDepartment
+} from "./binders/binders.js";
 
 // access to the arquero library.
 const aq = window.aq;
@@ -64,6 +68,7 @@ const skillsTableId = 'skills';
 const departmentSkillsTableId = 'departmentSkills';
 const departmentSkillsViewTableId = 'departmentSkillsView';
 const scoresTableId = 'scores';
+const currentScoresTableId = 'currentScores';
 const positionsTableId = 'positions';
 const employeePositionsTableId = 'employeePositions';
 const linkTableId = departmentSkillsTableId;
@@ -76,6 +81,10 @@ const departmentSkillsViewTableContainerId = `${departmentSkillsViewTableId}Cont
 // filter removals
 const removeFiltersDepartmentsId = `${departmentsTableId}RemoveFilters`;
 const removeFiltersSkillsId = `${skillsTableId}RemoveFilters`;
+
+// id of the icons for the link and unlink actions
+const linkIconId = 'linkButton';
+const unlinkIconId = 'unlinkButton';
 
 // tableData element to declare possible variations.
 export const tableData = {
@@ -106,6 +115,11 @@ export const tableData = {
       containerId: 'no-render',
       render: false
     },
+    [currentScoresTableId]: {
+      tableId: currentScoresTableId,
+      containerId: 'no-render',
+      render: false
+    },
     [employeePositionsTableId]: {
       tableId: employeePositionsTableId,
       containerId: 'no-render',
@@ -126,6 +140,7 @@ export const tableData = {
       // how this view is derived (actual column names)
       link: {
         type: "filterByLinkedFilters",              // or "filterByValue"
+        onlyShowOnSourceFiltering: true,
         columns: ["departmentId"],                    // real column in data
       },
     },
@@ -403,6 +418,17 @@ for (const cfg of downloadUploadConfigLeftTable) {
 // - employeePositions
 const initialLoadGroupId = createOperationGroupId();
 
+// Load the hidden base table for the Department Skills view before the
+// Departments grid becomes interactive.
+try{
+  const departmentSkillsQueryParams = utils.unwrapSync(selectQueries.getAllDepartmentsSkillsExtendedQueryParams());
+  if(!isValidQueryParams(departmentSkillsQueryParams)) throw new Error("Invalid query params for required skills table");
+
+  await utils.unwrap(manualDatabaseLoadFromQuery(departmentSkillsQueryParams, departmentSkillsTableId, tablesStates, tableData, tablesInformation, behaviors, registry, initialLoadGroupId, cssClasses, options));
+}catch(err){
+  console.error(`Failed loading the required skills table: ${err?.message ?? 'Unknow error'}`);
+};
+
 // load departments table
 try {
   const deparmentsQueryParams = utils.unwrapSync(selectQueries.getAllDepartmentsQueryParams()); 
@@ -445,16 +471,6 @@ try {
   console.error(`Failed loading the employee positions table: ${err?.message ?? 'Unknow error'}`);
 };
 
-// try to load the required skills table (just deparmtent id, skill id). 
-try{
-  const departmentSkillsQueryParams = utils.unwrapSync(selectQueries.getAllDepartmentsSkillsExtendedQueryParams());
-  if(!isValidQueryParams(departmentSkillsQueryParams)) throw new Error("Invalid query params for required skills table");
-  
-  await utils.unwrap(manualDatabaseLoadFromQuery(departmentSkillsQueryParams, departmentSkillsTableId, tablesStates, tableData, tablesInformation, behaviors, registry, initialLoadGroupId, cssClasses, options));
-}catch(err){
-  console.error(`Failed loading the required skills table: ${err?.message ?? 'Unknow error'}`);
-};
-
 // try to load the scores table
 try{
   const scoresQueryParams = utils.unwrapSync(selectQueries.getAllScoresQueryParams());
@@ -465,6 +481,17 @@ try{
 }catch(err){
   console.error(`Failed loading the scores ta
     ble: ${err?.message ?? 'Unknow error'}`);
+}
+
+// try to load the current scores table
+try{
+  const currentScoresQueryParams = utils.unwrapSync(selectQueries.getAllCurrentScoresQueryParams());
+  if(!isValidQueryParams(currentScoresQueryParams)) throw new Error("Invalid query params for current scores table");
+
+  await utils.unwrap(manualDatabaseLoadFromQuery(currentScoresQueryParams, currentScoresTableId, tablesStates, tableData, tablesInformation, behaviors, registry, initialLoadGroupId, cssClasses, options));
+
+}catch(err){
+  console.error(`Failed loading the current scores table: ${err?.message ?? 'Unknow error'}`);
 }
 
 
@@ -583,67 +610,6 @@ const syncElements = [
 ];
 
 
-// id's of the table insidetablesStates
-const buttonLinkSourceTablesInfo = {
-  [skillsTableId] : ['positionId'], 
-  [departmentsTableId]: ['employeeId']
-}; 
-
-// button link configuration 
-const buttonLinkOptions = {
-  // options for the re-rendering.
-  editable: false,        // global default
-  headerSort: false,
-  resizable: true,
-  hozAlign: "center",
-
-  // cfg options for the commit callback. 
-  instantCommit: false,       // isntant commit into the database, the second we make the insertion.
-  showChangeDialogs: true,    // if we want to show the dialogs to confirm the insertion and to show possible errors, or if we want to skip them.
-  strictBehavior: true,       // if true, we will be more strict with the validations and will return errors instead of trying to fix them or continue with possible issues.
-}
-
-// configuration of the link button. 
-const linkButtonFunctionality = {
-  id: "linkButton",
-  events: {
-    click: [
-      {
-        key: "onCommitButtonClick1v2",
-        callback: commitCallbacks.onClickLinkButton,
-        args: [buttonLinkSourceTablesInfo, linkTableId, registry, tablesInformation, tablesStates, tableData, buttonLinkOptions],
-        argsSpec: [
-          { name: "buttonLinkSourceTablesInfo", type: "object" },
-          { name: "linkTableId", type: "string", nonEmpty: true },
-          { name: "registry", type: "object", requiredKeys: ['getGrid'] },
-          { name: "tablesInformation", type: "object" },
-          { name: "tablesStates", type: "object", requiredKeys: ['op'] },
-          { name: "tableData", type: "object", requiredKeys: ['bases', 'views'] },
-          { name: "buttonLinkConfig", type: "object" },
-
-        ]
-      }
-    ]
-  }
-}; 
-
-
-// try{
-//   const linkButtonBindingResult = await utils.applyFunctionalities(linkButtonFunctionality);
-//   if (!linkButtonBindingResult.ok) {
-//     console.error(`Failed binding id="${linkButtonFunctionality.id}"`, linkButtonBindingResult.error);
-//   }
-// }catch(err){
-//   console.log(`Error binding the link button: ${err?.message ?? 'Unknown error'}`);
-// }
-
-
-// // bind the keydown for the suppression of the rows in the tables with the 'suppress' key.
-// try{
-//   await utils.unwrap(bindKeydownSuppressTableRow(linkTableId, tablesStates, tableData, registry, tablesInformation, {instantCommit: true, showChangeDialogs: true}));
-// }catch(err){
-//   console.log(`Error binding the keydown for the suppression of the rows: ${err?.message ?? 'Unknown error'}`);
-// }
 
 
 // bind the crtlY and ctrlZ
@@ -666,4 +632,35 @@ try{
   utils.unwrapSync(bindRemoveFiltersForTableId(removeFiltersSkillsId, skillsTableId, tablesStates, tableData, registry, syncElements, options));
 }catch(err){
   console.error(`Error binding remove filters button: ${err?.message ?? 'Unknown error'}`);
+}
+
+
+// bind the link and unlink icons
+try{
+  await utils.unwrap(bindLinkSkillToDepartment(
+    linkIconId,
+    departmentsTableId,
+    skillsTableId,
+    departmentSkillsTableId,
+    positionsTableId,
+    scoresTableId,
+    currentScoresTableId,
+    tablesStates,
+    registry
+  ));
+}catch(err){
+  console.error(`Error binding link icon: ${err?.message ?? 'Unknown error'}`);
+}
+
+try{
+  await utils.unwrap(bindUnlinkSkillToDepartment(
+    unlinkIconId,
+    departmentsTableId,
+    skillsTableId,
+    departmentSkillsTableId,
+    tablesStates,
+    registry
+  ));
+}catch(err){
+  console.error(`Error binding unlink icon: ${err?.message ?? 'Unknown error'}`);
 }

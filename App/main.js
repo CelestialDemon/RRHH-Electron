@@ -3,16 +3,17 @@ import {app, BrowserWindow, ipcMain, dialog} from 'electron';
 import * as db from './main/ipcHandlers/DatabaseHandler.js'; 
 import * as queryHandler from './main/ipcHandlers/QueryHandler.js';
 import * as file from './main/ipcHandlers/FileHandler.js'
+import * as system from './main/ipcHandlers/SystemHandler.js';
 import * as path from 'path'; 
 import * as fs from 'fs/promises';
 
-// import client authentication with the MSAL
-// const { PublicClientApplication } = require('@azure/msal-node');
-
-// const pca = new PublicClientApplication(MSAL_CONFIG);
-
 const { IPC } = constants;        
 
+/**
+ * Unwraps the app's standard sync result shape or throws its error message.
+ * @param {{ok: boolean, data?: any, error?: {message?: string}}} res Standard result object.
+ * @returns {any} Result data when present.
+ */
 function unwrapSync(res){
   if (!res || typeof res !== 'object') {
     throw new Error(`Invalid result in [main:unwrapSync]: Expected an object {ok, data, error}.`);
@@ -31,6 +32,32 @@ function unwrapSync(res){
 
 const isObject = (x) => x !== null && typeof x === "object" && !Array.isArray(x);
 
+/**
+ * Reads the current operating-system username.
+ * @returns {{ok: true, data: string} | {ok: false, error: {message: string}}}
+ */
+function getUsername() {
+  const functionName = "getUsername";
+
+  try {
+    const userInfo = unwrapSync(system.getUserInfo());
+    const username = userInfo?.username;
+
+    if (typeof username !== "string" || username.trim() === "") {
+      return { ok: false, error: { message: `Error in [${functionName}]: username is not available.` } };
+    }
+
+    return { ok: true, data: username };
+  } catch (err) {
+    return {
+      ok: false,
+      error: {
+        message: `Error caught in [${functionName}]: ${err?.message ?? "Unknown error."}`
+      }
+    };
+  }
+}
+
 // JSON with specific paths read to get database_info.
 const paths = file.readFileSyncJSON(String.raw`C:\Users\diego.SPLELAP133\Desktop\RRHH\App\config_files\paths.json`);
 const database_info = file.readFileSyncJSON(paths.database_info_path); 
@@ -40,6 +67,10 @@ const database_info = file.readFileSyncJSON(paths.database_info_path);
 const conn = db.getPoolSyncMySQL(database_info);
 
 // From here let's do the handling.
+/**
+ * Creates the main application browser window and loads the initial page.
+ * @returns {void}
+ */
 function createWindow(){
   // Creation of the browser window.
   const win = new BrowserWindow({
@@ -61,10 +92,10 @@ function createWindow(){
 
 app.whenReady().then(createWindow); 
 
-
-
-
-
+ 
+ 
+ 
+ 
 
 
 
@@ -90,6 +121,13 @@ app.whenReady().then(createWindow);
 // format: {'ok': true/false, 'data': ____, 'error':{'message': ___} }
 // the idea is to handle the error message code, for this we need to check the database driver codes.
 // WIP in this part...
+
+// SYSTEM.
+/**
+ * Function to get the current operating system username.
+ * @returns {{ok: true, data: string} | {ok: false, error: {message: string}}}
+ */
+ipcMain.handle(IPC.SYSTEM_GET_USERNAME, async () => getUsername());
 
 // DATABASES.
 /**

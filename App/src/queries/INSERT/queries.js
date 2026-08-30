@@ -23,3 +23,58 @@ export const insertSkillQuery = `
     )
     VALUES (?, ?);
 `;
+
+
+/**
+ * Insert a score into the scores table.
+ * Number of parameters: 5
+ * - employeeId (String): The ID of the employee for whom the score is being recorded.
+ * - skillId (String): The ID of the skill being scored.
+ * - score (Number): The score value.
+ * - evaluatedBy (String): The ID of the employee who evaluated the score.
+ * - comments (String): Any additional comments regarding the score.
+ */
+export const insertScoreQuery = `
+    INSERT INTO scores (
+        employeeId,
+        skillId,
+        score,
+        evaluatedBy,
+        comments
+    )
+    VALUES (?, ?, ?, ?, ?);
+`;
+
+
+/**
+ * Insert a current score reference into the currentScores table.
+ * Number of parameters: 3
+ * - employeeId (String): The ID of the employee for whom the current score is being recorded.
+ * - skillId (String): The ID of the skill being scored.
+ * - scoreId (Number): The ID of the score entry that is now the current score.
+ */
+export const insertCurrentScoreQuery = `
+    INSERT INTO currentScores (
+        employeeId,
+        skillId,
+        scoreId
+    )
+    VALUES (?, ?, ?);
+`;
+
+
+/**
+ * Insert a department skill requirement into the departmentSkills table.
+ * Number of parameters: 3
+ * - departmentId (Number): The ID of the department that requires the skill.
+ * - skillId (Number): The ID of the required skill.
+ * - requiredPeople (Number): The number of people required to have the skill.
+ */
+export const insertDepartmentSkillQuery = `
+    INSERT INTO departmentSkills (
+        departmentId,
+        skillId,
+        requiredPeople
+    )
+    VALUES (?, ?, ?);
+`;

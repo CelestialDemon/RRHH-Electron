@@ -1,24 +1,32 @@
 /**
- * Module that contains most of the SELECT queries that are going to be used in the application.
- * Module contains query wrapper functions that build and return {sql, params} payloads.
+ * SELECT query wrapper module.
+ *
+ * Each wrapper validates and normalizes its input, then returns a standard {sql, params} payload
+ * for the SQL constants in this folder. Schema-sensitive notes are based on databaseCreation.sql:
+ * employeeId is VARCHAR(7), employee username is stored on employees.username, and most other
+ * identifiers are INT.
  *
  * Functions in the module:
- * - getAllEmployeesQueryParams(): Full employees table.
- * - getSupervisedEmployeesQueryParams(employeeIds): Supervised employees by employeeIds.
- * - getSkillByIdQueryParams(skillIds): Skills filtered by skillIds.
- * - getAllPositionsQueryParams(): Full positions table.
- * - getAllEmployeePositionsQueryParams(): Full employee positions table.
- * - getSupervisedEmployeePositionsQueryParams(employeeIds): Employee positions filtered by supervised employeeIds.
- * - getSupervisedPositionsQueryParams(employeeId): Supervised positions for an employee.
- * - getAllSkillsQueryParams(): All skills with skill-group join.
- * - getAllDepartmentSkillsQueryParams(): All department-skill requirements.
- * - getAllDepartmentsSkillsExtendedQueryParams(): Extended department-skill requirements with joins.
- * - getAllDepartmentsQueryParams(): Full departments table.
- * - getSupervisedPositionIdsQueryParams(employeeId): Supervised position ids for an employee.
- * - getHierarchyPositionDetailsQueryParams(): Recursive position hierarchy details.
- * - getHierarchyPositionDetailsBySupervisorPositionQueryParams(employeeId): Recursive hierarchy filtered by supervisor scope.
- * - getSupervisedEmployeeSkillMatrixWithoutEmployeeIdsQueryParams(employeeId): Skill matrix by supervisor employeeId.
- * - getSupervisedEmployeeSkillMatrixWithEmployeeIdsQueryParams(positionIds): Skill matrix filtered by positionIds.
+ * - getAutoIncrementValueForTableQueryParams(tableName): next AUTO_INCREMENT value for a table.
+ * - getAllEmployeesQueryParams(): employees joined with employeeCategories.
+ * - getEmployeeByUsernameQueryParams(username): employee lookup by username used by current SQL.
+ * - getSupervisedEmployeesQueryParams(employeeIds): employees filtered by employeeId values.
+ * - getSkillByIdQueryParams(skillIds): skills filtered by skillId values.
+ * - getAllPositionsQueryParams(): positions joined with departments.
+ * - getAllEmployeePositionsQueryParams(): employeePositions joined with position, department, and plant data.
+ * - getEmployeePositionsByEmployeeIdQueryParams(employeeIds): employee positions filtered by employeeId values.
+ * - getAllScoresQueryParams(): full score history table.
+ * - getSupervisedPositionsQueryParams(employeeId): recursive supervised positions for one employee.
+ * - getAllSkillsQueryParams(): skills joined with skillGroups.
+ * - getAllSkillGroupsQueryParams(): full skillGroups table.
+ * - getAllDepartmentSkillsQueryParams(): full departmentSkills table.
+ * - getAllDepartmentsSkillsExtendedQueryParams(): departmentSkills with department, plant, skill, and group data.
+ * - getAllDepartmentsQueryParams(): full departments table.
+ * - getSupervisedPositionIdsQueryParams(employeeId): recursive supervised position ids for one employee.
+ * - getHierarchyPositionDetailsQueryParams(): full hierarchy relationship details.
+ * - getHierarchyPositionDetailsBySupervisorPositionQueryParams(employeeId): hierarchy details under one employee's positions.
+ * - getSupervisedEmployeeSkillMatrixWithoutEmployeeIdsQueryParams(employeeId): skill matrix under one employee's supervised positions.
+ * - getSupervisedEmployeeSkillMatrixWithEmployeeIdsQueryParams(positionIds): current wrapper passes numeric ids to the matrix SQL placeholder.
  */
 
 import * as queries from './queries.js';
@@ -69,10 +77,14 @@ const normalizeIntegerList = (values, fieldName) => {
 
 
 /**
- * Build query params to read the next AUTO_INCREMENT value for a database table.
+ * Build query params to read the next AUTO_INCREMENT value for a table in the active schema.
  *
- * @param {String} tableName table name whose next auto-increment value should be read.
- * @returns {{ok: true, data: {sql: String, params: String[]}} | {ok: false, error: {message: String}}} standard response with {sql, params} as payload.
+ * The SQL reads information_schema.TABLES for DATABASE() and filters by TABLE_NAME. This is useful
+ * for tables with INT AUTO_INCREMENT primary keys such as employeeCategories, departments,
+ * positions, skillGroups, skills, and scores.
+ *
+ * @param {String} tableName table name to inspect; it must be a non-empty string and is trimmed before use.
+ * @returns {{ok: true, data: {sql: String, params: [String]}} | {ok: false, error: {message: String}}} standard response with SELECT SQL and params ordered as [tableName].
  */
 export function getAutoIncrementValueForTableQueryParams(tableName){
     const functionName = 'getAutoIncrementValueForTableQueryParams'; 
@@ -93,9 +105,13 @@ export function getAutoIncrementValueForTableQueryParams(tableName){
 
 
 /**
- * Function to get the queryParams of the full employees table.
- * Functions should get the full employees table that are valid.
- * @returns {{ok: true, data: {sql: String, params: []}}} | {ok: false, error: {message: String}} standard response with {sql, params} as payload.
+ * Build query params to select all employees with their category name.
+ *
+ * The schema defines employees.employeeId as VARCHAR(7), employees.categoryId as a foreign key to
+ * employeeCategories.categoryId, employeeCategories.category as the category label, and
+ * employees.username as the login username.
+ *
+ * @returns {{ok: true, data: {sql: String, params: []}} | {ok: false, error: {message: String}}} standard response with SELECT SQL and no params.
  */
 export function getAllEmployeesQueryParams(){
     const functionName = 'getAllEmployeesQueryParams';
@@ -109,10 +125,13 @@ export function getAllEmployeesQueryParams(){
 
 
 /**
- * Function to get the queryParams of all the employees that are supervised.
- * Functions should get the employeeIds that are valid.
- * @param {String[] | Number[]} employeeIds list with all the employees.
- * @returns {{ok: true, data: {sql: String, params: String[]}} | {ok: false, error: {message: String}}} standard response with {sql, params} as payload.
+ * Build query params to select employees whose primary keys are in the provided list.
+ *
+ * employees.employeeId is a VARCHAR(7) primary key. The wrapper accepts a single id or an array,
+ * trims each id, and passes the normalized array to the SQL IN (?) placeholder.
+ *
+ * @param {String[] | Number[] | String | Number} employeeIds one employee id or a list of employee ids from employees.employeeId.
+ * @returns {{ok: true, data: {sql: String, params: [String[]]}} | {ok: false, error: {message: String}}} standard response with SELECT SQL and params ordered as [employeeIds].
  */
 export function getSupervisedEmployeesQueryParams(employeeIds){
     const functionName = 'getSupervisedEmployeesQueryParams';
@@ -138,10 +157,38 @@ export function getSupervisedEmployeesQueryParams(employeeIds){
 
 
 /**
- * Function to get the queryParams of the skills based on an id.
- * Functions should get the skillIds that are valid.
- * @param {String[] | Number[]} skillIds list with all the skill ids (must be a string or string convertible).
- * @returns {{ok: true, data: {sql: String, params: Number[]}} | {ok: false, error: {message: String}}} standard response with {sql, params} as payload.
+ * Build query params to select one employee by username.
+ *
+ * The wrapper validates and trims an employees.username value, then returns the current query
+ * payload for looking up the matching employee.
+ *
+ * @param {String} username username value expected by the current SQL; it must be a non-empty string and is trimmed before use.
+ * @returns {{ok: true, data: {sql: String, params: [String]}} | {ok: false, error: {message: String}}} standard response with SELECT SQL and params ordered as [username].
+ */
+export function getEmployeeByUsernameQueryParams(username){
+    const functionName = 'getEmployeeByUsernameQueryParams';
+
+    if (!isNonEmptyString(username)) return fail(functionName, 'username must be a non-empty string.');
+
+    // trim for safety
+    username = username.trim();
+
+    const queryParams = {sql: queries.getEmployeeByUsernameQuery, params: [username]};
+    if (!isValidQueryParams(queryParams)) return fail(functionName, 'queryParams generated do not match the SQL parameter placeholders.');
+
+    return {ok: true, data: queryParams};
+};
+
+
+/**
+ * Build query params to select skills by primary key and include their skill group name.
+ *
+ * skills.skillId is an INT AUTO_INCREMENT primary key and skills.skillGroupId references
+ * skillGroups.skillGroupId. The wrapper accepts a single id or an array and converts every value
+ * to an integer before passing it to the SQL IN (?) placeholder.
+ *
+ * @param {String[] | Number[] | String | Number} skillIds one skill id or a list of skill ids from skills.skillId.
+ * @returns {{ok: true, data: {sql: String, params: [Number[]]}} | {ok: false, error: {message: String}}} standard response with SELECT SQL and params ordered as [skillIds].
  */
 export function getSkillByIdQueryParams(skillIds){
     const functionName = 'getSkillByIdQueryParams';
@@ -164,9 +211,12 @@ export function getSkillByIdQueryParams(skillIds){
 
 
 /**
- * Function to get the queryParams of the full positions table.
- * Functions should get the full positions table that are valid.
- * @returns {{ok: true, data: {sql: String, params: []}}} | {ok: false, error: {message: String}} standard response with {sql, params} as payload.
+ * Build query params to select all positions with their department and plant code.
+ *
+ * positions.positionId is an INT AUTO_INCREMENT primary key and positions.departmentId references
+ * departments.departmentId. The SQL joins departments to expose departmentName and plantCode.
+ *
+ * @returns {{ok: true, data: {sql: String, params: []}} | {ok: false, error: {message: String}}} standard response with SELECT SQL and no params.
  */
 export function getAllPositionsQueryParams(){
     const functionName = 'getAllPositionsQueryParams';
@@ -179,9 +229,12 @@ export function getAllPositionsQueryParams(){
 
 
 /**
- * Function to get the queryParams of the full employee positions table.
- * Functions should get the full employee positions table that are valid.
- * @returns {{ok: true, data: {sql: String, params: []}}} | {ok: false, error: {message: String}} standard response with {sql, params} as payload.
+ * Build query params to select all employee-position assignments with position, department, and plant data.
+ *
+ * employeePositions uses (employeeId, positionId) as its composite primary key and stores optional
+ * specifications for the assignment. The SQL joins positions, departments, and plants.
+ *
+ * @returns {{ok: true, data: {sql: String, params: []}} | {ok: false, error: {message: String}}} standard response with SELECT SQL and no params.
  */
 export function getAllEmployeePositionsQueryParams(){
     const functionName = 'getAllEmployeePositionsQueryParams';
@@ -194,10 +247,14 @@ export function getAllEmployeePositionsQueryParams(){
 
 
 /**
- * Function to get the queryParams of all employee positions that are supervised.
- * Functions should get the employeeIds that are valid.
- * @param {String[] | Number[] | String | Number} employeeIds list with all the employees.
- * @returns {{ok: true, data: {sql: String, params: String[]}} | {ok: false, error: {message: String}}} standard response with {sql, params} as payload.
+ * Build query params to select employee-position assignments for specific employees.
+ *
+ * The SQL filters employees.employeeId with IN (?) and joins employees, positions, departments,
+ * and plants to include employee names, position names, department names, plant codes, and
+ * employeePositions.specifications.
+ *
+ * @param {String[] | Number[] | String | Number} employeeIds one employee id or a list of employee ids from employees.employeeId.
+ * @returns {{ok: true, data: {sql: String, params: [String[]]}} | {ok: false, error: {message: String}}} standard response with SELECT SQL and params ordered as [employeeIds].
  */
 export function getEmployeePositionsByEmployeeIdQueryParams(employeeIds){
     const functionName = 'getEmployeePositionsByEmployeeIdQueryParams';
@@ -220,8 +277,12 @@ export function getEmployeePositionsByEmployeeIdQueryParams(employeeIds){
 
 
 /**
- * Function to get the queryParams of the full scores table table.
- * @returns {{ok: true, data: {sql: String, params: []}}} | {ok: false, error: {message: String}} standard response with {sql, params} as payload.
+ * Build query params to select every row from the scores history table.
+ *
+ * scores contains scoreId, employeeId, skillId, score, evaluationDate, evaluatedBy, and comments.
+ * The database CHECK constraint limits score to 0, 1, 2, 3, or 4.
+ *
+ * @returns {{ok: true, data: {sql: String, params: []}} | {ok: false, error: {message: String}}} standard response with SELECT SQL and no params.
  */
 export function getAllScoresQueryParams(){
     const functionName = 'getAllScoresQueryParams';
@@ -234,10 +295,31 @@ export function getAllScoresQueryParams(){
 
 
 /**
- * Function to get the queryParams of the supervised positions based on an employeeId.
- * Functions should get the employeeId that is valid.
- * @param {String | Number} employeeId Id of the employee.
- * @returns {{ok: true, data: {sql: String, params: String[]}} | {ok: false, error: {message: String}}} standard response with {sql, params} as payload.
+ * Build query params to select every row from the currentScores pointer table.
+ *
+ * currentScores stores the current scoreId for each employee-skill pair.
+ *
+ * @returns {{ok: true, data: {sql: String, params: []}} | {ok: false, error: {message: String}}} standard response with SELECT SQL and no params.
+ */
+export function getAllCurrentScoresQueryParams(){
+    const functionName = 'getAllCurrentScoresQueryParams';
+
+    const queryParams = {sql: queries.getAllCurrentScoresQuery, params: []};
+    if (!isValidQueryParams(queryParams)) return fail(functionName, 'queryParams generated do not match the SQL parameter placeholders.');
+
+    return {ok: true, data: queryParams};
+};
+
+
+/**
+ * Build query params to select positions supervised by an employee through the hierarchy table.
+ *
+ * The SQL starts from every employeePositions row for the supplied employees.employeeId, walks the
+ * hierarchy table recursively, and returns distinct supervised positions with department, plant,
+ * and country data.
+ *
+ * @param {String | Number} employeeId employees.employeeId value for the supervisor employee; values are trimmed and passed as strings.
+ * @returns {{ok: true, data: {sql: String, params: [String]}} | {ok: false, error: {message: String}}} standard response with SELECT SQL and params ordered as [employeeId].
  */
 export function getSupervisedPositionsQueryParams(employeeId){
     const functionName = 'getSupervisedPositionsQueryParams';
@@ -258,9 +340,12 @@ export function getSupervisedPositionsQueryParams(employeeId){
 
 
 /**
- * Function to get the queryParams of all the skills with their corresponding skill group joined.
- * Functions should get the full skills table that are valid.
- * @returns {{ok: true, data: {sql: String, params: []}}} | {ok: false, error: {message: String}} standard response with {sql, params} as payload.
+ * Build query params to select all skills with their skill group names.
+ *
+ * The SQL joins skills.skillGroupId to skillGroups.skillGroupId and orders by skills.skillId.
+ * skills has a uniqueness constraint on (skillName, skillGroupId).
+ *
+ * @returns {{ok: true, data: {sql: String, params: []}} | {ok: false, error: {message: String}}} standard response with SELECT SQL and no params.
  */
 export function getAllSkillsQueryParams(){
     // define the function name for error handling
@@ -275,9 +360,12 @@ export function getAllSkillsQueryParams(){
 
 
 /**
- * Function to get the queryParams of all the skill groups.
- * Functions should get the full skill groups table that are valid.
- * @returns {{ok: true, data: {sql: String, params: []}} | {ok: false, error: {message: String}}} standard response with {sql, params} as payload.
+ * Build query params to select all rows from skillGroups.
+ *
+ * skillGroups.skillGroupId is an INT AUTO_INCREMENT primary key and skillGroup is unique and
+ * non-null.
+ *
+ * @returns {{ok: true, data: {sql: String, params: []}} | {ok: false, error: {message: String}}} standard response with SELECT SQL and no params.
  */
 export function getAllSkillGroupsQueryParams(){
     // define the function name for error handling
@@ -292,9 +380,12 @@ export function getAllSkillGroupsQueryParams(){
 
 
 /**
- * Function to get the queryParams of all the required skills by departments.
- * Functions should get the full departmentSkills table that are valid.
- * @returns {{ok: true, data: {sql: String, params: []}} | {ok: false, error: {message: String}}} standard response with {sql, params} as payload.
+ * Build query params to select all department skill requirements.
+ *
+ * departmentSkills uses (departmentId, skillId) as its composite primary key, references
+ * departments and skills, and stores requiredPeople with a non-negative CHECK constraint.
+ *
+ * @returns {{ok: true, data: {sql: String, params: []}} | {ok: false, error: {message: String}}} standard response with SELECT SQL and no params.
  */
 export function getAllDepartmentSkillsQueryParams(){
     // define the function name for error handling
@@ -309,9 +400,12 @@ export function getAllDepartmentSkillsQueryParams(){
 
 
 /**
- * Function to get the queryParams of all required department skills with extended joins.
- * Functions should get the extended department skills rows that are valid.
- * @returns {{ok: true, data: {sql: String, params: []}} | {ok: false, error: {message: String}}} standard response with {sql, params} as payload.
+ * Build query params to select department skill requirements with descriptive joined data.
+ *
+ * The SQL joins departmentSkills to departments, plants, skills, and skillGroups, returning
+ * department, plant, skill, skill group, and requiredPeople fields for display-oriented tables.
+ *
+ * @returns {{ok: true, data: {sql: String, params: []}} | {ok: false, error: {message: String}}} standard response with SELECT SQL and no params.
  */
 export function getAllDepartmentsSkillsExtendedQueryParams(){
     // define the function name for error handling
@@ -326,9 +420,12 @@ export function getAllDepartmentsSkillsExtendedQueryParams(){
 
 
 /**
- * Function to get the queryParams of the full departments table.
- * Functions should get the full departments table that are valid.
- * @returns {{ok: true, data: {sql: String, params: []}}} | {ok: false, error: {message: String}} standard response with {sql, params} as payload.
+ * Build query params to select all rows from departments.
+ *
+ * departments.departmentId is an INT AUTO_INCREMENT primary key, plantCode references
+ * plants.plantCode, and (departmentName, plantCode) is unique.
+ *
+ * @returns {{ok: true, data: {sql: String, params: []}} | {ok: false, error: {message: String}}} standard response with SELECT SQL and no params.
  */
 export function getAllDepartmentsQueryParams(){
     const functionName = 'getAllDepartmentsQueryParams';
@@ -341,10 +438,13 @@ export function getAllDepartmentsQueryParams(){
 
 
 /**
- * Function to get the queryParams of the positions that are supervised by the user.
- * Functions should get the employeeId that is valid.
- * @param {String | Number} employeeId Id of the employee.
- * @returns {{ok: true, data: {sql: String, params: String[]}} | {ok: false, error: {message: String}}} standard response with {sql, params} as payload.
+ * Build query params to select only the ids of positions supervised by an employee.
+ *
+ * The SQL starts from every employeePositions row for the supplied employees.employeeId, walks the
+ * hierarchy table recursively, and returns distinct positions.positionId values.
+ *
+ * @param {String | Number} employeeId employees.employeeId value for the supervisor employee; values are trimmed and passed as strings.
+ * @returns {{ok: true, data: {sql: String, params: [String]}} | {ok: false, error: {message: String}}} standard response with SELECT SQL and params ordered as [employeeId].
  */
 export function getSupervisedPositionIdsQueryParams(employeeId){
     // define the function name for error handling
@@ -366,9 +466,13 @@ export function getSupervisedPositionIdsQueryParams(employeeId){
 
 
 /**
- * Function to get the queryParams of the recursive position hierarchy details.
- * Functions should get the hierarchy details that are valid.
- * @returns {{ok: true, data: {sql: String, params: []}}} | {ok: false, error: {message: String}} standard response with {sql, params} as payload.
+ * Build query params to select all direct hierarchy relationships with position context.
+ *
+ * hierarchy uses (supervisorPositionId, supervisedPositionId) as its composite primary key and
+ * references positions for both sides. The SQL joins departments and plants for both supervisor
+ * and supervised positions.
+ *
+ * @returns {{ok: true, data: {sql: String, params: []}} | {ok: false, error: {message: String}}} standard response with SELECT SQL and no params.
  */
 export function getHierarchyPositionDetailsQueryParams(){
     const functionName = 'getHierarchyPositionDetailsQueryParams';
@@ -381,10 +485,13 @@ export function getHierarchyPositionDetailsQueryParams(){
 
 
 /**
- * Function to get the queryParams of the recursive position hierarchy details based on a supervisor position.
- * Functions should get the employeeId that is valid.
- * @param {String | Number} employeeId Id of the employee.
- * @returns {{ok: true, data: {sql: String, params: String[]}} | {ok: false, error: {message: String}}} standard response with {sql, params} as payload.
+ * Build query params to select recursive hierarchy details under one employee's assigned positions.
+ *
+ * The SQL starts from positions assigned to the supplied employees.employeeId, recursively walks
+ * hierarchy, and returns supervisor and supervised position details with department and plant data.
+ *
+ * @param {String | Number} employeeId employees.employeeId value for the supervisor employee; values are trimmed and passed as strings.
+ * @returns {{ok: true, data: {sql: String, params: [String]}} | {ok: false, error: {message: String}}} standard response with SELECT SQL and params ordered as [employeeId].
  */
 export function getHierarchyPositionDetailsBySupervisorPositionQueryParams(employeeId){
     const functionName = 'getHierarchyPositionDetailsBySupervisorPositionQueryParams';
@@ -405,10 +512,14 @@ export function getHierarchyPositionDetailsBySupervisorPositionQueryParams(emplo
 
 
 /**
- * Function to get the queryParams of the supervised employee skill matrix without employeeIds.
- * Functions should get the employeeId that is valid.
- * @param {String | Number} employeeId employeeId
- * @returns {{ok: true, data: {sql: String, params: String[]}} | {ok: false, error: {message: String}}} standard response with {sql, params} as payload.
+ * Build query params to select the skill matrix for employees under one supervisor employee.
+ *
+ * The SQL resolves supervised positions recursively from employeePositions and hierarchy, joins
+ * employees, positionRequirements, departmentSkills, skills, currentScores, and scores, and returns
+ * each current score with a derived scoreStatus.
+ *
+ * @param {String | Number} employeeId employees.employeeId value for the supervisor employee; values are trimmed and passed as strings.
+ * @returns {{ok: true, data: {sql: String, params: [String]}} | {ok: false, error: {message: String}}} standard response with SELECT SQL and params ordered as [employeeId].
  */
 export function getSupervisedEmployeeSkillMatrixWithoutEmployeeIdsQueryParams(employeeId){
     const functionName = 'getSupervisedEmployeeSkillMatrixWithoutEmployeeIdsQueryParams';
@@ -429,10 +540,15 @@ export function getSupervisedEmployeeSkillMatrixWithoutEmployeeIdsQueryParams(em
 
 
 /**
- * Function to get the queryParams of the supervised employee skill matrix based on the accessible positionIds.
- * Functions should get the positionIds that are valid.
- * @param {String[]|Number[] | String | Number} positionIds ids of the positions to which the user has access to.
- * @returns {{ok: true, data: {sql: String, params: Number[]}} | {ok: false, error: {message: String}}} standard response with {sql, params} as payload.
+ * Build query params for the second supervised employee skill matrix query.
+ *
+ * The current SQL body filters supervisorEp.employeeId = ? just like the "without employeeIds"
+ * query, while this wrapper accepts numeric positionIds and passes them as a single parameter. Keep
+ * that mismatch in mind when using this wrapper against the schema, where employeeId is VARCHAR(7)
+ * and positionId is INT.
+ *
+ * @param {String[] | Number[] | String | Number} positionIds one position id or a list of position ids; values are converted to integers before use.
+ * @returns {{ok: true, data: {sql: String, params: [Number[]]}} | {ok: false, error: {message: String}}} standard response with SELECT SQL and params ordered as [positionIds].
  */
 export function getSupervisedEmployeeSkillMatrixWithEmployeeIdsQueryParams(positionIds){
     const functionName = 'getSupervisedEmployeeSkillMatrixWithEmployeeIdsQueryParams';

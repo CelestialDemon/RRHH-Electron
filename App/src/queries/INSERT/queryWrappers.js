@@ -3,7 +3,11 @@
  * Module contains query wrapper functions that build and return {sql, params} payloads.
  *
  * Functions in the module:
- * - 
+ * - insertSkillGroupQueryParams(skillGroup): Insert a skill group.
+ * - insertSkillQueryParams(skillName, skillGroupId): Insert a skill.
+ * - insertScoreQueryParams(employeeId, skillId, score, evaluatedBy, comments): Insert a score.
+ * - insertCurrentScoreQueryParams(employeeId, skillId, scoreId): Insert a current score reference.
+ * - insertDepartmentSkillQueryParams(departmentId, skillId, requiredPeople): Insert a department skill requirement.
  */
 
 import * as queries from './queries.js';
@@ -54,10 +58,13 @@ const normalizeIntegerList = (values, fieldName) => {
 
 
 /**
- * Inserts a new skill group into the database inside the skillGroups table.
- * 
- * @param {String} skillGroup name of the skill group to insert
- * @returns {{ok: true, data: {sql: String, params: any[]}} || {ok: false, error: {message: String}}} standard response object containing the query and parameters for inserting a skill group.
+ * Build query params to insert a new row into the skillGroups table.
+ *
+ * The database schema generates skillGroups.skillGroupId automatically and requires skillGroup to
+ * be a unique, non-null VARCHAR(150).
+ *
+ * @param {String} skillGroup skillGroups.skillGroup value to insert; it must be a non-empty string and is trimmed before use.
+ * @returns {{ok: true, data: {sql: String, params: [String]}} | {ok: false, error: {message: String}}} standard response with INSERT SQL and params ordered as [skillGroup].
  */
 export function insertSkillGroupQueryParams(skillGroup) {
     // define the functionName 
@@ -83,11 +90,15 @@ export function insertSkillGroupQueryParams(skillGroup) {
 
 
 /**
- * Insert a new skill into the database inside the skills table.
- * 
- * @param {String} skillName name of the skill that we are going to insert  
- * @param {String | Number} skillGroupId id of the skill group to which the skill belongs.
- * @returns {{ok: true, data: {sql: String, params: any[]}}} standard format for the response to return some query parameters.
+ * Build query params to insert a new row into the skills table.
+ *
+ * The database schema generates skills.skillId automatically, requires skillName to be non-null,
+ * links skillGroupId to skillGroups.skillGroupId, and enforces uniqueness on
+ * (skillName, skillGroupId).
+ *
+ * @param {String} skillName skills.skillName value to insert; it must be a non-empty string and is trimmed before use.
+ * @param {String | Number} skillGroupId existing skillGroups.skillGroupId value. Numeric strings are converted to integers.
+ * @returns {{ok: true, data: {sql: String, params: [String, Number]}} | {ok: false, error: {message: String}}} standard response with INSERT SQL and params ordered as [skillName, skillGroupId].
  */
 export function insertSkillQueryParams(skillName, skillGroupId) {
     // define the functionName 
@@ -115,6 +126,160 @@ export function insertSkillQueryParams(skillName, skillGroupId) {
         data: {
             sql: queries.insertSkillQuery,
             params: [skillName, skillGroupId]
+        }
+    };
+};
+
+
+/**
+ * Build query params to insert a new score history row into the scores table.
+ *
+ * The database schema generates scores.scoreId automatically, defaults evaluationDate to the
+ * current timestamp, enforces score values in the range 0-4, and links employeeId, skillId, and
+ * evaluatedBy to their referenced rows. This wrapper requires evaluatedBy even though the schema
+ * allows scores.evaluatedBy to be NULL.
+ *
+ * @param {String | Number} employeeId employees.employeeId value for the evaluated employee; values are trimmed and passed as strings.
+ * @param {String | Number} skillId skills.skillId value for the evaluated skill; values are trimmed and passed as strings.
+ * @param {Number | String} score scores.score value. Numeric strings are converted to numbers; the database CHECK constraint enforces 0, 1, 2, 3, or 4.
+ * @param {String | Number} evaluatedBy employees.employeeId value for the evaluator; values are trimmed and passed as strings.
+ * @param {String} [comments] optional scores.comments value. Blank, null, or undefined values are sent as NULL.
+ * @returns {{ok: true, data: {sql: String, params: [String, String, Number, String, String | null]}} | {ok: false, error: {message: String}}} standard response with INSERT SQL and params ordered as [employeeId, skillId, score, evaluatedBy, comments].
+ */
+export function insertScoreQueryParams(employeeId, skillId, score, evaluatedBy, comments) {
+    // define the functionName
+    const functionName = `insertScoreQueryParams`;
+
+    // validate the employeeId, skillId, score and evaluatedBy parameters
+    if (!isNonEmptyString(employeeId) && !isNumeric(employeeId)) {
+        return fail(functionName, "Invalid input: employeeId must be a non-empty string or numeric value.");
+    }
+    if (!isNonEmptyString(skillId) && !isNumeric(skillId)) {
+        return fail(functionName, "Invalid input: skillId must be a non-empty string or numeric value.");
+    }
+    if (!isNumericLike(score)) {
+        return fail(functionName, "Invalid input: score must be a numeric value or a string convertible to a number.");
+    }
+    if (!isNonEmptyString(evaluatedBy) && !isNumeric(evaluatedBy)) {
+        return fail(functionName, "Invalid input: evaluatedBy must be a non-empty string or numeric value.");
+    }
+    // comments are optional, default to null when not provided
+    if (comments !== undefined && comments !== null && typeof comments !== "string") {
+        return fail(functionName, "Invalid input: comments must be a string when provided.");
+    }
+
+    try{
+        // normalize the identifiers and the score
+        employeeId = normalizeIdentifierString(employeeId, "employeeId");
+        skillId = normalizeIdentifierString(skillId, "skillId");
+        evaluatedBy = normalizeIdentifierString(evaluatedBy, "evaluatedBy");
+        score = isNumeric(score) ? score : Number(score);
+    }catch(err){
+        return catchFail(functionName, `Failed to normalize the score parameters. ${err?.message ?? "Unknown error"}`);
+    };
+
+    // trim the comments for safety, default to null when not provided
+    comments = isNonEmptyString(comments) ? comments.trim() : null;
+
+    // return the query and params
+    return {
+        ok: true,
+        data: {
+            sql: queries.insertScoreQuery,
+            params: [employeeId, skillId, score, evaluatedBy, comments]
+        }
+    };
+};
+
+
+/**
+ * Build query params to insert a current score pointer into the currentScores table.
+ *
+ * currentScores uses (employeeId, skillId) as its composite primary key, requires scoreId to be
+ * unique, and references employees, skills, and scores. The referenced score row should describe
+ * the same employee and skill pair.
+ *
+ * @param {String | Number} employeeId employees.employeeId value for the evaluated employee; values are trimmed and passed as strings.
+ * @param {String | Number} skillId skills.skillId value for the evaluated skill; values are trimmed and passed as strings.
+ * @param {String | Number} scoreId scores.scoreId value that should be treated as the current score; values are trimmed and passed as strings.
+ * @returns {{ok: true, data: {sql: String, params: [String, String, String]}} | {ok: false, error: {message: String}}} standard response with INSERT SQL and params ordered as [employeeId, skillId, scoreId].
+ */
+export function insertCurrentScoreQueryParams(employeeId, skillId, scoreId) {
+    // define the functionName
+    const functionName = `insertCurrentScoreQueryParams`;
+
+    // validate the employeeId, skillId and scoreId parameters
+    if (!isNonEmptyString(employeeId) && !isNumeric(employeeId)) {
+        return fail(functionName, "Invalid input: employeeId must be a non-empty string or numeric value.");
+    }
+    if (!isNonEmptyString(skillId) && !isNumeric(skillId)) {
+        return fail(functionName, "Invalid input: skillId must be a non-empty string or numeric value.");
+    }
+    if (!isNonEmptyString(scoreId) && !isNumeric(scoreId)) {
+        return fail(functionName, "Invalid input: scoreId must be a non-empty string or numeric value.");
+    }
+
+    try{
+        // normalize the identifiers
+        employeeId = normalizeIdentifierString(employeeId, "employeeId");
+        skillId = normalizeIdentifierString(skillId, "skillId");
+        scoreId = normalizeIdentifierString(scoreId, "scoreId");
+    }catch(err){
+        return catchFail(functionName, `Failed to normalize the identifier parameters. ${err?.message ?? "Unknown error"}`);
+    };
+
+    // return the query and params
+    return {
+        ok: true,
+        data: {
+            sql: queries.insertCurrentScoreQuery,
+            params: [employeeId, skillId, scoreId]
+        }
+    };
+};
+
+
+/**
+ * Build query params to insert a department skill requirement into departmentSkills.
+ *
+ * departmentSkills uses (departmentId, skillId) as its composite primary key, references
+ * departments and skills, and requires requiredPeople to be greater than or equal to 0.
+ *
+ * @param {String | Number} departmentId departments.departmentId value. Numeric strings are converted to integers.
+ * @param {String | Number} skillId skills.skillId value. Numeric strings are converted to integers.
+ * @param {String | Number} requiredPeople departmentSkills.requiredPeople value. Numeric strings are converted to integers; the database CHECK constraint enforces non-negative values.
+ * @returns {{ok: true, data: {sql: String, params: [Number, Number, Number]}} | {ok: false, error: {message: String}}} standard response with INSERT SQL and params ordered as [departmentId, skillId, requiredPeople].
+ */
+export function insertDepartmentSkillQueryParams(departmentId, skillId, requiredPeople) {
+    // define the functionName
+    const functionName = `insertDepartmentSkillQueryParams`;
+
+    // validate the departmentId, skillId and requiredPeople parameters
+    if (!isNumericLike(departmentId)) {
+        return fail(functionName, "Invalid input: departmentId must be a numeric value or a string convertible to a number.");
+    }
+    if (!isNumericLike(skillId)) {
+        return fail(functionName, "Invalid input: skillId must be a numeric value or a string convertible to a number.");
+    }
+    if (!isNumericLike(requiredPeople)) {
+        return fail(functionName, "Invalid input: requiredPeople must be a numeric value or a string convertible to a number.");
+    }
+
+    try{
+        // normalize the identifiers and the requiredPeople count
+        departmentId = normalizeInteger(departmentId, "departmentId");
+        skillId = normalizeInteger(skillId, "skillId");
+        requiredPeople = normalizeInteger(requiredPeople, "requiredPeople");
+    }catch(err){
+        return catchFail(functionName, `Failed to normalize the parameters. ${err?.message ?? "Unknown error"}`);
+    };
+
+    // return the query and params
+    return {
+        ok: true,
+        data: {
+            sql: queries.insertDepartmentSkillQuery,
+            params: [departmentId, skillId, requiredPeople]
         }
     };
 };

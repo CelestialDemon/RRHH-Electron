@@ -49,12 +49,13 @@
                 "Name": "string",
                 "Surname": "string",
                 "FullName": "string",
-                "categoryId": "numeric"
+                "categoryId": "numeric",
+                "username": "string"
             },
             "keys": ["employeeId"],
-            "view": ["employeeId", "Name", "Surname", "FullName", "categoryId"],
-            "dropdownFields": ["employeeId", "Name", "Surname", "FullName", "categoryId"],
-            "requiredFields": ["employeeId", "Name", "Surname", "FullName", "categoryId"],
+            "view": ["employeeId", "Name", "Surname", "FullName", "categoryId", "username"],
+            "dropdownFields": ["employeeId", "Name", "Surname", "FullName", "categoryId", "username"],
+            "requiredFields": ["employeeId", "Name", "Surname", "FullName", "categoryId", "username"],
             "incrementalFields": [],
             "autoFields": []
         },

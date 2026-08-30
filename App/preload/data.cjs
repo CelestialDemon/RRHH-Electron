@@ -21,7 +21,8 @@ const IPC = {
     SAVE_FILE_DIALOG: "save-file-dialog", 
     CONFIRM_INSERT_KEY_COLUMN: "confirm-insert-projectid",
     REJECT_INSERT_KEY_COLUMN: "reject-insert-projectid", 
-    CONFIRM_COMMIT_OP: "confirm-commit-op"
+    CONFIRM_COMMIT_OP: "confirm-commit-op",
+    SYSTEM_GET_USERNAME: "system:getUsername"
 };
 
 module.exports = {IPC}; 

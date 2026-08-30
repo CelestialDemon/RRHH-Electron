@@ -4,6 +4,13 @@
  * 
  */
 
+import {
+    isArqueroTable,
+    isNonEmptyString,
+    isNumericLike,
+    isObject
+} from "./type_utilities.js";
+
 /**
  * Function that checks if an arquero table has the specific columns or not.
  * @param {aq.Table} aqTable aq table that we want to check if has the columns.
@@ -43,6 +50,52 @@ export function validateColumns(aqTable, requiredColumns, tableName, allowEmptyT
         // Fail fast with a detailed message that pinpoints the missing columns.
         throw new Error(`${tableName} is missing required column(s): ${missingColumns.join(", ")}.`);
     }
+}
+
+
+/**
+ * Extract row objects from the database result shape used by IPC/database calls.
+ *
+ * Accepts either a direct rows array or an object with a `.rows` array.
+ *
+ * @param {Array|Object} dbResult Database result or rows array.
+ * @param {String} [label="database result"] Label used in validation errors.
+ * @param {Object} [options={}] Validation options.
+ * @param {Number} [options.exactRowCount] Required row count when provided.
+ * @param {Boolean} [options.requireObjectRows=true] Whether every row must be a plain object.
+ * @returns {Object[]} Extracted rows.
+ * @throws {Error} Throws when the result shape or requested row count is invalid.
+ */
+export function getDbRows(dbResult, label = "database result", options = {}) {
+    const sourceLabel = isNonEmptyString(label) ? label.trim() : "database result";
+    const safeOptions = isObject(options) ? options : {};
+    const rows = Array.isArray(dbResult) ? dbResult : dbResult?.rows;
+
+    if (!Array.isArray(rows)) {
+        throw new Error(`Could not read rows from "${sourceLabel}".`);
+    }
+
+    const hasExactRowCount = Object.prototype.hasOwnProperty.call(safeOptions, "exactRowCount");
+    if (hasExactRowCount) {
+        const { exactRowCount } = safeOptions;
+        if (!Number.isInteger(exactRowCount) || exactRowCount < 0) {
+            throw new Error(`exactRowCount for "${sourceLabel}" must be a non-negative integer.`);
+        }
+
+        if (rows.length !== exactRowCount) {
+            throw new Error(`Expected ${exactRowCount} row(s) from "${sourceLabel}", received ${rows.length}.`);
+        }
+    }
+
+    const requireObjectRows = safeOptions.requireObjectRows !== false;
+    if (requireObjectRows) {
+        const invalidRowIndex = rows.findIndex((row) => !isObject(row));
+        if (invalidRowIndex !== -1) {
+            throw new Error(`Row ${invalidRowIndex} from "${sourceLabel}" must be a plain object.`);
+        }
+    }
+
+    return rows;
 }
 
 
@@ -102,6 +155,36 @@ export function getMaxColumnValue(aqTable, columnName){
 
     return numericValues.reduce((max, current) => current > max ? current : max, -Infinity);
 };
+
+
+/**
+ * Get the maximum finite integer value from an Arquero table column.
+ *
+ * Numeric strings are accepted. Non-integer and non-numeric values are ignored.
+ *
+ * @param {aq.Table} aqTable Arquero table to inspect.
+ * @param {String} columnName Column name to read.
+ * @returns {Number|null} Maximum integer value, or null when no integer value is found.
+ */
+export function getMaxIntegerColumnValue(aqTable, columnName) {
+    if (!isArqueroTable(aqTable) || typeof aqTable.objects !== "function" || !isNonEmptyString(columnName)) return null;
+
+    const normalizedColumnName = columnName.trim();
+    if (!aqTable.columnNames().includes(normalizedColumnName)) return null;
+
+    let maxValue = null;
+
+    for (const row of aqTable.objects()) {
+        const value = row?.[normalizedColumnName];
+        if (!isNumericLike(value)) continue;
+
+        const numericValue = Number(value);
+        if (!Number.isInteger(numericValue)) continue;
+        if (maxValue == null || numericValue > maxValue) maxValue = numericValue;
+    }
+
+    return maxValue;
+}
 
 
 /**

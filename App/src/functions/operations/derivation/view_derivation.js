@@ -124,6 +124,17 @@ export function deriveTable({ baseTable, viewConfig, operationBuffer }) {
         // filters of the base table + filters of the table itself.
         case "filterByLinkedFilters":
             try {
+                if (link.onlyShowOnSourceFiltering === true) {
+                    const computedFiltersForSource = unwrapSync(
+                        opComputation.computeFilters(operationBuffer, sourceTableId)
+                    );
+
+                    if (isEmptyObject(computedFiltersForSource)) {
+                        const result = unwrapSync(removeAllRows(baseTable));
+                        return { ok: true, data: result };
+                    }
+                }
+
                 // 1) base filters
                 const parentFiltered = unwrapSync(
                     opApplication.applyFilters(operationBuffer, sourceTableId, baseTable)

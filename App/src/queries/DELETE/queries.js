@@ -40,6 +40,18 @@ DELETE FROM departmentSkills
 WHERE skillId = ?;
 `;
 
+/**
+ * Delete query for one department-skill link by composite primary key.
+ * Number of parameters: 2
+ * - departmentId (Number): The department identifier.
+ * - skillId (Number): The skill identifier.
+ */
+export const deleteDepartmentSkillByDepartmentAndSkillQuery = `
+DELETE FROM departmentSkills
+WHERE departmentId = ?
+  AND skillId = ?;
+`;
+
 // --> delete skillGroup by its id 
 
 /**

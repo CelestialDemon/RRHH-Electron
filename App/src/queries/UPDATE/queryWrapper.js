@@ -1,23 +1,12 @@
 /**
- * REPLACE INTO queries for the following tables:
- * - skillGroups
- * - skills
- * - plants
- * - employeeCategories
- * - departments
- * - employees
- * - positions
- * - employeePositions
- * - departmentSkills
- * - positionRequirements
- * - scores
- * - hierarchy
- * - currentScores
-
- * Module that contains wrapper functions for the REPLACE INTO queries used throughout the application.
- * Each wrapper builds and returns a {sql, params} payload.
- * The wrapper functions also perform type checking and validation on the input parameters.
-*/
+ * UPDATE and REPLACE query wrapper module.
+ *
+ * Each wrapper validates and normalizes input, then returns a standard {sql, params} payload for
+ * the SQL constants in this folder. Schema-sensitive notes are based on databaseCreation.sql:
+ * employeeId is VARCHAR(7), numeric ids are INT, and score/requiredScore values are constrained
+ * to 0-4. MySQL REPLACE INTO uses delete-and-insert semantics for existing keys, so wrappers that
+ * use REPLACE may trigger foreign-key restrictions or cascades.
+ */
 
 import * as queries from './queries.js';
 import {
@@ -97,10 +86,15 @@ const normalizeDate = (value, fieldName) => {
 
 
 /**
- * Build query params for the skillGroups REPLACE INTO query.
- * @param {String | Number} skillGroupId
- * @param {String} skillGroup
- * @returns {{ok: true, data: {sql: string, params: any[]}} | {ok: false, error: {message: string}}}
+ * Build query params to REPLACE one row in skillGroups.
+ *
+ * skillGroups.skillGroupId is an INT AUTO_INCREMENT primary key and skillGroup is unique and
+ * non-null. Because skills.skillGroupId references this table with ON DELETE RESTRICT, replacing
+ * an existing referenced row can fail under MySQL REPLACE delete-and-insert semantics.
+ *
+ * @param {String | Number} skillGroupId skillGroups.skillGroupId value. Numeric strings are converted to integers.
+ * @param {String} skillGroup skillGroups.skillGroup value; it must be a non-empty string and is trimmed before use.
+ * @returns {{ok: true, data: {sql: string, params: [Number, String]}} | {ok: false, error: {message: string}}} standard response with REPLACE SQL and params ordered as [skillGroupId, skillGroup].
  */
 export function replaceIntoSkillGroupQueryParams(skillGroupId, skillGroup) {
     const functionName = 'replaceIntoSkillGroupQueryParams';
@@ -123,12 +117,17 @@ export function replaceIntoSkillGroupQueryParams(skillGroupId, skillGroup) {
 
 
 /**
- * Build query params for the plants REPLACE INTO query.
- * @param {String | Number} plantCode can be a string or a number, but must be non-empty and function converts to string.
- * @param {String} plantName 
- * @param {String} country 
- * @param {String} city
- * @returns {{ok: true, data: {sql: string, params: String[]}} | {ok: false, error: {message: string}}}
+ * Build query params to REPLACE one row in plants.
+ *
+ * plants.plantCode is a VARCHAR(15) primary key and (plantName, country, city) must be unique.
+ * departments.plantCode references plants with ON DELETE RESTRICT, so replacing an existing
+ * referenced plantCode can fail under MySQL REPLACE delete-and-insert semantics.
+ *
+ * @param {String | Number} plantCode plants.plantCode value; strings are trimmed and numeric values are converted to strings.
+ * @param {String} plantName plants.plantName value; it must be a non-empty string and is trimmed before use.
+ * @param {String} country plants.country value; it must be a non-empty string and is trimmed before use.
+ * @param {String} city plants.city value; it must be a non-empty string and is trimmed before use.
+ * @returns {{ok: true, data: {sql: string, params: [String, String, String, String]}} | {ok: false, error: {message: string}}} standard response with REPLACE SQL and params ordered as [plantCode, plantName, country, city].
  */
 export function replaceIntoPlantsQueryParams(plantCode, plantName, country, city) {
     const functionName = 'replaceIntoPlantsQueryParams';
@@ -164,10 +163,14 @@ export function replaceIntoPlantsQueryParams(plantCode, plantName, country, city
 
 
 /**
- * Build query params for the employeeCategories UPDATE query.
- * @param {String | Number} categoryId
- * @param {String} category
- * @returns {{ok: true, data: {sql: string, params: any[]}} | {ok: false, error: {message: string}}}
+ * Build query params to update the category label for one employeeCategories row.
+ *
+ * employeeCategories.categoryId is an INT AUTO_INCREMENT primary key and category is unique and
+ * non-null. employees.categoryId references this table, but this UPDATE only changes the label.
+ *
+ * @param {String | Number} categoryId employeeCategories.categoryId value. Numeric strings are converted to integers.
+ * @param {String} category employeeCategories.category value; it must be a non-empty string and is trimmed before use.
+ * @returns {{ok: true, data: {sql: string, params: [String, Number]}} | {ok: false, error: {message: string}}} standard response with UPDATE SQL and params ordered as [category, categoryId].
  */
 export function updateEmployeeCategoriesQueryParams(categoryId, category) {
     const functionName = 'updateEmployeeCategoriesQueryParams';
@@ -190,11 +193,15 @@ export function updateEmployeeCategoriesQueryParams(categoryId, category) {
 
 
 /**
- * Build query params for the departments UPDATE query.
- * @param {String | Number} departmentId
- * @param {String} departmentName
- * @param {String | Number} plantCode
- * @returns {{ok: true, data: {sql: string, params: any[]}} | {ok: false, error: {message: string}}}
+ * Build query params to update one departments row.
+ *
+ * departments.departmentId is an INT AUTO_INCREMENT primary key, plantCode references
+ * plants.plantCode, and (departmentName, plantCode) must remain unique.
+ *
+ * @param {String | Number} departmentId departments.departmentId value. Numeric strings are converted to integers.
+ * @param {String} departmentName departments.departmentName value; it must be a non-empty string and is trimmed before use.
+ * @param {String | Number} plantCode existing plants.plantCode value; strings are trimmed and numeric values are converted to strings.
+ * @returns {{ok: true, data: {sql: string, params: [String, String, Number]}} | {ok: false, error: {message: string}}} standard response with UPDATE SQL and params ordered as [departmentName, plantCode, departmentId].
  */
 export function updateDepartmentsQueryParams(departmentId, departmentName, plantCode) {
     const functionName = 'updateDepartmentsQueryParams';
@@ -219,13 +226,19 @@ export function updateDepartmentsQueryParams(departmentId, departmentName, plant
 
 
 /**
- * Build query params for the employees REPLACE INTO query.
- * @param {String | Number} employeeId
- * @param {String} name
- * @param {String} surname
- * @param {String} fullName
- * @param {String | Number} categoryId
- * @returns {{ok: true, data: {sql: string, params: any[]}} | {ok: false, error: {message: string}}}
+ * Build query params to REPLACE one row in employees.
+ *
+ * employees.employeeId is a VARCHAR(7) primary key and categoryId references
+ * employeeCategories.categoryId. Existing employees may be referenced by employeePositions,
+ * scores, currentScores, and scores.evaluatedBy, so MySQL REPLACE can trigger cascades or SET NULL
+ * behavior when it replaces an existing employee row.
+ *
+ * @param {String | Number} employeeId employees.employeeId value; strings are trimmed and numeric values are converted to strings.
+ * @param {String} name employees.Name value; it must be a non-empty string and is trimmed before use.
+ * @param {String} surname employees.Surname value; it must be a non-empty string and is trimmed before use.
+ * @param {String} fullName employees.FullName value; it must be a non-empty string and is trimmed before use.
+ * @param {String | Number} categoryId existing employeeCategories.categoryId value. Numeric strings are converted to integers.
+ * @returns {{ok: true, data: {sql: string, params: [String, String, String, String, Number]}} | {ok: false, error: {message: string}}} standard response with REPLACE SQL and params ordered as [employeeId, name, surname, fullName, categoryId].
  */
 export function replaceIntoEmployeesQueryParams(employeeId, name, surname, fullName, categoryId) {
     const functionName = 'replaceIntoEmployeesQueryParams';
@@ -254,11 +267,15 @@ export function replaceIntoEmployeesQueryParams(employeeId, name, surname, fullN
 
 
 /**
- * Build query params for the positions UPDATE query.
- * @param {String | Number} positionId
- * @param {String} positionName
- * @param {String | Number} departmentId
- * @returns {{ok: true, data: {sql: string, params: any[]}} | {ok: false, error: {message: string}}}
+ * Build query params to update one positions row.
+ *
+ * positions.positionId is an INT AUTO_INCREMENT primary key, departmentId references
+ * departments.departmentId, and (positionName, departmentId) must remain unique.
+ *
+ * @param {String | Number} positionId positions.positionId value. Numeric strings are converted to integers.
+ * @param {String} positionName positions.positionName value; it must be a non-empty string and is trimmed before use.
+ * @param {String | Number} departmentId existing departments.departmentId value. Numeric strings are converted to integers.
+ * @returns {{ok: true, data: {sql: string, params: [String, Number, Number]}} | {ok: false, error: {message: string}}} standard response with UPDATE SQL and params ordered as [positionName, departmentId, positionId].
  */
 export function updatePositionsQueryParams(positionId, positionName, departmentId) {
     const functionName = 'updatePositionsQueryParams';
@@ -283,11 +300,15 @@ export function updatePositionsQueryParams(positionId, positionName, departmentI
 
 
 /**
- * Build query params for the employeePositions REPLACE INTO query.
- * @param {String | Number} employeeId
- * @param {String | Number} positionId
- * @param {String} specifications
- * @returns {{ok: true, data: {sql: string, params: any[]}} | {ok: false, error: {message: string}}}
+ * Build query params to REPLACE one employeePositions assignment row.
+ *
+ * employeePositions uses (employeeId, positionId) as its composite primary key, references
+ * employees and positions, and stores optional assignment specifications.
+ *
+ * @param {String | Number} employeeId existing employees.employeeId value; strings are trimmed and numeric values are converted to strings.
+ * @param {String | Number} positionId existing positions.positionId value. Numeric strings are converted to integers.
+ * @param {String | Number} [specifications] optional employeePositions.specifications value; null or undefined becomes an empty string.
+ * @returns {{ok: true, data: {sql: string, params: [String, Number, String]}} | {ok: false, error: {message: string}}} standard response with REPLACE SQL and params ordered as [employeeId, positionId, specifications].
  */
 export function replaceIntoEmployeePositionsQueryParams(employeeId, positionId, specifications) {
     const functionName = 'replaceIntoEmployeePositionsQueryParams';
@@ -312,10 +333,14 @@ export function replaceIntoEmployeePositionsQueryParams(employeeId, positionId, 
 
 
 /**
- * Build query params for the skillGroups UPDATE query.
- * @param {String | Number} skillGroupId
- * @param {String} skillGroup
- * @returns {{ok: true, data: {sql: string, params: any[]}} | {ok: false, error: {message: string}}}
+ * Build query params to update the name of one skillGroups row.
+ *
+ * skillGroups.skillGroupId is an INT AUTO_INCREMENT primary key and skillGroup is unique and
+ * non-null. This UPDATE changes only the skillGroup label.
+ *
+ * @param {String | Number} skillGroupId skillGroups.skillGroupId value. Numeric strings are converted to integers.
+ * @param {String} skillGroup skillGroups.skillGroup value; it must be a non-empty string and is trimmed before use.
+ * @returns {{ok: true, data: {sql: string, params: [String, Number]}} | {ok: false, error: {message: string}}} standard response with UPDATE SQL and params ordered as [skillGroup, skillGroupId].
  */
 export function updateSkillGroupsQueryParams(skillGroupId, skillGroup) {
     const functionName = 'updateSkillGroupsQueryParams';
@@ -338,11 +363,15 @@ export function updateSkillGroupsQueryParams(skillGroupId, skillGroup) {
 
 
 /**
- * Build query params for the skills UPDATE query.
- * @param {String | Number} skillId
- * @param {String} skillName
- * @param {String | Number} skillGroupId
- * @returns {{ok: true, data: {sql: string, params: any[]}} | {ok: false, error: {message: string}}}
+ * Build query params to update one skills row.
+ *
+ * skills.skillId is an INT AUTO_INCREMENT primary key, skillGroupId references
+ * skillGroups.skillGroupId, and (skillName, skillGroupId) must remain unique.
+ *
+ * @param {String | Number} skillId skills.skillId value. Numeric strings are converted to integers.
+ * @param {String} skillName skills.skillName value; it must be a non-empty string and is trimmed before use.
+ * @param {String | Number} skillGroupId existing skillGroups.skillGroupId value. Numeric strings are converted to integers.
+ * @returns {{ok: true, data: {sql: string, params: [String, Number, Number]}} | {ok: false, error: {message: string}}} standard response with UPDATE SQL and params ordered as [skillName, skillGroupId, skillId].
  */
 export function updateSkillsQueryParams(skillId, skillName, skillGroupId) {
     const functionName = 'updateSkillsQueryParams';
@@ -367,11 +396,15 @@ export function updateSkillsQueryParams(skillId, skillName, skillGroupId) {
 
 
 /**
- * Build query params for the departmentSkills REPLACE INTO query.
- * @param {String | Number} departmentId
- * @param {String | Number} skillId
- * @param {String | Number} requiredPeople
- * @returns {{ok: true, data: {sql: string, params: any[]}} | {ok: false, error: {message: string}}}
+ * Build query params to REPLACE one departmentSkills requirement row.
+ *
+ * departmentSkills uses (departmentId, skillId) as its composite primary key, references
+ * departments and skills, and requires requiredPeople to be greater than or equal to 0.
+ *
+ * @param {String | Number} departmentId existing departments.departmentId value. Numeric strings are converted to integers.
+ * @param {String | Number} skillId existing skills.skillId value. Numeric strings are converted to integers.
+ * @param {String | Number} requiredPeople departmentSkills.requiredPeople value. Numeric strings are converted to non-negative integers.
+ * @returns {{ok: true, data: {sql: string, params: [Number, Number, Number]}} | {ok: false, error: {message: string}}} standard response with REPLACE SQL and params ordered as [departmentId, skillId, requiredPeople].
  */
 export function replaceIntoDepartmentSkillsQueryParams(departmentId, skillId, requiredPeople) {
     const functionName = 'replaceIntoDepartmentSkillsQueryParams';
@@ -396,11 +429,15 @@ export function replaceIntoDepartmentSkillsQueryParams(departmentId, skillId, re
 
 
 /**
- * Build query params for the positionRequirements REPLACE INTO query.
- * @param {String | Number} positionId
- * @param {String | Number} skillId
- * @param {String | Number} requiredScore
- * @returns {{ok: true, data: {sql: string, params: any[]}} | {ok: false, error: {message: string}}}
+ * Build query params to REPLACE one positionRequirements row.
+ *
+ * positionRequirements uses (positionId, skillId) as its composite primary key, references
+ * positions and skills, and requires requiredScore to be an integer from 0 through 4.
+ *
+ * @param {String | Number} positionId existing positions.positionId value. Numeric strings are converted to integers.
+ * @param {String | Number} skillId existing skills.skillId value. Numeric strings are converted to integers.
+ * @param {String | Number} requiredScore positionRequirements.requiredScore value. Numeric strings are converted to integers and must be 0, 1, 2, 3, or 4.
+ * @returns {{ok: true, data: {sql: string, params: [Number, Number, Number]}} | {ok: false, error: {message: string}}} standard response with REPLACE SQL and params ordered as [positionId, skillId, requiredScore].
  */
 export function replaceIntoPositionRequirementsQueryParams(positionId, skillId, requiredScore) {
     const functionName = 'replaceIntoPositionRequirementsQueryParams';
@@ -425,15 +462,21 @@ export function replaceIntoPositionRequirementsQueryParams(positionId, skillId, 
 
 
 /**
- * Build query params for the scores UPDATE query for specific query id
- * @param {String | Number} scoreId 
- * @param {String | Number} employeeId
- * @param {String | Number} skillId
- * @param {String | Number} score
- * @param {String} evaluationDate
- * @param {String | Number} evaluatedBy
- * @param {String} comments
- * @returns {{ok: true, data: {sql: string, params: any[]}} | {ok: false, error: {message: string}}}
+ * Build query params to update one score history row by scoreId.
+ *
+ * scores.scoreId is an INT AUTO_INCREMENT primary key. The schema requires employeeId and skillId
+ * to reference existing employees and skills, constrains score to 0-4, defaults evaluationDate on
+ * insert only, allows evaluatedBy to be NULL, and stores optional comments up to VARCHAR(500).
+ * This wrapper normalizes null evaluatedBy and comments values to empty strings.
+ *
+ * @param {String | Number} scoreId scores.scoreId value for the row to update. Numeric strings are converted to integers.
+ * @param {String | Number} employeeId existing employees.employeeId value for the evaluated employee; strings are trimmed and numeric values are converted to strings.
+ * @param {String | Number} skillId existing skills.skillId value. Numeric strings are converted to integers.
+ * @param {String | Number} score scores.score value. Numeric strings are converted to integers and must be 0, 1, 2, 3, or 4.
+ * @param {String | Date} evaluationDate scores.evaluationDate value; Date or date-like string normalized to a MySQL date string.
+ * @param {String | Number} [evaluatedBy] optional employees.employeeId value for the evaluator; null or undefined becomes an empty string.
+ * @param {String | Number} [comments] optional scores.comments value; null or undefined becomes an empty string.
+ * @returns {{ok: true, data: {sql: string, params: [String, Number, Number, String, String, String, Number]}} | {ok: false, error: {message: string}}} standard response with UPDATE SQL and params ordered as [employeeId, skillId, score, evaluationDate, evaluatedBy, comments, scoreId].
  */
 export function updateScoresQueryParams(scoreId, employeeId, skillId, score, evaluationDate, evaluatedBy, comments) {
     const functionName = 'updateScoresQueryParams';
@@ -459,6 +502,40 @@ export function updateScoresQueryParams(scoreId, employeeId, skillId, score, eva
     }
 
     const queryParams = {sql: queries.updateScoresQuery, params: [employeeId, skillId, score, evaluationDate, evaluatedBy, comments, scoreId]};
+    if (!isValidQueryParams(queryParams)) return fail(functionName, 'queryParams generated do not match the SQL parameter placeholders.');
+
+    return { ok: true, data: queryParams };
+};
+
+
+/**
+ * Build query params to update the score pointer for one currentScores row.
+ *
+ * currentScores uses (employeeId, skillId) as its composite primary key, enforces scoreId as
+ * unique, and references employees, skills, and scores. The UPDATE changes only scoreId for the
+ * existing employee and skill pair.
+ *
+ * @param {String | Number} scoreId existing scores.scoreId value that should become the current score. Numeric strings are converted to integers.
+ * @param {String | Number} employeeId existing employees.employeeId value; strings are trimmed and numeric values are converted to strings.
+ * @param {String | Number} skillId existing skills.skillId value. Numeric strings are converted to integers.
+ * @returns {{ok: true, data: {sql: string, params: [Number, String, Number]}} | {ok: false, error: {message: string}}} standard response with UPDATE SQL and params ordered as [scoreId, employeeId, skillId].
+ */
+export function updateCurrentScoresQueryParams(scoreId, employeeId, skillId) {
+    const functionName = 'updateCurrentScoresQueryParams';
+
+    if (!isNumericLike(scoreId)) return fail(functionName, 'scoreId must be a numeric variable or a string convertible to a number.');
+    if (!isNonEmptyString(employeeId) && !isNumeric(employeeId)) return fail(functionName, 'employeeId must be a non-empty string or numeric value.');
+    if (!isNumericLike(skillId)) return fail(functionName, 'skillId must be a numeric variable or a string convertible to a number.');
+
+    try {
+        scoreId = normalizeInteger(scoreId, 'scoreId');
+        employeeId = normalizeIdentifierString(employeeId, 'employeeId');
+        skillId = normalizeInteger(skillId, 'skillId');
+    } catch (err) {
+        return catchFail(functionName, err?.message);
+    }
+
+    const queryParams = {sql: queries.updateCurrentScoresQuery, params: [scoreId, employeeId, skillId]};
     if (!isValidQueryParams(queryParams)) return fail(functionName, 'queryParams generated do not match the SQL parameter placeholders.');
 
     return { ok: true, data: queryParams };

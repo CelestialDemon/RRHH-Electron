@@ -579,6 +579,36 @@ export function isNumeric(value) {
 
 
 /**
+ * Check if a value is a finite number or a non-empty string convertible to one.
+ * @param {*} value input to the function.
+ * @returns {boolean} true if value can be safely treated as numeric.
+ */
+export function isNumericLike(value) {
+    return isNumeric(value) || (isNonEmptyString(value) && Number.isFinite(Number(value)));
+}
+
+
+/**
+ * Normalize a number or numeric string into a positive integer.
+ *
+ * @param {any} value value to normalize.
+ * @param {String} [fieldName="value"] label used in validation errors.
+ * @returns {Number} normalized positive integer.
+ * @throws {Error} Throws when value is not numeric, not an integer, or not positive.
+ */
+export function normalizePositiveInteger(value, fieldName = "value") {
+    const label = isNonEmptyString(fieldName) ? fieldName.trim() : "value";
+
+    if (!isNumericLike(value)) throw new Error(`${label} must be a numeric value or a string convertible to a number.`);
+
+    const numericValue = Number(value);
+    if (!Number.isInteger(numericValue) || numericValue <= 0) throw new Error(`${label} must be a positive integer.`);
+
+    return numericValue;
+}
+
+
+/**
  * Function to check if a value is an integer (number type, finite, and with no decimal part).
  * @param {*} value input to the function.
  * @returns {boolean} true if the value is an integer, false otherwise.

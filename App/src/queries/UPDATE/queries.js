@@ -227,3 +227,19 @@ export const updateScoresQuery = `
         comments = ?
     WHERE scoreId = ?;
 `;
+
+
+/**
+ * Query to make an UPDATE on the currentScores table.
+ * 
+ * Number of parameters: 3
+ * - scoreId: The ID of the score to be set as the current score.
+ * - employeeId: The ID of the employee associated with the current score.
+ * - skillId: The ID of the skill associated with the current score.
+ */
+export const updateCurrentScoresQuery = `
+    UPDATE currentScores
+    SET
+        scoreId = ?
+    WHERE employeeId = ? AND skillId = ?;
+`;

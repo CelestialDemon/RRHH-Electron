@@ -251,7 +251,14 @@ contextBridge.exposeInMainWorld("api", {
    */
   showCommitValidationDialog: (message, detail, title = "Save changes") => {
     return ipcRenderer.invoke(IPC.CONFIRM_COMMIT_OP, { title, message, detail });
-  }
+  },
+
+  /**
+   * Function to get the current operating system username.
+   * @returns {{ok: true, data: string} | {ok: false, error: {message: string}}}
+   */
+  getUsername: () =>
+    ipcRenderer.invoke(IPC.SYSTEM_GET_USERNAME)
 
 });
 
