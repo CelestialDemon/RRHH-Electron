@@ -8,6 +8,7 @@
  * - insertScoreQueryParams(employeeId, skillId, score, evaluatedBy, comments): Insert a score.
  * - insertCurrentScoreQueryParams(employeeId, skillId, scoreId): Insert a current score reference.
  * - insertDepartmentSkillQueryParams(departmentId, skillId, requiredPeople): Insert a department skill requirement.
+ * - insertDepartmentQueryParams(departmentName, plantCode): Insert a department.
  */
 
 import * as queries from './queries.js';
@@ -282,4 +283,44 @@ export function insertDepartmentSkillQueryParams(departmentId, skillId, required
             params: [departmentId, skillId, requiredPeople]
         }
     };
+};
+
+
+/**
+ * Build query params to insert a new row into departments.
+ *
+ * The database schema generates departments.departmentId automatically, requires departmentName
+ * and plantCode to be non-null, links plantCode to plants.plantCode, and enforces uniqueness on
+ * (departmentName, plantCode).
+ *
+ * @param {String} departmentName departments.departmentName value to insert; it must be a non-empty string and is trimmed before use.
+ * @param {String | Number} plantCode existing plants.plantCode value; strings are trimmed and numeric values are converted to strings.
+ * @returns {{ok: true, data: {sql: String, params: [String, String]}} | {ok: false, error: {message: String}}} standard response with INSERT SQL and params ordered as [departmentName, plantCode].
+ */
+export function insertDepartmentQueryParams(departmentName, plantCode) {
+    const functionName = `insertDepartmentQueryParams`;
+
+    if (!isNonEmptyString(departmentName)) {
+        return fail(functionName, "Invalid input: departmentName must be a non-empty string.");
+    }
+    if (!isNonEmptyString(plantCode) && !isNumeric(plantCode)) {
+        return fail(functionName, "Invalid input: plantCode must be a non-empty string or numeric value.");
+    }
+
+    try{
+        departmentName = departmentName.trim();
+        plantCode = normalizeIdentifierString(plantCode, "plantCode");
+    }catch(err){
+        return catchFail(functionName, `Failed to normalize the department parameters. ${err?.message ?? "Unknown error"}`);
+    };
+
+    const queryParams = {
+        sql: queries.insertDepartmentQuery,
+        params: [departmentName, plantCode]
+    };
+    if (!isValidQueryParams(queryParams)) {
+        return fail(functionName, "queryParams generated do not match the SQL parameter placeholders.");
+    }
+
+    return {ok: true, data: queryParams};
 };

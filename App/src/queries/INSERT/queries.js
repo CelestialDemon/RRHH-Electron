@@ -78,3 +78,18 @@ export const insertDepartmentSkillQuery = `
     )
     VALUES (?, ?, ?);
 `;
+
+
+/**
+ * Insert a department into the departments table.
+ * Number of parameters: 2
+ * - departmentName (String): The name of the department to insert.
+ * - plantCode (String): The code of the plant to which the department belongs.
+ */
+export const insertDepartmentQuery = `
+    INSERT INTO departments (
+        departmentName,
+        plantCode
+    )
+    VALUES (?, ?);
+`;

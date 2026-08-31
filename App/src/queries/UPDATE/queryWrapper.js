@@ -163,6 +163,41 @@ export function replaceIntoPlantsQueryParams(plantCode, plantName, country, city
 
 
 /**
+ * Build query params to REPLACE one row in departments.
+ *
+ * departments.departmentId is an INT AUTO_INCREMENT primary key, plantCode references
+ * plants.plantCode, and (departmentName, plantCode) must remain unique. Because positions and
+ * departmentSkills reference this table, replacing an existing department can fail under MySQL
+ * REPLACE delete-and-insert semantics.
+ *
+ * @param {String | Number} departmentId departments.departmentId value. Numeric strings are converted to integers.
+ * @param {String} departmentName departments.departmentName value; it must be a non-empty string and is trimmed before use.
+ * @param {String | Number} plantCode existing plants.plantCode value; strings are trimmed and numeric values are converted to strings.
+ * @returns {{ok: true, data: {sql: string, params: [Number, String, String]}} | {ok: false, error: {message: string}}} standard response with REPLACE SQL and params ordered as [departmentId, departmentName, plantCode].
+ */
+export function replaceIntoDepartmentsQueryParams(departmentId, departmentName, plantCode) {
+    const functionName = 'replaceIntoDepartmentsQueryParams';
+
+    if (!isNumericLike(departmentId)) return fail(functionName, 'departmentId must be a numeric variable or a string convertible to a number.');
+    if (!isNonEmptyString(departmentName)) return fail(functionName, 'departmentName must be a non-empty string.');
+    if (!isNonEmptyString(plantCode) && !isNumeric(plantCode)) return fail(functionName, 'plantCode must be a non-empty string or numeric value.');
+
+    try {
+        departmentId = normalizeInteger(departmentId, 'departmentId');
+        departmentName = normalizeRequiredString(departmentName, 'departmentName');
+        plantCode = normalizeIdentifierString(plantCode, 'plantCode');
+    } catch (err) {
+        return catchFail(functionName, err?.message);
+    }
+
+    const queryParams = {sql: queries.replaceIntoDepartmentsQuery, params: [departmentId, departmentName, plantCode]};
+    if (!isValidQueryParams(queryParams)) return fail(functionName, 'queryParams generated do not match the SQL parameter placeholders.');
+
+    return { ok: true, data: queryParams };
+};
+
+
+/**
  * Build query params to update the category label for one employeeCategories row.
  *
  * employeeCategories.categoryId is an INT AUTO_INCREMENT primary key and category is unique and

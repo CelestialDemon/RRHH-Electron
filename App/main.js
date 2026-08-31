@@ -137,7 +137,7 @@ function createWindow(){
     },
   }); 
 
-  win.loadFile(path.join(paths.project_path, 'src', 'pages', 'departmentLinkSkills', 'index.html')); 
+  win.loadFile(path.join(paths.project_path, 'src', 'pages', 'departments', 'index.html')); 
   win.webContents.openDevTools(); 
 };
 

@@ -479,6 +479,26 @@ export async function unwrapEventListenerCallback(maybePromiseOrValue) {
 }; 
 
 
+
+/**
+ * Helper function for general fails in the functions in validation processes generally.
+ * @param {String} functionName Name of the function where the error occurred.
+ * @param {String} msg Error message describing what went wrong.
+ * @returns {object} Structured error object with `ok: false` and `error.message`.
+ */
+export const fail = (functionName, msg) => ({ok: false, error: {message: `Error in [${functionName}]: ${msg ?? "Unknown error"}`}});
+
+
+/**
+ * Helper function for general fails in the try-catch blocks.
+ * @param {String} functionName Name of the function where the error occurred.
+ * @param {String} msg Error message describing what went wrong.
+ * @returns {object} Structured error object with `ok: false` and `error.message`.
+ */
+export const failCatch = (functionName, msg) => ({ok: false, error: {message: `Error caught in [${functionName}]: ${msg ?? "Unknown error"}`}});
+
+
+
 // valid possible created type events
 export const VALID_EVENTS = new Set(['dblclick', 'click', 'input', 'keydown', 'change', 'rowClick', 'rowDblClick', 'rowContext', 'cellClick', 'cellDblClick', 'cellContext', 'headerContext']);
 

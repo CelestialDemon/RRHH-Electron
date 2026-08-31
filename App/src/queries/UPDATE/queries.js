@@ -54,6 +54,25 @@ VALUES (?, ?, ?, ?);
 `;
 
 
+
+/**
+ * Query to make a REPLACE INTO the departments table for modification issues.
+ * 
+ * Number of parameters: 3
+ * - departmentId: The ID of the department to be inserted or updated.
+ * - departmentName: The name of the department.
+ * - plantCode: The plant code associated with the department.
+ */
+export const replaceIntoDepartmentsQuery = `
+REPLACE INTO departments (
+    departmentId,
+    departmentName,
+    plantCode
+)
+VALUES (?, ?, ?);
+`;
+
+
 /**
  * Query to make an UPDATE on the employeeCategories table.
  * 
