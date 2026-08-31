@@ -229,6 +229,20 @@ export function getAllPositionsQueryParams(){
 
 
 /**
+ * Helper function to get all the queryParams for selecting all plants.
+ * @returns {{ok: true, data: {sql: String, params: []}} | {ok: false, error: {message: String}}} standard response with SELECT SQL and no params.
+ */
+export function getAllPlantsQueryParams(){
+    const functionName = 'getAllPlantsQueryParams';
+
+    const queryParams = {sql: queries.getAllPlantsQuery, params: []};
+    if (!isValidQueryParams(queryParams)) return fail(functionName, 'queryParams generated do not match the SQL parameter placeholders.');
+
+    return {ok: true, data: queryParams};
+};
+
+
+/**
  * Build query params to select all employee-position assignments with position, department, and plant data.
  *
  * employeePositions uses (employeeId, positionId) as its composite primary key and stores optional

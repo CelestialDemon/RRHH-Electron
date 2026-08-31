@@ -1,5 +1,6 @@
 const { contextBridge, ipcRenderer } = require("electron");
 const { IPC } = require("./data.cjs");  // or data.js, where your channel constants live
+const locationValidation = require("./location_validation.cjs");
 
 console.log('[preload] loaded');
 
@@ -28,6 +29,18 @@ console.log('[preload] loaded');
 
 
 contextBridge.exposeInMainWorld("api", {
+  isValidCountryCode: (countryCode) =>
+    locationValidation.isValidCountryCode(countryCode),
+
+  isValidCountryName: (countryName) =>
+    locationValidation.isValidCountryName(countryName),
+
+  getCountryCodeFromName: (countryName) =>
+    locationValidation.getCountryCodeFromName(countryName),
+
+  isValidCity: (cityName, countryCode) =>
+    locationValidation.isValidCity(cityName, countryCode),
+
   /**
    * Initialize database connection from config file path
    * We will directly create the path access from the main.

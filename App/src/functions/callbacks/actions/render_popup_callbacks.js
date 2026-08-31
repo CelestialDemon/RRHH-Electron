@@ -11,12 +11,14 @@ const DEFAULT_BUDGET_SCENARIO_LABEL = "[BudgetScenario]";
 const DEFAULT_INSERT_SKILL_POPUP_TITLE = "Create new skill";
 const DEFAULT_INSERT_SKILL_GROUP_POPUP_TITLE = "Create new skill group";
 const DEFAULT_INSERT_DEPARTMENTS_POPUP_TITLE = "Create new department";
+const DEFAULT_INSERT_PLANTS_POPUP_TITLE = "Create new plant";
 
 const REQUIRED_DEFTA_PART_COLUMNS = ["CompanyCode", "CustomerPlantCode", "ProductCode"];
 const REQUIRED_QTY_CHANGE_TYPE_COLUMNS = ["IdQtyChangesType", "Type"];
 const REQUIRED_PRICE_CHANGE_TYPE_COLUMNS = ["IdPriceChangesType", "Type"];
 const REQUIRED_SKILL_GROUP_COLUMNS = ["skillGroupId", "skillGroup"];
 const REQUIRED_PLANT_COLUMNS = ["plantCode"];
+const REQUIRED_INSERT_PLANT_COLUMNS = ["plantCode", "plantName", "country", "city"];
 const DEFAULT_SKILLS_TABLE_ID = "skills";
 const DEFAULT_DEPARTMENTS_TABLE_ID = "departments";
 const DEFAULT_BUDGET_QTY_CHANGES_TABLE_ID = "BudgetQtyChanges";
@@ -177,6 +179,25 @@ const insertDepartmentsPlantFields = [
     {id: "PlantCodeInsertDepartmentsInput", fieldName: "plantCode", label: "Plant Code", dropdownColumn: "plantCode", required: true}
 ];
 
+const insertPlantsPopupIds = {
+    popup: "insertPlantsPopup",
+    closeIcon: "insertPlantsPopupCloseIcon",
+    leftFields: "insertPlantsInfoFields",
+    rightFields: "insertPlantsLocationFields",
+    cancelButton: "insertPlantsCancelPopupButton",
+    confirmButton: "insertPlantsConfirmPopupButton"
+};
+
+const insertPlantsInfoFields = [
+    {id: "PlantCodeInsertPlantsInput", fieldName: "plantCode", label: "Plant Code", required: true},
+    {id: "PlantNameInsertPlantsInput", fieldName: "plantName", label: "Plant Name", required: true}
+];
+
+const insertPlantsLocationFields = [
+    {id: "CountryInsertPlantsInput", fieldName: "country", label: "Country", required: true},
+    {id: "CityInsertPlantsInput", fieldName: "city", label: "City", required: true}
+];
+
 const FIELD_NAME_ALIASES = {
     "Type of Change": "Type",
     "From date": "FromDate",
@@ -204,7 +225,13 @@ const FIELD_NAME_ALIASES = {
     "Department Name": "departmentName",
     "departmentName": "departmentName",
     "Plant Code": "plantCode",
-    "plantCode": "plantCode"
+    "plantCode": "plantCode",
+    "Plant Name": "plantName",
+    "plantName": "plantName",
+    "Country": "country",
+    "country": "country",
+    "City": "city",
+    "city": "city"
 };
 
 function emptyFieldInputCallback() {
@@ -1385,6 +1412,235 @@ export function renderInsertDepartmentsPopup(
             try {
                 await unwrap(window.api.showErrorDialog(
                     "An error occurred while inserting the department.",
+                    err?.message ?? "Unknown error",
+                    "Error"
+                ));
+            } catch (_) {}
+        } finally {
+            confirmButton.disabled = false;
+        }
+    });
+
+    return {
+        ok: true,
+        data: {
+            popup
+        }
+    };
+};
+
+/**
+ * Render the plant insertion popup.
+ *
+ * Plant code and plant name are displayed under "Plant Info". Country and
+ * city are displayed under "Location Info". All four inputs are required.
+ * The Confirm button delegates insertion to the plants page popup callback.
+ *
+ * @param {string} containerId DOM id of the popup wrapper/container.
+ * @param {string} plantsTableId table-state id for the loaded plants table.
+ * @param {object} tablesStates shared table state and operation buffer.
+ * @param {object} tablesInformation shared table metadata.
+ * @param {object} tableData current base/view table registry data.
+ * @param {object} behaviors behavior configuration used by field binders.
+ * @param {object} registry grid registry.
+ * @param {Array} [syncElementInstructions=[]] optional sync element instructions kept for API parity.
+ * @param {object} [cssClasses={}] optional CSS class configuration.
+ * @param {object} [options={}] optional render/binder options.
+ * @param {object} [cfg={}] popup render, dynamics and event configuration.
+ * @returns {{ok: true, data: {popup: HTMLElement}} | {ok: false, error: {message: string}}}
+ */
+export function renderInsertPlantsPopup(
+    containerId,
+    plantsTableId,
+    tablesStates,
+    tablesInformation,
+    tableData,
+    behaviors,
+    registry,
+    syncElementInstructions = [],
+    cssClasses = {},
+    options = {},
+    cfg = {}
+) {
+    const functionName = "renderInsertPlantsPopup";
+    const fail = (msg) => ({ok: false, error: {message: `Error in [${functionName}]: ${msg ?? "Unknown error"}`}});
+
+    if (!isNonEmptyString(containerId)) return fail("containerId must be a non-empty string.");
+    if (!isNonEmptyString(plantsTableId)) return fail("plantsTableId must be a non-empty string.");
+
+    containerId = containerId.trim();
+    plantsTableId = plantsTableId.trim();
+
+    if (!isObject(tablesStates) || !Array.isArray(tablesStates.op) || typeof tablesStates.getOpCounter !== "function") {
+        return fail("tablesStates does not have the standard format (missing op or getOpCounter).");
+    }
+    if (!isObject(tablesInformation) || !("tables" in tablesInformation)) return fail("tablesInformation must be a standard tables information object.");
+    if (!isObject(tableData) || !("bases" in tableData) || !("views" in tableData)) return fail("tableData must have bases and views.");
+    if (!isObject(behaviors)) return fail("behaviors must be an object.");
+    if (!isObject(registry) || typeof registry.getGrid !== "function") return fail("registry must expose getGrid.");
+
+    const plants = tablesStates[plantsTableId];
+    if (!isArqueroTable(plants)) return fail(`The table state for plantsTableId "${plantsTableId}" is not a valid Arquero table.`);
+
+    const plantColumnsOk = assertTableColumns(plants, REQUIRED_INSERT_PLANT_COLUMNS, plantsTableId, fail);
+    if (!plantColumnsOk.ok) return plantColumnsOk;
+
+    cfg = isObject(cfg) ? cfg : {};
+    syncElementInstructions = Array.isArray(syncElementInstructions) ? syncElementInstructions : [];
+    cssClasses = isObject(cssClasses) ? cssClasses : {};
+    options = isObject(options) ? options : {};
+
+    const container = document.getElementById(containerId);
+    if (!(container instanceof HTMLElement)) return fail(`No HTML element found with id "${containerId}".`);
+
+    const popup = makeElement("div", {id: insertPlantsPopupIds.popup, classes: ["popup"]});
+    const header = makeElement("div", {classes: ["popup__header"]});
+    const title = makeElement("h3", {
+        classes: ["popup__title"],
+        text: isNonEmptyString(cfg.title) ? cfg.title.trim() : DEFAULT_INSERT_PLANTS_POPUP_TITLE
+    });
+    const closeIcon = makeSvgIcon({
+        id: insertPlantsPopupIds.closeIcon,
+        classes: ["icon", "icon--close", "icon--white--filter"],
+        href: "../../components/images/sprite.svg#plus_1"
+    });
+    header.append(title, closeIcon);
+
+    const body = makeElement("div", {classes: ["popup__body"]});
+    const fieldGroupsGrid = makeElement("div", {classes: ["grid", "grid--1x2", "popup-field-groups-fit-content"]});
+
+    const leftGroup = makeElement("div", {classes: ["left", "field-input-group"]});
+    const leftControl = makeElement("div", {id: insertPlantsPopupIds.leftFields, classes: ["field-input-group__control", "vertical"]});
+    leftGroup.append(makeElement("span", {classes: ["field-input-group__label"], text: "Plant Info"}), leftControl);
+
+    const rightGroup = makeElement("div", {classes: ["right", "field-input-group"]});
+    const rightControl = makeElement("div", {id: insertPlantsPopupIds.rightFields, classes: ["field-input-group__control", "vertical"]});
+    rightGroup.append(makeElement("span", {classes: ["field-input-group__label"], text: "Location Info"}), rightControl);
+
+    fieldGroupsGrid.append(leftGroup, rightGroup);
+
+    const tail = makeElement("div", {classes: ["popup__tail"]});
+    const cancelButton = makeElement("button", {id: insertPlantsPopupIds.cancelButton, classes: ["button", "button--cancel"], text: "Cancel"});
+    cancelButton.type = "button";
+    const confirmButton = makeElement("button", {id: insertPlantsPopupIds.confirmButton, classes: ["button", "button--insert"], text: "Confirm"});
+    confirmButton.type = "button";
+    tail.append(cancelButton, confirmButton);
+
+    body.append(fieldGroupsGrid, tail);
+    popup.append(header, body);
+    container.replaceChildren(popup);
+
+    const binderContext = {
+        tablesStates,
+        tablesInformation,
+        tableData,
+        behaviors,
+        registry,
+        cssClasses,
+        options
+    };
+
+    try {
+        const fieldGroups = [
+            {fields: insertPlantsInfoFields, control: leftControl},
+            {fields: insertPlantsLocationFields, control: rightControl}
+        ];
+
+        for (const {fields, control} of fieldGroups) {
+            for (const field of fields) {
+                const fieldCfg = cloneCfgForFieldInput(cfg, field.id);
+                const fieldInput = unwrapSync(renderCallbacks.renderInputFieldManually(field.label, [], fieldCfg));
+                if (!(fieldInput instanceof HTMLElement)) {
+                    return fail(`renderInputFieldManually did not return a valid HTMLElement for "${field.label}".`);
+                }
+
+                fieldInput.dataset.sourceFieldName = field.fieldName;
+                fieldInput.dataset.fieldName = field.fieldName;
+
+                setRequiredAndPlaceholder(fieldInput, field.placeholder, field.required);
+                const input = fieldInput.querySelector("input.field-input__input, input");
+                if (input instanceof HTMLInputElement) {
+                    input.dataset.sourceFieldName = field.fieldName;
+                    input.dataset.fieldName = field.fieldName;
+                }
+
+                control.appendChild(fieldInput);
+                unwrapSync(bindPopupField(fieldCfg, binderContext));
+            }
+        }
+    } catch (err) {
+        return {
+            ok: false,
+            error: {
+                message: `Error caught in [${functionName}]: ${err?.message ?? "Error rendering or binding plant fields."}`
+            }
+        };
+    }
+
+    const hidePopup = () => {
+        const groupId = crypto?.randomUUID?.() || `${Date.now()}-${Math.random()}`;
+        const opId = tablesStates.getOpCounter();
+        const op = makeAddClassOp(groupId, opId, container.id, "hidden");
+        if (!op) throw new Error("Failed to generate operation to hide the popup.");
+        container.classList.add("hidden");
+        tablesStates.op.push(op);
+    };
+
+    closeIcon.addEventListener("click", hidePopup);
+
+    cancelButton.addEventListener("click", async (event) => {
+        cancelButton.disabled = true;
+        try {
+            const { onClickCancelButtonInsertDepartmentsPopUp } = await import("../../../pages/plants/popUp/callbacks.js");
+            const result = onClickCancelButtonInsertDepartmentsPopUp(event, containerId, tablesStates, cfg);
+            if (result?.ok === false) {
+                await unwrap(window.api.showErrorDialog(
+                    "The plant popup could not be cancelled cleanly.",
+                    result.error?.message ?? "Unknown error",
+                    "Error"
+                ));
+            }
+        } catch (err) {
+            try {
+                await unwrap(window.api.showErrorDialog(
+                    "An error occurred while cancelling the plant popup.",
+                    err?.message ?? "Unknown error",
+                    "Error"
+                ));
+            } catch (_) {}
+        } finally {
+            cancelButton.disabled = false;
+        }
+    });
+
+    confirmButton.addEventListener("click", async (event) => {
+        confirmButton.disabled = true;
+        try {
+            const { onClickConfirmButtonInsertPlantsPopUp } = await import("../../../pages/plants/popUp/callbacks.js");
+            const result = await onClickConfirmButtonInsertPlantsPopUp(
+                event,
+                plantsTableId,
+                tableData,
+                tablesStates,
+                registry,
+                tablesInformation,
+                behaviors,
+                cssClasses,
+                syncElementInstructions,
+                options,
+                cfg
+            );
+            if (result?.ok === false) {
+                await unwrap(window.api.showErrorDialog(
+                    "The plant could not be inserted.",
+                    result.error?.message ?? "Unknown error",
+                    "Error"
+                ));
+            }
+        } catch (err) {
+            try {
+                await unwrap(window.api.showErrorDialog(
+                    "An error occurred while inserting the plant.",
                     err?.message ?? "Unknown error",
                     "Error"
                 ));

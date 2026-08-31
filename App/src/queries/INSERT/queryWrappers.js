@@ -324,3 +324,54 @@ export function insertDepartmentQueryParams(departmentName, plantCode) {
 
     return {ok: true, data: queryParams};
 };
+
+
+/**
+ * Build query params to insert a new row into plants.
+ *
+ * plants.plantCode is the primary key, and the combination of plantName, country, and city
+ * must be unique.
+ *
+ * @param {String | Number} plantCode plants.plantCode value to insert; strings are trimmed and numeric values are converted to strings.
+ * @param {String} plantName plants.plantName value to insert; it must be a non-empty string and is trimmed before use.
+ * @param {String} country plants.country value to insert; it must be a non-empty string and is trimmed before use.
+ * @param {String} city plants.city value to insert; it must be a non-empty string and is trimmed before use.
+ * @returns {{ok: true, data: {sql: String, params: [String, String, String, String]}} | {ok: false, error: {message: String}}} standard response with INSERT SQL and params ordered as [plantCode, plantName, country, city].
+ */
+export function insertPlantQueryParams(plantCode, plantName, country, city) {
+    const functionName = `insertPlantQueryParams`;
+
+    if (!isNonEmptyString(plantCode) && !isNumeric(plantCode)) {
+        return fail(functionName, "Invalid input: plantCode must be a non-empty string or numeric value.");
+    }
+    if (!isNonEmptyString(plantName)) {
+        return fail(functionName, "Invalid input: plantName must be a non-empty string.");
+    }
+    if (!isNonEmptyString(country)) {
+        return fail(functionName, "Invalid input: country must be a non-empty string.");
+    }
+    if (!isNonEmptyString(city)) {
+        return fail(functionName, "Invalid input: city must be a non-empty string.");
+    }
+
+    try{
+        plantCode = normalizeIdentifierString(plantCode, "plantCode");
+        plantName = plantName.trim();
+        country = country.trim();
+        city = city.trim();
+    }catch(err){
+        return catchFail(functionName, `Failed to normalize the plant parameters. ${err?.message ?? "Unknown error"}`);
+    };
+
+    const queryParams = {
+        sql: queries.insertPlantQuery,
+        params: [plantCode, plantName, country, city]
+    };
+    if (!isValidQueryParams(queryParams)) {
+        return fail(functionName, "queryParams generated do not match the SQL parameter placeholders.");
+    }
+
+    return {ok: true, data: queryParams};
+};
+
+

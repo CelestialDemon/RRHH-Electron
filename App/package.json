@@ -16,7 +16,9 @@
   "dependencies": {
     "@azure/msal-browser": "^5.18.0",
     "arquero": "^8.0.3",
+    "country-state-city": "^3.2.1",
     "echarts": "^6.1.0",
+    "i18n-iso-countries": "^7.14.0",
     "mysql2": "^3.15.3",
     "tabulator-tables": "^6.3.1",
     "xlsx": "^0.18.5"

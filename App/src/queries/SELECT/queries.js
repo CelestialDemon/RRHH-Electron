@@ -134,6 +134,14 @@ ORDER BY
 
 
 /**
+ * Query to get the plants table with all its columns.
+ */
+export const getAllPlantsQuery = `
+SELECT * FROM plants as pl
+`;
+
+
+/**
  * Query to get all employee positions of the table with their corresponding employee and position joined.
  * Number of parameters: 0
  */

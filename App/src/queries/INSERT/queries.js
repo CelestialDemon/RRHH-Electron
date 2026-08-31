@@ -93,3 +93,22 @@ export const insertDepartmentQuery = `
     )
     VALUES (?, ?);
 `;
+
+
+/**
+ * Insert a plant into the plants table.
+ * Number of parameters: 4
+ * - plantCode (String): The code of the plant to insert.
+ * - plantName (String): The name of the plant to insert.
+ * - country (String): The country where the plant is located.
+ * - city (String): The city where the plant is located.
+ */
+export const insertPlantQuery = `
+    INSERT INTO plants (
+        plantCode,
+        plantName,
+        country,
+        city
+    )
+    VALUES (?, ?, ?, ?);
+`;

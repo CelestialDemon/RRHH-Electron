@@ -672,6 +672,99 @@ export function isValidEvent(event){
  */
 export function isDate(value){
     return isObject(value) && typeof value.toISOString === "function" && !Number.isNaN(value.getTime());
+};
+
+
+function callLocationValidator(methodName, ...args) {
+    const validationProvider = globalThis.locationValidation ?? globalThis.api;
+    const validator = validationProvider?.[methodName];
+
+    if (typeof validator !== "function") return false;
+
+    try {
+        return validator(...args) === true;
+    } catch (_) {
+        return false;
+    }
+}
+
+
+/**
+ * Helper function to check if a country code is valid.
+ * The check accepts surrounding whitespace and is case-insensitive, but only
+ * ISO 3166-1 alpha-2 codes are valid.
+ * @param {string} countryCode ISO 3166-1 alpha-2 country code to validate (for example, ES or US).
+ * @returns {boolean} true if the country code is valid, false otherwise.
+ */
+export function isValidCountryCode(countryCode) {
+    if (typeof countryCode !== "string") return false;
+
+    const normalizedCountryCode = countryCode.trim().toUpperCase();
+    if (!/^[A-Z]{2}$/.test(normalizedCountryCode)) return false;
+
+    return callLocationValidator("isValidCountryCode", normalizedCountryCode);
+}
+
+
+/**
+ * Helper function to check if an English or Spanish country name is valid.
+ * @param {string} countryName name of the country to validate.
+ * @returns {boolean} true if the country name is valid, false otherwise.
+ */
+export function isValidCountryName(countryName){
+    if (typeof countryName !== "string") return false;
+
+    const normalizedCountryName = countryName.trim();
+    if (normalizedCountryName.length === 0) return false;
+
+    return callLocationValidator("isValidCountryName", normalizedCountryName);
+};
+
+
+/**
+ * Resolve an English or Spanish country name to its ISO 3166-1 alpha-2 code.
+ * @param {string} countryName name of the country to resolve.
+ * @returns {string|null} uppercase alpha-2 country code, or null when the name is invalid.
+ */
+export function getCountryCodeFromName(countryName) {
+    if (typeof countryName !== "string") return null;
+
+    const normalizedCountryName = countryName.trim();
+    if (normalizedCountryName.length === 0) return null;
+
+    const validationProvider = globalThis.locationValidation ?? globalThis.api;
+    const resolver = validationProvider?.getCountryCodeFromName;
+    if (typeof resolver !== "function") return null;
+
+    try {
+        const countryCode = resolver(normalizedCountryName);
+        if (typeof countryCode !== "string") return null;
+
+        const normalizedCountryCode = countryCode.trim().toUpperCase();
+        return /^[A-Z]{2}$/.test(normalizedCountryCode) ? normalizedCountryCode : null;
+    } catch (_) {
+        return null;
+    }
+}
+
+
+/**
+ * Helper function to check if a city is valid for a given country code.
+ * @param {string} cityName name of the city to validate.
+ * @param {string} countryCode ISO 3166-1 alpha-2 country code to validate the city against.
+ * @returns {boolean} true if the city is valid for the given country code, false otherwise.
+ */
+export function isValidCity(cityName, countryCode) {
+    if (typeof cityName !== "string" || typeof countryCode !== "string") return false;
+
+    const normalizedCityName = cityName.trim();
+    const normalizedCountryCode = countryCode.trim().toUpperCase();
+
+    if (normalizedCityName.length === 0 || !/^[A-Z]{2}$/.test(normalizedCountryCode)) {
+        return false;
+    }
+
+    return callLocationValidator("isValidCity", normalizedCityName, normalizedCountryCode);
 }
 
 

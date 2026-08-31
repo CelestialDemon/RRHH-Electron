@@ -1,4 +1,5 @@
 import constants from './preload/data.cjs';
+import locationValidation from './preload/location_validation.cjs';
 import {app, BrowserWindow, ipcMain, dialog} from 'electron';
 import * as db from './main/ipcHandlers/DatabaseHandler.js'; 
 import * as queryHandler from './main/ipcHandlers/QueryHandler.js';
@@ -8,6 +9,8 @@ import { getAccessToken } from './main/ipcHandlers/MSALAuth.js';
 import { isNonEmptyString } from './src/functions/utilities/type_utilities.js';
 import * as path from 'path'; 
 import * as fs from 'fs/promises';
+
+globalThis.locationValidation = locationValidation;
 
 const { IPC } = constants;     
 
@@ -137,7 +140,7 @@ function createWindow(){
     },
   }); 
 
-  win.loadFile(path.join(paths.project_path, 'src', 'pages', 'departments', 'index.html')); 
+  win.loadFile(path.join(paths.project_path, 'src', 'pages', 'plants', 'index.html')); 
   win.webContents.openDevTools(); 
 };
 
@@ -783,4 +786,3 @@ ipcMain.handle(IPC.MSAL_GET_AUTH_TOKEN, async () => {
     return { ok: false, error: { message: err?.message ?? "Unknown error." } };
   }
 });
- 
