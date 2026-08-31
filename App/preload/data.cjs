@@ -22,7 +22,8 @@ const IPC = {
     CONFIRM_INSERT_KEY_COLUMN: "confirm-insert-projectid",
     REJECT_INSERT_KEY_COLUMN: "reject-insert-projectid", 
     CONFIRM_COMMIT_OP: "confirm-commit-op",
-    SYSTEM_GET_USERNAME: "system:getUsername"
+    SYSTEM_GET_USERNAME: "system:getUsername",
+    MSAL_GET_AUTH_TOKEN: "msal:getAuthToken"
 };
 
 module.exports = {IPC}; 

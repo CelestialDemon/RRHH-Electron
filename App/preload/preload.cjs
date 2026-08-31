@@ -259,7 +259,13 @@ contextBridge.exposeInMainWorld("api", {
    */
   getUsername: () =>
     ipcRenderer.invoke(IPC.SYSTEM_GET_USERNAME)
+  ,
+
+  /**
+   * Function to get the sharepoint authentication token.
+   * @returns {{ok: true, data: string} | {ok: false, error: {message: string}}}
+   */
+  getSharepointToken: () =>
+    ipcRenderer.invoke(IPC.MSAL_GET_AUTH_TOKEN),    
 
 });
-
-

@@ -4,10 +4,18 @@ import * as db from './main/ipcHandlers/DatabaseHandler.js';
 import * as queryHandler from './main/ipcHandlers/QueryHandler.js';
 import * as file from './main/ipcHandlers/FileHandler.js'
 import * as system from './main/ipcHandlers/SystemHandler.js';
+import { getAccessToken } from './main/ipcHandlers/MSALAuth.js';
+import { isNonEmptyString } from './src/functions/utilities/type_utilities.js';
 import * as path from 'path'; 
 import * as fs from 'fs/promises';
 
-const { IPC } = constants;        
+const { IPC } = constants;     
+
+// variable that initially is set to null
+let sharepointAccessResult;
+let sharepointToken; 
+let username;
+let appInfo; 
 
 /**
  * Unwraps the app's standard sync result shape or throws its error message.
@@ -28,6 +36,40 @@ function unwrapSync(res){
   }
 
   return ('data' in res) ? res.data : undefined;
+};
+
+/**
+ * Promise returns from the main come like {ok: , data:, error: };
+ * {ok: true, data: }
+ * {ok: false, error: }
+ * Has to be handled in a try-catch structure.
+ * @param {*} returnPromise return from the async functions of the main.
+ * @returns this function should be treated with a try-catch in case we throw the error.
+ */
+async function unwrap(resultPromise) {
+  // await the promise response of the main.js function.
+  const res = await resultPromise;
+
+  // check for the result of the promise in case it is undefined. 
+  if (!res || typeof res !== 'object'){
+    throw new Error(`Invalid result promise in [unwrap]: Expected an object {ok, data, error} as a result of the promise.`);
+  }
+
+  // check if res has ok as a key.
+  if (!('ok' in res)) {
+    throw new Error(`Invalid result in [unwrap]: Missing "ok" property, expected an object {ok, data, error} as a result of the promise.`);
+  }
+
+  // if the result is ok return the data, otherwise return the error.
+  if (!res.ok) {
+    throw new Error(res.error?.message || "Unknown error");
+  }
+  
+  // just return if there is no data.
+  if (!('data' in res)) return;
+
+  // return the data if there is something to return.
+  return res.data;
 }
 
 const isObject = (x) => x !== null && typeof x === "object" && !Array.isArray(x);
@@ -56,15 +98,24 @@ function getUsername() {
       }
     };
   }
-}
+}; 
 
 // JSON with specific paths read to get database_info.
 const paths = file.readFileSyncJSON(String.raw`C:\Users\diego.SPLELAP133\Desktop\RRHH\App\config_files\paths.json`);
 const database_info = file.readFileSyncJSON(paths.database_info_path); 
 
+// get the app information from the app_info.json file
+try{
+  appInfo = file.readFileSyncJSON(paths.app_info_path);
+}catch(err){
+  // error could also be logged or handled here
+  console.error("Error caught while reading app info:", err?.message ?? "Unknown error");
+}; 
+
 // First is to get the pool connection to the database 
 // We do it from the main for safety reasons. 
 const conn = db.getPoolSyncMySQL(database_info);
+
 
 // From here let's do the handling.
 /**
@@ -695,3 +746,41 @@ ipcMain.handle(IPC.FILE_SAVE_JSON, async (_event, args) => {
     };
   }
 });
+
+
+/**
+ * Function to get the sharepoint authorization token.
+ * If sharepointToken is already available, it is returned without opening a new MSAL flow.
+ * @returns {{ok: true, data: string} | {ok: false, error: {message: string}}} standard response for the operation.
+ */
+ipcMain.handle(IPC.MSAL_GET_AUTH_TOKEN, async () => {
+  try {
+    if (isNonEmptyString(sharepointToken)) {
+      return { ok: true, data: sharepointToken };
+    }
+
+    if (!isObject(appInfo)) {
+      return {
+        ok: false,
+        error: { message: "Error in [MSAL_GET_AUTH_TOKEN]: appInfo is not available." }
+      };
+    }
+
+    sharepointAccessResult = await unwrap(getAccessToken(appInfo));
+
+    if (!isObject(sharepointAccessResult) || !isNonEmptyString(sharepointAccessResult.accessToken)) {
+      return {
+        ok: false,
+        error: { message: "Error in [MSAL_GET_AUTH_TOKEN]: SharePoint auth did not return a valid access token." }
+      };
+    }
+
+    sharepointToken = sharepointAccessResult.accessToken;
+
+    return { ok: true, data: sharepointToken };
+  } catch (err) {
+    console.error("Error in [MSAL_GET_AUTH_TOKEN]:", err);
+    return { ok: false, error: { message: err?.message ?? "Unknown error." } };
+  }
+});
+ 

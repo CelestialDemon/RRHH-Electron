@@ -80,7 +80,6 @@ const departmentSkillsViewTableContainerId = `${departmentSkillsViewTableId}Cont
 
 // filter removals
 const removeFiltersDepartmentsId = `${departmentsTableId}RemoveFilters`;
-const removeFiltersSkillsId = `${skillsTableId}RemoveFilters`;
 
 // id of the icons for the link and unlink actions
 const linkIconId = 'linkButton';
@@ -628,13 +627,6 @@ try{
   console.error(`Error binding remove filters button: ${err?.message ?? 'Unknown error'}`);
 }
 
-try{
-  utils.unwrapSync(bindRemoveFiltersForTableId(removeFiltersSkillsId, skillsTableId, tablesStates, tableData, registry, syncElements, options));
-}catch(err){
-  console.error(`Error binding remove filters button: ${err?.message ?? 'Unknown error'}`);
-}
-
-
 // bind the link and unlink icons
 try{
   await utils.unwrap(bindLinkSkillToDepartment(
@@ -663,4 +655,12 @@ try{
   ));
 }catch(err){
   console.error(`Error binding unlink icon: ${err?.message ?? 'Unknown error'}`);
-}
+};
+
+
+try{
+  const sharepointToken = await utils.unwrap(window.api.getSharepointToken());
+  console.log(`Sharepoint token: ${sharepointToken}`);
+}catch(err){
+  console.error(`Error in the last try block: ${err?.message ?? 'Unknown error'}`);
+};
