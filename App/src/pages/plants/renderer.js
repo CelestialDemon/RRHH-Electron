@@ -347,3 +347,18 @@ try{
 }catch(err){
   console.error(`Error binding upload changes to database button: ${err?.message ?? 'Unknown error'}`);
 }
+
+
+const siteURL = "https://deftagroup.sharepoint.com/sites/Test";
+const driveName = "RRHH Positions";
+const filepath = "Finance/FP&A Analyst.pdf";
+
+
+try{
+  const driveItem = await utils.unwrap(window.api.getDriveItemByLocation(siteURL, driveName, filepath)); 
+  console.log(`driveItem keys: ${Object.keys(driveItem).join(", ")}`);
+  console.log(`driveItem webURL: ${driveItem.webUrl ?? "N/A"}`);
+
+}catch(err){
+  console.error(`Error retrieving the DriveItem by location: ${err?.message ?? "Unknown error"}`);
+}

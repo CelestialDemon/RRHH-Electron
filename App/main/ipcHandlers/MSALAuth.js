@@ -3,11 +3,16 @@
 
 import { PublicClientApplication } from "@azure/msal-node";
 import electron from "electron";
-import { unwrap, unwrapSync } from "../../src/functions/utils.js";
-import { isNonEmptyString, isString, isNumeric, isObject } from "../../src/functions/utilities/type_utilities.js";
+import { isNonEmptyString, isObject } from "../../src/functions/utilities/type_utilities.js";
 
 const { shell } = electron;
 
+/**
+ * Helper function to return a standarized error object.
+ * @param {String} functionName name of the function.
+ * @param {String} msg message that we want to return in the error standard format.
+ * @returns {Object} Standard error object in the format {ok: false, error: {message: String}}.
+ */
 const fail = (functionName, msg) => ({ok: false, error: {message: `Error in ${functionName}: ${msg?? "Unknown error."}`}});
 const failCatch = (functionName, msg) => ({ok: false, error: {message: `Error caught in ${functionName}: ${msg?? "Unknown error."}`}}); 
 

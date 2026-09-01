@@ -6,9 +6,12 @@ import * as queryHandler from './main/ipcHandlers/QueryHandler.js';
 import * as file from './main/ipcHandlers/FileHandler.js'
 import * as system from './main/ipcHandlers/SystemHandler.js';
 import { getAccessToken } from './main/ipcHandlers/MSALAuth.js';
-import { isNonEmptyString } from './src/functions/utilities/type_utilities.js';
+import { isMicrosoftGraphClient, isNonEmptyString } from './src/functions/utilities/type_utilities.js';
 import * as path from 'path'; 
 import * as fs from 'fs/promises';
+import * as microsoftGraph from './main/ipcHandlers/MicrosoftGraph.js';
+import { createGraphClient } from './main/ipcHandlers/MicrosoftGraph.js';
+import { Client as MicrosoftGraphClientConstructor } from '@microsoft/microsoft-graph-client';
 
 globalThis.locationValidation = locationValidation;
 
@@ -16,9 +19,128 @@ const { IPC } = constants;
 
 // variable that initially is set to null
 let sharepointAccessResult;
-let sharepointToken; 
 let username;
-let appInfo; 
+let appInfo;
+let microsoftGraphClient;
+let microsoftGraphInitializationPromise;
+
+/**
+ * @typedef {Object} MicrosoftGraphDriveItemCacheEntry
+ * @property {Object} driveItem Structured-cloneable DriveItem returned by Microsoft Graph.
+ * @property {number} cachedAt Unix timestamp, in milliseconds, when the item was cached.
+ */
+
+/**
+ * @typedef {Object} MicrosoftGraphCachedDrive
+ * @property {string} id Microsoft Graph drive ID.
+ * @property {string} name SharePoint drive name.
+ * @property {Object.<string, MicrosoftGraphDriveItemCacheEntry>} itemsByPath Items indexed by canonical encoded path.
+ */
+
+/**
+ * @typedef {Object} MicrosoftGraphCachedSite
+ * @property {string} [siteId] Microsoft Graph site ID, once resolved.
+ * @property {Object.<string, MicrosoftGraphCachedDrive>} drivesByName Drives indexed by their exact SharePoint names.
+ */
+
+/**
+ * In-memory Microsoft Graph cache indexed by canonical site URL, exact drive
+ * name, and canonical encoded DriveItem path. The cache contains no access
+ * tokens or SDK client instances.
+ *
+ * {
+ *   [siteURL]: {
+ *     siteId: "<siteId>",
+ *     drivesByName: {
+ *       [driveName]: {
+ *         ...driveData,
+ *         itemsByPath: {
+ *           [filePath]: { driveItem: {...}, cachedAt: Number }
+ *         }
+ *       }
+ *     }
+ *   }
+ * }
+ *
+ * @type {Object.<string, MicrosoftGraphCachedSite>}
+ */
+let microsoftGraphDrivesCache = {};
+
+/**
+ * Clears all cached Microsoft Graph site, drive, and DriveItem data while
+ * leaving authentication and client state unchanged.
+ * @returns {void}
+ */
+function resetMicrosoftGraphDrivesCache() {
+  microsoftGraphDrivesCache = {};
+}
+
+/**
+ * Clears the Graph cache, current MSAL result, SDK client, and any stored
+ * initialization promise. Called when Electron or the Windows user session is
+ * ending.
+ * @returns {void}
+ */
+function resetMicrosoftGraphSessionState() {
+  resetMicrosoftGraphDrivesCache();
+  sharepointAccessResult = undefined;
+  microsoftGraphClient = undefined;
+  microsoftGraphInitializationPromise = undefined;
+}
+
+/**
+ * Produces one stable cache key for equivalent SharePoint site URLs.
+ * @param {string} siteURL SharePoint site URL.
+ * @returns {string} Canonical HTTPS site URL.
+ * @throws {Error} If siteURL is malformed or does not use HTTPS.
+ */
+function normalizeMicrosoftGraphSiteURL(siteURL) {
+  const parsedSiteURL = new URL(siteURL.trim());
+  if (parsedSiteURL.protocol !== "https:") {
+    throw new Error("siteURL must be a valid HTTPS URL.");
+  }
+
+  parsedSiteURL.search = "";
+  parsedSiteURL.hash = "";
+  const pathname = parsedSiteURL.pathname.replace(/\/+$/, "");
+  return pathname ? `${parsedSiteURL.origin}${pathname}` : parsedSiteURL.origin;
+}
+
+/**
+ * Produces the same encoded representation for equivalent DriveItem paths by
+ * normalizing separators, removing empty segments, and encoding each segment.
+ * @param {string} filePath Path to a DriveItem within a drive.
+ * @returns {string} Canonical encoded path used as the cache key.
+ * @throws {Error} If the path is empty or contains relative segments.
+ */
+function normalizeMicrosoftGraphFilePath(filePath) {
+  const rawSegments = filePath
+    .trim()
+    .replaceAll("\\", "/")
+    .split("/")
+    .filter((segment) => segment.length > 0);
+
+  if (rawSegments.length === 0) {
+    throw new Error("filePath must contain at least one path segment.");
+  }
+
+  return rawSegments.map((segment) => {
+    let decodedSegment;
+    try {
+      decodedSegment = decodeURIComponent(segment);
+    } catch {
+      decodedSegment = segment;
+    }
+
+    if (decodedSegment === "." || decodedSegment === "..") {
+      throw new Error("filePath must not contain relative path segments.");
+    }
+    return encodeURIComponent(decodedSegment);
+  }).join("/");
+}
+
+
+const ACCESS_TOKEN_EXPIRY_SKEW_MS = 60_000;
 
 /**
  * Unwraps the app's standard sync result shape or throws its error message.
@@ -42,12 +164,10 @@ function unwrapSync(res){
 };
 
 /**
- * Promise returns from the main come like {ok: , data:, error: };
- * {ok: true, data: }
- * {ok: false, error: }
- * Has to be handled in a try-catch structure.
- * @param {*} returnPromise return from the async functions of the main.
- * @returns this function should be treated with a try-catch in case we throw the error.
+ * Resolves and unwraps the app's standard asynchronous result shape.
+ * @param {Promise<{ok: boolean, data?: any, error?: {message?: string}}>|{ok: boolean, data?: any, error?: {message?: string}}} resultPromise Result or promise to unwrap.
+ * @returns {Promise<any>} The result's data property, or undefined when no data is present.
+ * @throws {Error} If the result is malformed or represents a failed operation.
  */
 async function unwrap(resultPromise) {
   // await the promise response of the main.js function.
@@ -75,7 +195,128 @@ async function unwrap(resultPromise) {
   return res.data;
 }
 
+
+/**
+ * Validation of a variable as an object.
+ * @param {any} x object
+ * @returns {boolean} True if the variable is an object and not an array, false otherwise.
+ */
 const isObject = (x) => x !== null && typeof x === "object" && !Array.isArray(x);
+
+
+/**
+ * Returns whether an MSAL result contains a token that will remain usable beyond
+ * a small expiry buffer.
+ * @param {*} result MSAL authentication result.
+ * @returns {boolean}
+ */
+function hasUsableSharepointAccessToken(result) {
+  if (!isObject(result) || !isNonEmptyString(result.accessToken)) return false;
+
+  const expiresAt = result.expiresOn instanceof Date
+    ? result.expiresOn.getTime()
+    : new Date(result.expiresOn).getTime();
+
+  return Number.isFinite(expiresAt)
+    && expiresAt > Date.now() + ACCESS_TOKEN_EXPIRY_SKEW_MS;
+}
+
+/**
+ * Acquires a current SharePoint/Microsoft Graph token and keeps it in the main
+ * process. A new interactive flow is started when the previous token is absent
+ * or close to expiry. Acquiring a new token also clears the Graph data cache.
+ * @returns {Promise<object>} a valid MSAL authentication result.
+ * @throws {Error} If application configuration is missing or authentication fails.
+ */
+async function getValidSharepointAccessResult() {
+  if (hasUsableSharepointAccessToken(sharepointAccessResult)) {
+    return sharepointAccessResult;
+  }
+
+  if (!isObject(appInfo)) {
+    throw new Error("appInfo is not available.");
+  }
+
+  const nextAccessResult = await unwrap(getAccessToken(appInfo));
+  if (!hasUsableSharepointAccessToken(nextAccessResult)) {
+    throw new Error("SharePoint authentication did not return a usable access token.");
+  }
+
+  // A newly acquired token starts a new Graph session for cache purposes.
+  resetMicrosoftGraphDrivesCache();
+  sharepointAccessResult = nextAccessResult;
+  microsoftGraphClient = undefined;
+  return sharepointAccessResult;
+}
+
+/**
+ * Creates a Microsoft Graph client with a current access token and stores it in
+ * the main process. Concurrent initialization requests share the same promise.
+ * @returns {Promise<import("@microsoft/microsoft-graph-client").Client>}
+ */
+async function initializeMicrosoftGraphClient() {
+  if (microsoftGraphInitializationPromise) {
+    return microsoftGraphInitializationPromise;
+  }
+
+  microsoftGraphInitializationPromise = (async () => {
+    const accessResult = await getValidSharepointAccessResult();
+    const graphClient = unwrapSync(createGraphClient(accessResult.accessToken));
+    if (!isMicrosoftGraphClient(graphClient, MicrosoftGraphClientConstructor)) {
+      throw new Error("Microsoft Graph client initialization returned an invalid client instance.");
+    }
+    microsoftGraphClient = graphClient;
+    return microsoftGraphClient;
+  })();
+
+  try {
+    return await microsoftGraphInitializationPromise;
+  } finally {
+    microsoftGraphInitializationPromise = undefined;
+  }
+}
+
+/**
+ * Returns the current Graph client when both it and its access token are usable;
+ * otherwise initializes a new client.
+ * @returns {Promise<{client: import("@microsoft/microsoft-graph-client").Client, reused: boolean}>}
+ */
+async function getOrInitializeMicrosoftGraphClient() {
+  if (
+    isMicrosoftGraphClient(microsoftGraphClient, MicrosoftGraphClientConstructor)
+    && hasUsableSharepointAccessToken(sharepointAccessResult)
+  ) {
+    return { client: microsoftGraphClient, reused: true };
+  }
+
+  const client = await initializeMicrosoftGraphClient();
+  return { client, reused: false };
+}
+
+/**
+ * Converts Graph client initialization into an IPC-safe status response.
+ * @param {string} functionName IPC handler name used in error messages.
+ * @param {boolean} forceInitialization Whether to initialize without checking for an existing client.
+ * @returns {Promise<{ok: true, data: {initialized: true, reused: boolean}} | {ok: false, error: {message: string}}>}
+ */
+async function handleMicrosoftGraphClientRequest(functionName, forceInitialization = false) {
+  try {
+    let reused = false;
+    if (forceInitialization) {
+      await initializeMicrosoftGraphClient();
+    } else {
+      ({ reused } = await getOrInitializeMicrosoftGraphClient());
+    }
+
+    return { ok: true, data: { initialized: true, reused } };
+  } catch (err) {
+    console.error(`Error in [${functionName}]:`, err);
+    return {
+      ok: false,
+      error: { message: `Error in [${functionName}]: ${err?.message ?? "Unknown error."}` },
+    };
+  }
+}
 
 /**
  * Reads the current operating-system username.
@@ -106,6 +347,13 @@ function getUsername() {
 // JSON with specific paths read to get database_info.
 const paths = file.readFileSyncJSON(String.raw`C:\Users\diego.SPLELAP133\Desktop\RRHH\App\config_files\paths.json`);
 const database_info = file.readFileSyncJSON(paths.database_info_path); 
+
+// get the username
+try{
+  username = unwrapSync(getUsername());
+}catch(err){
+  console.error("Error getting the username from the OS:", err?.message ?? "Unknown error");
+}
 
 // get the app information from the app_info.json file
 try{
@@ -142,8 +390,12 @@ function createWindow(){
 
   win.loadFile(path.join(paths.project_path, 'src', 'pages', 'plants', 'index.html')); 
   win.webContents.openDevTools(); 
+
+  // Windows can end the OS session without Electron's normal quit sequence.
+  win.on("session-end", resetMicrosoftGraphSessionState);
 };
 
+app.on("before-quit", resetMicrosoftGraphSessionState);
 app.whenReady().then(createWindow); 
 
  
@@ -661,8 +913,6 @@ ipcMain.handle(IPC.CONFIRM_COMMIT_OP, async (_event, args) => {
 });
 
 
-
-
 /** 
  * Function to save the file dialog. 
  * Filters are provided from the exterior. {name: Excel, extensions: ['xlsx']}
@@ -693,8 +943,22 @@ ipcMain.handle(IPC.SAVE_FILE_DIALOG, async (_event, args) => {
 });
 
 
+/**
+ * Gets the byte size of a file without blocking the main process.
+ * Expects a valid file path as input.
+ * @param {Object} args - The arguments object.
+ * @param {string} args.path - Full file path to check.
+ * @returns {Promise<{ok: true, data: number} | {ok: false, error: {message: string}}>}
+ */
+ipcMain.handle(IPC.GET_FILE_BYTE_SIZE, async (_event, args) => {
+  return file.getFileByteSize(args?.path);
+});
 
 
+/**
+ * IPC handler to save a JSON file.
+ * Expects an object, encoding, and optional filepath.
+ */
 ipcMain.handle(IPC.FILE_SAVE_JSON, async (_event, args) => {
   const {
     object,
@@ -752,37 +1016,177 @@ ipcMain.handle(IPC.FILE_SAVE_JSON, async (_event, args) => {
 
 
 /**
- * Function to get the sharepoint authorization token.
- * If sharepointToken is already available, it is returned without opening a new MSAL flow.
- * @returns {{ok: true, data: string} | {ok: false, error: {message: string}}} standard response for the operation.
+ * Initializes and retains a Microsoft Graph client in the main process.
+ * SDK client instances are intentionally not returned because Electron IPC can
+ * only transfer structured-cloneable values.
+ * @returns {Promise<{ok: true, data: {initialized: true, reused: boolean}} | {ok: false, error: {message: string}}>} IPC-safe initialization status.
  */
-ipcMain.handle(IPC.MSAL_GET_AUTH_TOKEN, async () => {
+ipcMain.handle(IPC.INIT_MICROSOFT_GRAPH_CLIENT, async () => {
+  return handleMicrosoftGraphClientRequest("IPC:INIT_MICROSOFT_GRAPH_CLIENT", true);
+});
+
+/**
+ * Ensures a usable Microsoft Graph client exists in the main process. If the
+ * client is missing or its token is expired, the shared initializer is called.
+ * The SDK client itself is not returned through Electron IPC.
+ * @returns {Promise<{ok: true, data: {initialized: true, reused: boolean}} | {ok: false, error: {message: string}}>} IPC-safe client status.
+ */
+ipcMain.handle(IPC.GET_MICROSOFT_GRAPH_CLIENT, async () => {
+  return handleMicrosoftGraphClientRequest("IPC:GET_MICROSOFT_GRAPH_CLIENT");
+});
+
+
+/**
+ * Retrieves a Microsoft Graph DriveItem by SharePoint site URL, drive name, and
+ * item path. Site IDs, drive metadata, and DriveItems are resolved lazily and
+ * cached in the main process. A valid cache hit avoids Microsoft Graph calls.
+ *
+ * The returned value is structured-cloneable and never exposes the Graph SDK
+ * client or access token to the renderer.
+ *
+ * @param {import("electron").IpcMainInvokeEvent} _event Electron IPC invocation event.
+ * @param {Object} args Renderer arguments.
+ * @param {string} args.siteURL HTTPS URL of the SharePoint site.
+ * @param {string} args.driveName Exact name of the drive within the site.
+ * @param {string} args.filePath Path to the DriveItem within the drive.
+ * @returns {Promise<{ok: true, data: Object} | {ok: false, error: {message: string}}>} Standard IPC result containing the cached or retrieved DriveItem.
+ */
+ipcMain.handle(IPC.GET_MICROSOFT_GRAPH_DRIVE_ITEM_BY_PATH, async (_event, args) => {
+  const functionName = "IPC:GET_MICROSOFT_GRAPH_DRIVE_ITEM_BY_PATH";
+  const fail = (message) => ({
+    ok: false,
+    error: { message: `Error in [${functionName}]: ${message ?? "Unknown error."}` },
+  });
+  const failCatch = (message) => ({
+    ok: false,
+    error: { message: `Error caught in [${functionName}]: ${message ?? "Unknown error."}` },
+  });
+
+  let { siteURL, driveName, filePath } = args || {};
+
+  if (!isNonEmptyString(siteURL) || !isNonEmptyString(driveName) || !isNonEmptyString(filePath)) {
+    return fail("'siteURL', 'driveName', and 'filePath' must be non-empty strings.");
+  }
+
   try {
-    if (isNonEmptyString(sharepointToken)) {
-      return { ok: true, data: sharepointToken };
-    }
-
-    if (!isObject(appInfo)) {
-      return {
-        ok: false,
-        error: { message: "Error in [MSAL_GET_AUTH_TOKEN]: appInfo is not available." }
-      };
-    }
-
-    sharepointAccessResult = await unwrap(getAccessToken(appInfo));
-
-    if (!isObject(sharepointAccessResult) || !isNonEmptyString(sharepointAccessResult.accessToken)) {
-      return {
-        ok: false,
-        error: { message: "Error in [MSAL_GET_AUTH_TOKEN]: SharePoint auth did not return a valid access token." }
-      };
-    }
-
-    sharepointToken = sharepointAccessResult.accessToken;
-
-    return { ok: true, data: sharepointToken };
+    siteURL = normalizeMicrosoftGraphSiteURL(siteURL);
+    driveName = driveName.trim();
+    filePath = normalizeMicrosoftGraphFilePath(filePath);
   } catch (err) {
-    console.error("Error in [MSAL_GET_AUTH_TOKEN]:", err);
-    return { ok: false, error: { message: err?.message ?? "Unknown error." } };
+    return fail(err?.message);
+  }
+
+  try {
+    const { client } = await getOrInitializeMicrosoftGraphClient();
+    if (!isMicrosoftGraphClient(client, MicrosoftGraphClientConstructor)) {
+      return fail("Failed to initialize a valid Microsoft Graph client.");
+    }
+
+    let siteEntry = isObject(microsoftGraphDrivesCache[siteURL])
+      ? microsoftGraphDrivesCache[siteURL]
+      : { drivesByName: {} };
+    let drivesByName = isObject(siteEntry.drivesByName) ? siteEntry.drivesByName : {};
+    let driveEntry = isObject(drivesByName[driveName]) ? drivesByName[driveName] : undefined;
+    const cachedDriveItem = driveEntry?.itemsByPath?.[filePath]?.driveItem;
+
+    if (isObject(cachedDriveItem) && isNonEmptyString(cachedDriveItem.id)) {
+      return { ok: true, data: cachedDriveItem };
+    }
+
+    let siteId = siteEntry.siteId;
+    if (!isNonEmptyString(siteId)) {
+      siteId = await unwrap(microsoftGraph.getSiteId(client, siteURL));
+      siteEntry = { ...siteEntry, siteId, drivesByName };
+      microsoftGraphDrivesCache = {
+        ...microsoftGraphDrivesCache,
+        [siteURL]: siteEntry,
+      };
+    }
+
+    let driveId = driveEntry?.id;
+    if (!isNonEmptyString(driveId)) {
+      const drives = await unwrap(microsoftGraph.getDrives(client, siteId));
+      if (!Array.isArray(drives)) {
+        return fail("Microsoft Graph did not return a valid drives array.");
+      }
+
+      for (const drive of drives) {
+        if (!isObject(drive) || !isNonEmptyString(drive.id) || !isNonEmptyString(drive.name)) {
+          continue;
+        }
+
+        const normalizedDriveName = drive.name.trim();
+        const existingDrive = isObject(drivesByName[normalizedDriveName])
+          ? drivesByName[normalizedDriveName]
+          : {};
+        drivesByName = {
+          ...drivesByName,
+          [normalizedDriveName]: {
+            ...existingDrive,
+            ...drive,
+            id: drive.id.trim(),
+            name: normalizedDriveName,
+            itemsByPath: isObject(existingDrive.itemsByPath) ? existingDrive.itemsByPath : {},
+          },
+        };
+      }
+
+      siteEntry = { ...siteEntry, siteId, drivesByName };
+      microsoftGraphDrivesCache = {
+        ...microsoftGraphDrivesCache,
+        [siteURL]: siteEntry,
+      };
+
+      driveEntry = drivesByName[driveName];
+      driveId = driveEntry?.id;
+      if (!isNonEmptyString(driveId)) {
+        return fail(`Drive with the specified name '${driveName}' was not found.`);
+      }
+    }
+
+    const driveItem = await unwrap(microsoftGraph.getDriveItemByPath(client, driveId, filePath));
+
+    // Re-read the latest entries before the spread update so concurrent requests
+    // for other paths do not overwrite data added while this request was pending.
+    const latestSiteEntry = isObject(microsoftGraphDrivesCache[siteURL])
+      ? microsoftGraphDrivesCache[siteURL]
+      : { siteId, drivesByName: {} };
+    const latestDrivesByName = isObject(latestSiteEntry.drivesByName)
+      ? latestSiteEntry.drivesByName
+      : {};
+    const latestDriveEntry = isObject(latestDrivesByName[driveName])
+      ? latestDrivesByName[driveName]
+      : { id: driveId, name: driveName, itemsByPath: {} };
+    const latestItemsByPath = isObject(latestDriveEntry.itemsByPath)
+      ? latestDriveEntry.itemsByPath
+      : {};
+
+    microsoftGraphDrivesCache = {
+      ...microsoftGraphDrivesCache,
+      [siteURL]: {
+        ...latestSiteEntry,
+        siteId,
+        drivesByName: {
+          ...latestDrivesByName,
+          [driveName]: {
+            ...latestDriveEntry,
+            id: driveId,
+            name: driveName,
+            itemsByPath: {
+              ...latestItemsByPath,
+              [filePath]: {
+                driveItem,
+                cachedAt: Date.now(),
+              },
+            },
+          },
+        },
+      },
+    };
+
+    return { ok: true, data: driveItem };
+  } catch (err) {
+    console.error(`Error in [${functionName}]:`, err);
+    return failCatch(err?.message);
   }
 });

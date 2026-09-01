@@ -176,6 +176,14 @@ contextBridge.exposeInMainWorld("api", {
   },
 
   /**
+   * Gets the byte size of a file through the main process.
+   * @param {string} path - Full file path to check.
+   * @returns {Promise<{ok: true, data: number} | {ok: false, error: {message: string}}>}
+   */
+  getFileByteSize: (path) =>
+    ipcRenderer.invoke(IPC.GET_FILE_BYTE_SIZE, { path }),
+
+  /**
    * Function to open the download dialog. 
    * @param {string} mode csv or excel, otherwise, it will be all files and will get all of the extensions.
    * @returns 
@@ -275,10 +283,52 @@ contextBridge.exposeInMainWorld("api", {
   ,
 
   /**
-   * Function to get the sharepoint authentication token.
-   * @returns {{ok: true, data: string} | {ok: false, error: {message: string}}}
+   * Initializes the Microsoft Graph client in the main process. The access token
+   * and SDK client are not exposed to the renderer.
+   * @returns {Promise<{ok: true, data: {initialized: true, reused: boolean}} | {ok: false, error: {message: string}}>}
    */
-  getSharepointToken: () =>
-    ipcRenderer.invoke(IPC.MSAL_GET_AUTH_TOKEN),    
+  initializeMicrosoftGraphClient: () =>
+    ipcRenderer.invoke(IPC.INIT_MICROSOFT_GRAPH_CLIENT),
+
+  /**
+   * Ensures a usable Microsoft Graph client exists in the main process. The SDK
+   * client itself is not transferred through IPC.
+   * @returns {Promise<{ok: true, data: {initialized: true, reused: boolean}} | {ok: false, error: {message: string}}>}
+   */
+  getMicrosoftGraphClient: () =>
+    ipcRenderer.invoke(IPC.GET_MICROSOFT_GRAPH_CLIENT),
+
+  /**
+   * Gets a Microsoft Graph DriveItem by its SharePoint site, drive name, and
+   * path. Resolution and caching occur in the Electron main process.
+   * @param {string} siteURL HTTPS URL of the SharePoint site.
+   * @param {string} driveName Exact name of the drive within the site.
+   * @param {string} filePath Path to the DriveItem within the drive.
+   * @returns {Promise<{ok: true, data: Object} | {ok: false, error: {message: string}}>} Standard IPC result containing the DriveItem.
+   */
+  getDriveItemByLocation: (siteURL, driveName, filePath) => {
+    return ipcRenderer.invoke(IPC.GET_MICROSOFT_GRAPH_DRIVE_ITEM_BY_PATH, { siteURL, driveName, filePath });
+  },
+
+  /**
+   * Gets all Microsoft Graph DriveItems available through the drives associated
+   * with a SharePoint site.
+   * @param {string} siteURL HTTPS URL of the SharePoint site.
+   * @returns {Promise<{ok: true, data: Object[]} | {ok: false, error: {message: string}}>} Standard IPC result containing the DriveItems.
+   */
+  getDriveItemsBySite: (siteURL) => {
+    return ipcRenderer.invoke(IPC.GET_MICROSOFT_GRAPH_DRIVE_ITEMS_BY_SITE, { siteURL });
+  },
+
+  /**
+   * Gets a Microsoft Graph drive by its exact name within a SharePoint site.
+   * @param {string} siteURL HTTPS URL of the SharePoint site.
+   * @param {string} driveName Exact name of the drive within the site.
+   * @returns {Promise<{ok: true, data: Object} | {ok: false, error: {message: string}}>} Standard IPC result containing the drive.
+   */
+  getDriveByLocation: (siteURL, driveName) => {
+    return ipcRenderer.invoke(IPC.GET_MICROSOFT_GRAPH_DRIVE_BY_LOCATION, { siteURL, driveName });
+  }
+
 
 });

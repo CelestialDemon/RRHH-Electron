@@ -659,8 +659,7 @@ try{
 
 
 try{
-  const sharepointToken = await utils.unwrap(window.api.getSharepointToken());
-  console.log(`Sharepoint token: ${sharepointToken}`);
+  await utils.unwrap(window.api.getMicrosoftGraphClient());
 }catch(err){
-  console.error(`Error in the last try block: ${err?.message ?? 'Unknown error'}`);
+  console.error(`Error getting Microsoft Graph client: ${err?.message ?? 'Unknown error'}`);
 };

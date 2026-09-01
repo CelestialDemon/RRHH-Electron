@@ -545,6 +545,25 @@ export const isMap = (x) => x instanceof Map;
 
 
 /**
+ * Checks whether a value is an instance of the Microsoft Graph Client class.
+ * The constructor is injected so this browser-shared utilities module does not
+ * import the Node-side Microsoft Graph SDK.
+ * @param {*} value Value to validate.
+ * @param {Function} ClientConstructor Microsoft Graph Client constructor.
+ * @returns {boolean} True only when value is an instance of ClientConstructor.
+ */
+export function isMicrosoftGraphClient(value, ClientConstructor) {
+    if (typeof ClientConstructor !== "function") return false;
+
+    try {
+        return value instanceof ClientConstructor;
+    } catch {
+        return false;
+    }
+}
+
+
+/**
  * Function to check is the object is a valid grid element.
  * Don't rely just on instanceof.
  * @param { } g input to the function. 

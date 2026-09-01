@@ -23,7 +23,12 @@ const IPC = {
     REJECT_INSERT_KEY_COLUMN: "reject-insert-projectid", 
     CONFIRM_COMMIT_OP: "confirm-commit-op",
     SYSTEM_GET_USERNAME: "system:getUsername",
-    MSAL_GET_AUTH_TOKEN: "msal:getAuthToken"
+    GET_FILE_BYTE_SIZE: "file:getByteSize",
+    INIT_MICROSOFT_GRAPH_CLIENT: "microsoft-graph:initialize",
+    GET_MICROSOFT_GRAPH_CLIENT: "microsoft-graph:get-client",
+    GET_MICROSOFT_GRAPH_DRIVE_ITEM_BY_PATH: "microsoft-graph:get-drive-item-by-path", 
+    GET_MICROSOFT_GRAPH_DRIVE_ITEMS_BY_SITE: "microsoft-graph:get-drive-items-by-site",
+    GET_MICROSOFT_GRAPH_DRIVE_BY_LOCATION: "microsoft-graph:get-drive-by-location"
 };
 
 module.exports = {IPC}; 

@@ -156,6 +156,39 @@ async function saveFileExcel(data, filepath){
     excel.writeFile(wb, filepath);
 
     return;
+};
+
+
+/**
+ * Gets the byte size of a regular file.
+ * @param {string} filePath - Full file path to check.
+ * @returns {Promise<{ok: true, data: number} | {ok: false, error: {message: string}}>} Standard response format.
+ */
+export async function getFileByteSize(filePath){
+    const functionName = "getFileByteSize";
+
+    if (typeof filePath !== "string" || filePath.trim() === "") {
+        return {ok: false, error: {message: `Error in ${functionName}: path must be a non-empty string.`}};
+    }
+
+    filePath = filePath.trim();
+
+    try{
+        const stats = await fs.promises.stat(filePath);
+        if (!stats.isFile()) {
+            return {ok: false, error: {message: `Error in ${functionName}: path must point to a file.`}};
+        }
+
+        const size = stats.size;
+
+        if (!Number.isSafeInteger(size) || size < 0) {
+            return {ok: false, error: {message: `Error in ${functionName}: file size is not a valid number.`}};
+        }
+
+        return {ok: true, data: size};
+    }catch(err){
+        return {ok: false, error: {message: `Error caught in ${functionName}: ${err?.message ?? "Unknown error."}`}};
+    }
 }
 
 // Functions to export from this handler. 

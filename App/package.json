@@ -15,6 +15,8 @@
   },
   "dependencies": {
     "@azure/msal-browser": "^5.18.0",
+    "@azure/msal-node": "^5.4.3",
+    "@microsoft/microsoft-graph-client": "^3.0.7",
     "arquero": "^8.0.3",
     "country-state-city": "^3.2.1",
     "echarts": "^6.1.0",
