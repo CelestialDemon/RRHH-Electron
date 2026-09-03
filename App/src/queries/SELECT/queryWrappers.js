@@ -125,6 +125,22 @@ export function getAllEmployeesQueryParams(){
 
 
 /**
+ * Function to build query params for selecting all employee categories.
+ * @returns {{ok: true, data: {sql: String, params: []}} | {ok: false, error: {message: String}}} standard response with SELECT SQL and no params.
+ */
+export function getAllEmployeeCategoriesQueryParams(){
+    const functionName = 'getAllEmployeeCategoriesQueryParams';
+
+    // build the SQL payload for the full employee categories table.
+    const queryParams = {sql: queries.getAllEmployeeCategoriesQuery, params: []};
+    if (!isValidQueryParams(queryParams)) return fail(functionName, 'queryParams generated do not match the SQL parameter placeholders.');
+
+    return {ok: true, data: queryParams};
+};
+
+
+
+/**
  * Build query params to select employees whose primary keys are in the provided list.
  *
  * employees.employeeId is a VARCHAR(7) primary key. The wrapper accepts a single id or an array,

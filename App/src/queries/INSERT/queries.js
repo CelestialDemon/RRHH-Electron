@@ -21,6 +21,19 @@ export const insertEmployeeQuery = `
 
 
 /**
+ * Query to make the insertion of a new employee category.
+ * Number of parameters: 1
+ * - categoryName (String): The name of the employee category to insert.
+ */
+export const insertEmployeeCategoryQuery = `
+    INSERT INTO employeeCategories (
+        categoryName
+    )
+    VALUES (?);
+`;
+
+
+/**
  * Insert a skill group into the skillGroups table.
  * Number of parameters: 1
  * - skillGroup (String): The name of the skill group to insert.

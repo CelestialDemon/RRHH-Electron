@@ -31,6 +31,19 @@ ORDER BY e.Surname;
 
 
 /**
+ * Query to get all the employee categories of the table.
+ * Number of parameters: 0
+ */
+export const getAllEmployeeCategoriesQuery = `
+SELECT
+    c.categoryId,
+    c.category
+FROM employeeCategories AS c
+ORDER BY c.category DESC;
+`;
+
+
+/**
  * Query to get the employee data from it's username.
  * Number of parameters: 1
  * - username (String): username of the employee.

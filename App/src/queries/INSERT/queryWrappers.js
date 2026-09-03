@@ -3,6 +3,7 @@
  * Module contains query wrapper functions that build and return {sql, params} payloads.
  *
  * Functions in the module:
+ * - insertEmployeeCategoryQueryParams(categoryName): Insert an employee category.
  * - insertSkillGroupQueryParams(skillGroup): Insert a skill group.
  * - insertSkillQueryParams(skillName, skillGroupId): Insert a skill.
  * - insertScoreQueryParams(employeeId, skillId, score, evaluatedBy, comments): Insert a score.
@@ -112,6 +113,33 @@ export function insertEmployeeQueryParams(employeeId, Name, Surname, FullName, c
         data: queryParams
     };
 }; 
+
+
+/**
+ * Build query params to insert a new row into the employeeCategories table.
+ *
+ * @param {String} categoryName employeeCategories.categoryName value to insert; it must be a non-empty string and is trimmed before use.
+ * @returns {{ok: true, data: {sql: String, params: [String]}} | {ok: false, error: {message: String}}} standard response with INSERT SQL and params ordered as [categoryName].
+ */
+export function insertEmployeeCategoryQueryParams(categoryName) {
+    const functionName = `insertEmployeeCategoryQueryParams`;
+
+    if (!isNonEmptyString(categoryName)) {
+        return fail(functionName, "Invalid input: categoryName must be a non-empty string.");
+    }
+
+    categoryName = categoryName.trim();
+
+    const queryParams = {
+        sql: queries.insertEmployeeCategoryQuery,
+        params: [categoryName]
+    };
+    if (!isValidQueryParams(queryParams)) {
+        return fail(functionName, "queryParams generated do not match the SQL parameter placeholders.");
+    }
+
+    return {ok: true, data: queryParams};
+};
 
 
 /**
