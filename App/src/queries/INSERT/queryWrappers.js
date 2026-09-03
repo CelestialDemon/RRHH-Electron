@@ -59,6 +59,62 @@ const normalizeIntegerList = (values, fieldName) => {
 
 
 /**
+ * Function to generate the queryWrappers for the insertion of a new employee.
+ * 
+ * @param {String} employeeId id of the employee in the employees table
+ * @param {String} Name name of the employee 
+ * @param {String} Surname surname of the employee 
+ * @param {String} FullName full name of the employee
+ * @param {String | Number} categoryId existing employeeCategories.categoryId value; numeric strings are converted to integers.
+ * @param {String} [username] optional username; blank values are sent as NULL.
+ * 
+ * @returns {{ok: true, data: {sql: String, params: Array}} | {ok: false, error: {message: String}}} standard response for sync data. 
+ */
+export function insertEmployeeQueryParams(employeeId, Name, Surname, FullName, categoryId, username = " ") {
+    // define the functionName
+    const functionName = `insertEmployeeQueryParams`;
+
+    // validate the variables
+    if (!isNonEmptyString(employeeId)) return fail(functionName, "Invalid input: employeeId must be a non-empty string.");
+    if (!isNonEmptyString(Name)) return fail(functionName, "Invalid input: Name must be a non-empty string.");
+    if (!isNonEmptyString(Surname)) return fail(functionName, "Invalid input: Surname must be a non-empty string.");
+    if (!isNonEmptyString(FullName)) return fail(functionName, "Invalid input: FullName must be a non-empty string.");
+    if (!isNumericLike(categoryId)) return fail(functionName, "Invalid input: categoryId must be a numeric value.");
+    if (username !== null && username !== undefined && typeof username !== "string") {
+        return fail(functionName, "Invalid input: username must be a string when provided.");
+    }
+
+    // Normalize values to the employees table's column types and lengths.
+    employeeId = employeeId.trim();
+    Name = Name.trim();
+    Surname = Surname.trim();
+    FullName = FullName.trim();
+    username = isNonEmptyString(username) ? username.trim() : null;
+
+    if (employeeId.length > 7) return fail(functionName, "Invalid input: employeeId cannot exceed 7 characters.");
+    if (Name.length > 20) return fail(functionName, "Invalid input: Name cannot exceed 20 characters.");
+    if (Surname.length > 50) return fail(functionName, "Invalid input: Surname cannot exceed 50 characters.");
+    if (FullName.length > 70) return fail(functionName, "Invalid input: FullName cannot exceed 70 characters.");
+    if (username !== null && username.length > 50) return fail(functionName, "Invalid input: username cannot exceed 50 characters.");
+
+    try {
+        categoryId = normalizeInteger(categoryId, "categoryId");
+    } catch (err) {
+        return catchFail(functionName, `Failed to normalize categoryId. ${err?.message ?? "Unknown error"}`);
+    }
+
+    // build and return the query params
+    const queryParams = {sql: queries.insertEmployeeQuery,
+        params: [employeeId, Name, Surname, FullName, categoryId, username]
+    };
+    return {
+        ok: true,
+        data: queryParams
+    };
+}; 
+
+
+/**
  * Build query params to insert a new row into the skillGroups table.
  *
  * The database schema generates skillGroups.skillGroupId automatically and requires skillGroup to

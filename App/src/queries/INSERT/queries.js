@@ -1,4 +1,26 @@
 /**
+ * Query to make the insertion of a new employee.
+ * Number of parameters: 6
+ * - employeeId (String): The ID of the employee to insert.
+ * - Name (String): The first name of the employee.
+ * - Surname (String): The last name of the employee.
+ * - FullName (String): The full name of the employee.
+ * - categoryId (Number): The ID of the category to which the employee belongs.
+ * - username (String): The username of the employee.
+ */
+export const insertEmployeeQuery = `
+    INSERT INTO employees (
+        employeeId,
+        Name,
+        Surname,
+        FullName,
+        categoryId,
+        username
+    ) VALUES (?, ?, ?, ?, ?, ?);
+`; 
+
+
+/**
  * Insert a skill group into the skillGroups table.
  * Number of parameters: 1
  * - skillGroup (String): The name of the skill group to insert.

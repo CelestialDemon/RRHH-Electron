@@ -1,11 +1,24 @@
 // --> delete skill by its id
 
 /**
+ * Delete the employee based on the employee ID.
+ * Number of parameters: 1
+ * - employeeId (String): The employee identifier used to delete the employee row.
+ */
+export const deleteEmployeeByIdQuery = `
+DELETE FROM employees
+WHERE employeeId = ?;
+`;
+
+
+/**
  * Delete query for a skill by its ID.
+ * Number of parameters: 1
+ * - skillId (Number): The skill identifier used to delete the skill row.
  */
 export const deleteSkillByIdQuery = `
-    DELETE FROM skills
-    WHERE skillId = ?;
+DELETE FROM skills
+WHERE skillId = ?;
 `;
 
 /**

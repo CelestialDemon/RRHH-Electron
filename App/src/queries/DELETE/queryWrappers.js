@@ -16,6 +16,34 @@ const catchFail = (functionName, msg) => ({
 const isNumericLike = (value) => isNumeric(value) || (isNonEmptyString(value) && Number.isFinite(Number(value)));
 
 
+
+/**
+ * Builld the queryParams to delete an employee by their ID.
+ * employeePositions, scores, and currentScores reference employees with ON DELETE CASCADE;
+ * evaluator references in scores use ON DELETE SET NULL. No dependent DELETE queries are needed.
+ * @param {String | Number} employeeId employees.employeeId VARCHAR(7) value.
+ * @returns {{ok: true, data: {sql: String, params: [String]}} | {ok: false, error: {message: String}}} standard response with DELETE SQL and params ordered as [employeeId].
+ */
+export function deleteEmployeeByIdQueryParams(employeeId) {
+    const functionName = "deleteEmployeeByIdQueryParams";
+    
+    if (!isNonEmptyString(employeeId) && !isNumericLike(employeeId)) return fail(functionName, 'employeeId must be a numeric variable, a string convertible to a number, or a non-empty string.');
+
+    try{
+        if (!isNumericLike(employeeId)) employeeId = String(employeeId);
+        employeeId = employeeId.trim(); 
+        if (employeeId.length === 0) return fail(functionName, 'employeeId cannot be an empty string after trimming.');
+        if (employeeId.length > 7) return fail(functionName, 'employeeId cannot exceed 7 characters.');
+    }catch(err){
+        return catchFail(functionName, err?.message);
+    }; 
+
+    const queryParams = {sql: queries.deleteEmployeeByIdQuery, params: [employeeId]};
+    return {ok: true, data: queryParams};
+}; 
+
+
+
 /**
  * Build query params to delete one row from the skills table by primary key.
  *
