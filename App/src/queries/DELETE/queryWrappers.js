@@ -73,6 +73,33 @@ export function deleteScoresForSkillByIdQueryParams(skillId) {
 
 
 /**
+ * Build query params to delete current score rows associated with one skill. 
+ * 
+ * @param {Number } skillId id of the skill that we want to delete current score rows for.
+ * @returns {{ok: true, data: Object} | {ok: false, error: {message: String}}} standard response for sync functions.
+ */
+export function deleteCurrentScoresBySkillIdQueryParams(skillId) {
+
+    const functionName = "deleteCurrentScoresBySkillIdQueryParams";
+
+    if (!isNumericLike(skillId)) {
+        return fail(functionName, 'skillId must be a numeric variable, a string convertible to a number, or a non-empty string.');
+    }
+
+    try {
+        skillId = isNumeric(skillId) ? skillId : Number(skillId);
+    } catch (err) {
+        return catchFail(functionName, err?.message);
+    }
+
+    const queryParams = {sql: queries.deleteCurrentScoresBySkillIdQuery, params: [skillId]};
+    return {ok: true, data: queryParams};
+
+}; 
+
+
+
+/**
  * Build query params to delete position requirement rows associated with one skill.
  *
  * positionRequirements has a composite primary key (positionId, skillId) and references

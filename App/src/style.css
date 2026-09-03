@@ -1397,6 +1397,15 @@ h6.table--title{
   cursor: pointer;
 }
 
+.card--position{
+  transition: none;
+}
+
+.card--position:hover{
+  transform: none;
+  cursor: default;
+}
+
 /* color variants */
 .card--orange{ background: var(--color-weak-orange); }
 .card--blue{ background: var(--color-weak-blue); }
@@ -1407,7 +1416,6 @@ h6.table--title{
 .card--slate{ background: var(--color-weak-slate); }
 .card--amber{ background: var(--color-weak-amber); }
 .card--indigo{ background: var(--color-weak-indigo); }
-
 
 /* negrita styles for the card with span */
 .card span.bold{
@@ -1581,6 +1589,14 @@ h6.table--title{
 /* --- footer --- */
 .card__footer{
   margin-top: 2rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.2rem;
+}
+
+.card__footer--actions{
+  justify-content: flex-end;
 }
 
 .card__link{
@@ -1589,6 +1605,31 @@ h6.table--title{
   color: rgba(0,0,0,.75);
   text-decoration: underline;
   text-underline-offset: 4px;
+}
+
+.button.card__action{
+  font-family: inherit;
+  justify-content: center;
+  min-width: 9rem;
+  padding: 1rem 1.6rem;
+}
+
+.card__action--view{
+  background: var(--color-strong-blue);
+}
+
+.card__action--upload{
+  background: var(--color-strong-green);
+}
+
+.button.card__action:hover{
+  filter: brightness(1.12);
+  transform: translateY(-1px);
+}
+
+.button.card__action:focus-visible{
+  outline: 3px solid var(--color-mid-indigo);
+  outline-offset: 2px;
 }
 
 /* sidebar main container */

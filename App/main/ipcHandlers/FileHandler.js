@@ -79,6 +79,20 @@ async function readFileExcel(filepath){
     return rows
 }
 
+/**
+ * Function to read a .pdf file from a filepath.
+ * @param {string} filepath Filepath where the PDF is located.
+ * @returns {Promise<Buffer|null>} PDF contents as binary data.
+ */
+async function readFilePDF(filepath){
+
+    // Check for validity of the path.
+    if(!filepath || typeof filepath !== "string" || !isValidFile(filepath.toLowerCase(), '.pdf')) return null;
+
+    // Return the file contents so they can be transferred or processed by the caller.
+    return fs.promises.readFile(filepath);
+}
+
 
 /**
  * Function to read a JSON file.
@@ -192,5 +206,5 @@ export async function getFileByteSize(filePath){
 }
 
 // Functions to export from this handler. 
-export {isValidFile, readFileCSV, readFileExcel, readFileJSON, saveFileCSV, saveFileExcel, saveFileJSON, readFileSyncJSON};
+export {isValidFile, readFileCSV, readFileExcel, readFilePDF, readFileJSON, saveFileCSV, saveFileExcel, saveFileJSON, readFileSyncJSON};
 

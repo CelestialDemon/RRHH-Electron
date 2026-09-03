@@ -20,6 +20,17 @@ WHERE skillId = ?;
 
 
 /**
+ * Delete query for a current score by its ID.
+ * Number of parameters: 1
+ * - scoreId (Number): The score identifier used to delete the current score row.
+ */
+export const deleteCurrentScoresBySkillIdQuery = `
+DELETE FROM currentScores
+WHERE scoreId = ?;
+`;
+
+
+/**
  * Delete query for position requirements associated with a skill ID.
  * Number of parameters: 1
  * - skillId (Number): The skill identifier used to delete related position requirement rows.

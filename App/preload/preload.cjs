@@ -125,6 +125,14 @@ contextBridge.exposeInMainWorld("api", {
     ipcRenderer.invoke(IPC.FILE_READ_EXCEL, {filepath}),
 
   /**
+   * Read a .pdf file as binary data.
+   * @param {string} filepath
+   * @returns {Promise<{ok: true, data: Uint8Array} | {ok: false, error: {message: string}, data: null}>}
+   */
+  readPDF: (filepath) =>
+    ipcRenderer.invoke(IPC.FILE_READ_PDF, {filepath}),
+
+  /**
    * Save arquero dataframe to .csv.
    * @param {object} rows the dataframe from arquero converted to a plain object.
    * @param {string} filepath To save the file.
@@ -155,7 +163,7 @@ contextBridge.exposeInMainWorld("api", {
 
   /**
    * Function to open the loadind dialog.
-   * @param {string} mode csv or excel (Otherwise, it will be undefined and then handled on the main).
+   * @param {string} mode csv, excel, or pdf (Otherwise, it will be undefined and then handled on the main).
    * @returns 
    */
   pickFile: (mode) => {
@@ -166,6 +174,8 @@ contextBridge.exposeInMainWorld("api", {
       filters = [
         { name: "Excel files", extensions: ["xlsx", "xls"] }
       ];
+    } else if (mode === "pdf") {
+      filters = [{ name: "PDF files", extensions: ["pdf"] }];
     } else {
       filters = [
       { name: "All Files", extensions: ["*"] }
@@ -283,6 +293,14 @@ contextBridge.exposeInMainWorld("api", {
   ,
 
   /**
+   * Opens a validated HTTPS URL in the user's default browser through the main process.
+   * @param {string} url URL to open.
+   * @returns {Promise<{ok: true} | {ok: false, error: {message: string}}>}
+   */
+  openExternal: (url) =>
+    ipcRenderer.invoke(IPC.OPEN_EXTERNAL, { url }),
+
+  /**
    * Initializes the Microsoft Graph client in the main process. The access token
    * and SDK client are not exposed to the renderer.
    * @returns {Promise<{ok: true, data: {initialized: true, reused: boolean}} | {ok: false, error: {message: string}}>}
@@ -308,6 +326,34 @@ contextBridge.exposeInMainWorld("api", {
    */
   getDriveItemByLocation: (siteURL, driveName, filePath) => {
     return ipcRenderer.invoke(IPC.GET_MICROSOFT_GRAPH_DRIVE_ITEM_BY_PATH, { siteURL, driveName, filePath });
+  },
+
+  /**
+   * Replaces an existing DriveItem in a single request.
+   * @param {string} driveId Microsoft Graph drive ID.
+   * @param {string} filePath Existing DriveItem path.
+   * @param {Uint8Array|ArrayBuffer} fileBuffer Complete binary file data.
+   * @returns {Promise<{ok: true, data: Object} | {ok: false, error: {message: string}}>} Standard upload result.
+   */
+  putDriveItemByPath: (driveId, filePath, fileBuffer) => {
+    return ipcRenderer.invoke(IPC.PUT_MICROSOFT_GRAPH_DRIVE_ITEM_BY_PATH, { driveId, filePath, fileBuffer });
+  },
+
+  /**
+   * Creates an upload session and uploads a file buffer in sequential chunks.
+   * @param {string} driveId Microsoft Graph drive ID.
+   * @param {string} filePath Existing DriveItem path.
+   * @param {Uint8Array|ArrayBuffer} fileBuffer Complete binary file data.
+   * @param {number} [chunkSize] Optional chunk size in bytes; defaults to 10 MiB.
+   * @returns {Promise<{ok: true, data: {driveItem: Object, bytesUploaded: number, chunksUploaded: number, chunkSize: number}} | {ok: false, error: {message: string}}>} Standard upload result.
+   */
+  createUploadSessionForDriveItem: (driveId, filePath, fileBuffer, chunkSize) => {
+    return ipcRenderer.invoke(IPC.CREATE_MICROSOFT_GRAPH_UPLOAD_SESSION_FOR_DRIVE_ITEM, {
+      driveId,
+      filePath,
+      fileBuffer,
+      chunkSize,
+    });
   },
 
   /**

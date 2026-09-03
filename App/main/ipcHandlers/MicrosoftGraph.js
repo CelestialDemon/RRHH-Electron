@@ -1,6 +1,35 @@
-import { isMicrosoftGraphClient, isNonEmptyString, isObject } from "../../src/functions/utilities/type_utilities.js";
-import { fail, failCatch } from "../../src/functions/utils.js";
-import { Client } from "@microsoft/microsoft-graph-client";
+import { isFileBuffer, isMicrosoftGraphClient, isNonEmptyString, isObject } from "../../src/functions/utilities/type_utilities.js";
+import { fail, failCatch, unwrap } from "../../src/functions/utils.js";
+import { Client, FileUpload, LargeFileUploadTask } from "@microsoft/microsoft-graph-client";
+
+// default maximum upload of chunks for microsoft graph.
+export const MICROSOFT_GRAPH_UPLOAD_CHUNK_GRANULARITY_BYTES = 320 * 1024;
+export const MICROSOFT_GRAPH_DEFAULT_UPLOAD_CHUNK_SIZE_BYTES = 10 * 1024 * 1024;
+export const MICROSOFT_GRAPH_MAX_UPLOAD_CHUNK_SIZE_BYTES = 60 * 1024 * 1024;
+
+
+/**
+ * Checks whether a chunk size satisfies Microsoft Graph upload-session rules.
+ * The upper bound is exclusive because each request must be smaller than 60 MiB.
+ * @param {number} chunkSize Chunk size in bytes.
+ * @returns {boolean} Whether the chunk size can be used for an upload session.
+ */
+export function isValidMicrosoftGraphUploadChunkSize(chunkSize){
+    return Number.isSafeInteger(chunkSize)
+        && chunkSize >= MICROSOFT_GRAPH_UPLOAD_CHUNK_GRANULARITY_BYTES
+        && chunkSize < MICROSOFT_GRAPH_MAX_UPLOAD_CHUNK_SIZE_BYTES
+        && chunkSize % MICROSOFT_GRAPH_UPLOAD_CHUNK_GRANULARITY_BYTES === 0;
+}
+
+/**
+ * Converts any binary type accepted by isFileBuffer to a Uint8Array.
+ * @param {Buffer|Uint8Array|ArrayBuffer} fileBuffer Binary file data.
+ * @returns {Uint8Array} A byte view over the file data.
+ */
+function toUint8Array(fileBuffer){
+    if (fileBuffer instanceof ArrayBuffer) return new Uint8Array(fileBuffer);
+    return new Uint8Array(fileBuffer.buffer, fileBuffer.byteOffset, fileBuffer.byteLength);
+}
 
 
 /**
@@ -311,5 +340,190 @@ export async function getDriveItemByPath(client, driveId, path) {
         return { ok: true, data: driveItem };
     } catch (error) {
         return failCatch(functionName, error?.message);
+    };
+};
+
+
+
+/**
+ * Uploads a file to the specified DriveItem path in Sharepoint directly using a PUT method.
+ *
+ * @param {*} client The Microsoft Graph client instance.
+ * @param {*} driveId The ID of the drive containing the target DriveItem.
+ * @param {*} path The path to the target DriveItem within the drive.
+ * @param {*} fileBuffer The file content to upload.
+ * @returns {Promise<{ok: true, data: Object} | {ok: false, error: {message: string}}>} Standard upload result.
+ */
+export async function putDriveItemByPath(client, driveId, path, fileBuffer){
+    // define the functionName
+    const functionName = "putDriveItemByPath";
+
+    if (!isFileBuffer(fileBuffer)) return fail(functionName, "fileBuffer must be a valid file buffer");
+
+    let itemId;
+    try{
+        const driveItem = await unwrap(getDriveItemByPath(client, driveId, path));
+        if (!isObject(driveItem) || !isNonEmptyString(driveItem.id)) {
+            return fail(functionName, "Microsoft Graph did not return a valid DriveItem");
+        };
+        itemId = driveItem?.id?.trim();
+    }catch(err){
+        return failCatch(functionName, err?.message);
+    }
+
+    // simple put to the DriveItem content
+    try{
+        const updatedDriveItem = await client.api(`/drives/${driveId}/items/${itemId}/content`).put(fileBuffer);
+        return {ok: true, data: updatedDriveItem};
+    }catch(err){
+        return failCatch(functionName, err?.message);
+    };
+};
+
+
+/**
+ * Function to create an upload session for the DriveItem specified by the path to the Sharepoint.
+ * @param {import("@microsoft/microsoft-graph-client").Client} client
+ * @param {string} driveId
+ * @param {string} path
+ * @returns {Promise<{ok: true, data: import("@microsoft/microsoft-graph-client").UploadSession}> | Promise<{ok: false, error: {message: String}}>} standard response for async functions.
+ */
+export async function createUploadSessionForDriveItem(client, driveId, path){
+    // const functionName
+    let functionName = "createUploadSessionForDriveItem";
+
+    // get the itemId from the path
+    let itemId;
+    try{
+        const driveItem = await unwrap(getDriveItemByPath(client, driveId, path));
+        if (!isObject(driveItem) || !isNonEmptyString(driveItem.id)) {
+            return fail(functionName, "Microsoft Graph did not return a valid DriveItem");
+        };
+        itemId = driveItem?.id?.trim();
+
+    }catch(error) { return failCatch(functionName, error?.message);}
+
+    // create the upload session
+    let uploadSession;
+    try{
+        uploadSession = await client
+            .api(`/drives/${driveId}/items/${itemId}/createUploadSession`)
+            .post({ item: { "@microsoft.graph.conflictBehavior": "replace" } });
+    }catch(err){
+        return failCatch(functionName, err?.message);
+    };
+
+    if (!isObject(uploadSession) || !isNonEmptyString(uploadSession.uploadUrl)) {
+        return fail(functionName, "Microsoft Graph did not return a valid upload session");
+    }
+
+    return { ok: true, data: uploadSession };
+};
+
+
+/**
+ * Uploads a file buffer sequentially through a Microsoft Graph upload session.
+ * The session is cancelled if a fragment fails. A successful final fragment is
+ * committed by Microsoft Graph and closes the session automatically.
+ *
+ * @param {import("@microsoft/microsoft-graph-client").Client} client Microsoft Graph client.
+ * @param {{uploadUrl: string, expirationDateTime?: string}} uploadSession Session returned by Microsoft Graph.
+ * @param {Buffer|Uint8Array|ArrayBuffer} fileBuffer Complete binary file contents.
+ * @param {string} fileName File name including its extension.
+ * @param {number} [chunkSize=MICROSOFT_GRAPH_DEFAULT_UPLOAD_CHUNK_SIZE_BYTES] Fragment size in bytes.
+ * @returns {Promise<{ok: true, data: {driveItem: Object, bytesUploaded: number, chunksUploaded: number, chunkSize: number}} | {ok: false, error: {message: string}}>} Standard upload result.
+ */
+export async function uploadFileBufferToUploadSession(
+    client,
+    uploadSession,
+    fileBuffer,
+    fileName,
+    chunkSize = MICROSOFT_GRAPH_DEFAULT_UPLOAD_CHUNK_SIZE_BYTES,
+){
+    const functionName = "uploadFileBufferToUploadSession";
+
+    if (!isMicrosoftGraphClient(client, Client)) {
+        return fail(functionName, "client must be a valid Microsoft Graph client instance");
+    }
+    if (!isObject(uploadSession) || !isNonEmptyString(uploadSession.uploadUrl)) {
+        return fail(functionName, "uploadSession must contain a non-empty uploadUrl");
+    }
+    if (!isFileBuffer(fileBuffer)) {
+        return fail(functionName, "fileBuffer must be a valid file buffer");
+    }
+    if (!isNonEmptyString(fileName)) {
+        return fail(functionName, "fileName must be a non-empty string");
+    }
+    if (!isValidMicrosoftGraphUploadChunkSize(chunkSize)) {
+        return fail(
+            functionName,
+            `chunkSize must be a multiple of ${MICROSOFT_GRAPH_UPLOAD_CHUNK_GRANULARITY_BYTES} bytes and smaller than ${MICROSOFT_GRAPH_MAX_UPLOAD_CHUNK_SIZE_BYTES} bytes`,
+        );
+    }
+
+    let uploadURL;
+    try {
+        uploadURL = new URL(uploadSession.uploadUrl.trim());
+        if (uploadURL.protocol !== "https:") throw new Error("uploadUrl must use HTTPS");
+    } catch (error) {
+        return fail(functionName, error?.message ?? "uploadUrl must be a valid HTTPS URL");
+    }
+
+    const bytes = toUint8Array(fileBuffer);
+    if (bytes.byteLength === 0) {
+        return fail(functionName, "fileBuffer must not be empty");
+    }
+
+    let chunksUploaded = 0;
+    let uploadTask;
+    try {
+        const file = new FileUpload(bytes, fileName.trim(), bytes.byteLength);
+        uploadTask = new LargeFileUploadTask(
+            client,
+            file,
+            {
+                url: uploadURL.href,
+                expiry: new Date(uploadSession.expirationDateTime),
+                isCancelled: false,
+            },
+            {
+                rangeSize: chunkSize,
+                uploadEventHandlers: {
+                    progress: () => {
+                        chunksUploaded += 1;
+                    },
+                },
+            },
+        );
+
+        const uploadResult = await uploadTask.upload();
+        const driveItem = uploadResult?.responseBody;
+        if (!isObject(driveItem)) {
+            return fail(functionName, "Microsoft Graph did not return the uploaded DriveItem");
+        }
+
+        return {
+            ok: true,
+            data: {
+                driveItem,
+                bytesUploaded: bytes.byteLength,
+                chunksUploaded,
+                chunkSize,
+            },
+        };
+    } catch (error) {
+        let cleanupError;
+        if (uploadTask) {
+            try {
+                await uploadTask.cancel();
+            } catch (cancelError) {
+                cleanupError = cancelError;
+            }
+        }
+
+        const message = cleanupError
+            ? `${error?.message ?? "Upload failed"}. Upload-session cleanup also failed: ${cleanupError?.message ?? "Unknown cleanup error"}`
+            : error?.message;
+        return failCatch(functionName, message);
     }
 }

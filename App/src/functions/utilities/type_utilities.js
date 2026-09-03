@@ -440,6 +440,21 @@ export function isValidSource(source){
  */
 export const isObject = (x) => x !== null && typeof x === "object" && !Array.isArray(x);
 
+/**
+ * Check whether a value contains file bytes returned by Node or Electron IPC.
+ * Accepts Node.js Buffers, Uint8Arrays, and ArrayBuffers.
+ *
+ * @param {any} value value to check.
+ * @returns {boolean} true when value is a supported binary file buffer.
+ */
+export function isFileBuffer(value){
+    if (typeof Buffer !== "undefined" && typeof Buffer.isBuffer === "function" && Buffer.isBuffer(value)) {
+        return true;
+    }
+
+    return value instanceof Uint8Array || value instanceof ArrayBuffer;
+}
+
 
 /**
  * Function to check if an the variable is an empty object

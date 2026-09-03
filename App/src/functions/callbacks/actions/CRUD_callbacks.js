@@ -55,6 +55,7 @@ export async function deleteSkillQueryParams(skillId, commit = false){
 
     // generate the batch for the operations (queryParams)
     try{
+        operationBatch.push(deleteQueries.deleteCurrentScoresBySkillIdQueryParams(skillId));
         operationBatch.push(deleteQueries.deleteScoresForSkillByIdQueryParams(skillId));
         operationBatch.push(deleteQueries.deletePositionRequirementsForSkillByIdQueryParams(skillId));
         operationBatch.push(deleteQueries.deleteDepartmentSkillsForSkillByIdQueryParams(skillId));

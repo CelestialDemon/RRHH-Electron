@@ -1,12 +1,12 @@
 import constants from './preload/data.cjs';
 import locationValidation from './preload/location_validation.cjs';
-import {app, BrowserWindow, ipcMain, dialog} from 'electron';
+import {app, BrowserWindow, ipcMain, dialog, shell} from 'electron';
 import * as db from './main/ipcHandlers/DatabaseHandler.js'; 
 import * as queryHandler from './main/ipcHandlers/QueryHandler.js';
 import * as file from './main/ipcHandlers/FileHandler.js'
 import * as system from './main/ipcHandlers/SystemHandler.js';
 import { getAccessToken } from './main/ipcHandlers/MSALAuth.js';
-import { isMicrosoftGraphClient, isNonEmptyString } from './src/functions/utilities/type_utilities.js';
+import { isFileBuffer, isMicrosoftGraphClient, isNonEmptyString } from './src/functions/utilities/type_utilities.js';
 import * as path from 'path'; 
 import * as fs from 'fs/promises';
 import * as microsoftGraph from './main/ipcHandlers/MicrosoftGraph.js';
@@ -16,6 +16,16 @@ import { Client as MicrosoftGraphClientConstructor } from '@microsoft/microsoft-
 globalThis.locationValidation = locationValidation;
 
 const { IPC } = constants;     
+
+/**
+ * Helpers for the fail.
+ * @param {String} functionName name of the function where the error occurred.
+ * @param {String} msg error message describing the failure.
+ * @returns {{ok: false, error: {message: string}}} Standardized error object.
+ */
+const failCatch = (functionName, msg) => ({ok: false, error: {message: `Error caught in [${functionName}]: ${msg?? 'Unknown error.'}`}})
+const fail = (functionName, msg) => ({ok: false, error: {message: `Error in [${functionName}]: ${msg?? 'Unknown error.'}`}})
+
 
 // variable that initially is set to null
 let sharepointAccessResult;
@@ -141,6 +151,7 @@ function normalizeMicrosoftGraphFilePath(filePath) {
 
 
 const ACCESS_TOKEN_EXPIRY_SKEW_MS = 60_000;
+const MICROSOFT_GRAPH_SIMPLE_UPLOAD_MAX_BYTES = 250 * 1024 * 1024;
 
 /**
  * Unwraps the app's standard sync result shape or throws its error message.
@@ -435,6 +446,46 @@ app.whenReady().then(createWindow);
  */
 ipcMain.handle(IPC.SYSTEM_GET_USERNAME, async () => getUsername());
 
+/**
+ * Opens a validated HTTPS URL in the user's default browser.
+ * @param {import("electron").IpcMainInvokeEvent} _event Electron IPC invocation event.
+ * @param {{url?: string}} args Renderer arguments.
+ * @returns {Promise<{ok: true} | {ok: false, error: {message: string}}>} Standard IPC result.
+ */
+ipcMain.handle(IPC.OPEN_EXTERNAL, async (_event, args) => {
+  const functionName = "IPC:OPEN_EXTERNAL";
+  const fail = (message) => ({
+    ok: false,
+    error: { message: `Error in [${functionName}]: ${message ?? "Unknown error."}` },
+  });
+  const failCatch = (message) => ({
+    ok: false,
+    error: { message: `Error caught in [${functionName}]: ${message ?? "Unknown error."}` },
+  });
+
+  if (!isNonEmptyString(args?.url)) {
+    return fail("'url' must be a non-empty string.");
+  }
+
+  let parsedURL;
+  try {
+    parsedURL = new URL(args.url.trim());
+  } catch {
+    return fail("'url' must be a valid URL.");
+  }
+
+  if (parsedURL.protocol !== "https:") {
+    return fail("Only HTTPS URLs can be opened externally.");
+  }
+
+  try {
+    await shell.openExternal(parsedURL.href);
+    return { ok: true };
+  } catch (err) {
+    return failCatch(err?.message);
+  }
+});
+
 // DATABASES.
 /**
  * Function to handle the render call IPC.DB_EXECUTE_TRANS.
@@ -676,6 +727,21 @@ ipcMain.handle(IPC.FILE_READ_EXCEL, async (_event, args) =>{
         return{"ok":false,"error": err.message || "Unkown database error."}
     }}
 ); 
+
+/**
+ * Function to read a PDF asynchronously from a filepath.
+ */
+ipcMain.handle(IPC.FILE_READ_PDF, async (_event, args) => {
+    const {filepath} = args || {};
+    try {
+        if (!filepath) return { ok: false, error: { message: 'Invalid arguments: filepath required' }, data: null };
+        const data = await file.readFilePDF(filepath);
+        return {ok: true, data};
+    } catch (err) {
+        console.error('[IPC:FILE_READ_PDF]', err);
+        return {ok: false, error: {message: err.message || 'Unknown file error.'}, data: null};
+    }
+});
 
 /**
  * Function to read the CSV asynchronously from a filepath.
@@ -1053,19 +1119,11 @@ ipcMain.handle(IPC.GET_MICROSOFT_GRAPH_CLIENT, async () => {
  */
 ipcMain.handle(IPC.GET_MICROSOFT_GRAPH_DRIVE_ITEM_BY_PATH, async (_event, args) => {
   const functionName = "IPC:GET_MICROSOFT_GRAPH_DRIVE_ITEM_BY_PATH";
-  const fail = (message) => ({
-    ok: false,
-    error: { message: `Error in [${functionName}]: ${message ?? "Unknown error."}` },
-  });
-  const failCatch = (message) => ({
-    ok: false,
-    error: { message: `Error caught in [${functionName}]: ${message ?? "Unknown error."}` },
-  });
 
   let { siteURL, driveName, filePath } = args || {};
 
   if (!isNonEmptyString(siteURL) || !isNonEmptyString(driveName) || !isNonEmptyString(filePath)) {
-    return fail("'siteURL', 'driveName', and 'filePath' must be non-empty strings.");
+    return fail(functionName, "'siteURL', 'driveName', and 'filePath' must be non-empty strings.");
   }
 
   try {
@@ -1073,13 +1131,13 @@ ipcMain.handle(IPC.GET_MICROSOFT_GRAPH_DRIVE_ITEM_BY_PATH, async (_event, args) 
     driveName = driveName.trim();
     filePath = normalizeMicrosoftGraphFilePath(filePath);
   } catch (err) {
-    return fail(err?.message);
+    return fail(functionName, err?.message);
   }
 
   try {
     const { client } = await getOrInitializeMicrosoftGraphClient();
     if (!isMicrosoftGraphClient(client, MicrosoftGraphClientConstructor)) {
-      return fail("Failed to initialize a valid Microsoft Graph client.");
+      return fail(functionName, "Failed to initialize a valid Microsoft Graph client.");
     }
 
     let siteEntry = isObject(microsoftGraphDrivesCache[siteURL])
@@ -1107,7 +1165,7 @@ ipcMain.handle(IPC.GET_MICROSOFT_GRAPH_DRIVE_ITEM_BY_PATH, async (_event, args) 
     if (!isNonEmptyString(driveId)) {
       const drives = await unwrap(microsoftGraph.getDrives(client, siteId));
       if (!Array.isArray(drives)) {
-        return fail("Microsoft Graph did not return a valid drives array.");
+        return fail(functionName, "Microsoft Graph did not return a valid drives array.");
       }
 
       for (const drive of drives) {
@@ -1140,7 +1198,7 @@ ipcMain.handle(IPC.GET_MICROSOFT_GRAPH_DRIVE_ITEM_BY_PATH, async (_event, args) 
       driveEntry = drivesByName[driveName];
       driveId = driveEntry?.id;
       if (!isNonEmptyString(driveId)) {
-        return fail(`Drive with the specified name '${driveName}' was not found.`);
+        return fail(functionName, `Drive with the specified name '${driveName}' was not found.`);
       }
     }
 
@@ -1187,6 +1245,115 @@ ipcMain.handle(IPC.GET_MICROSOFT_GRAPH_DRIVE_ITEM_BY_PATH, async (_event, args) 
     return { ok: true, data: driveItem };
   } catch (err) {
     console.error(`Error in [${functionName}]:`, err);
-    return failCatch(err?.message);
+    return fail(functionName, err?.message);
+  }
+});
+
+
+/**
+ * Replaces an existing Microsoft Graph DriveItem with one direct PUT request.
+ * Use the upload-session handler for files larger than 250 MiB or when resumable
+ * chunked transfer is preferred.
+ *
+ * @param {import("electron").IpcMainInvokeEvent} _event Electron IPC invocation event.
+ * @param {{driveId?: string, filePath?: string, fileBuffer?: Buffer|Uint8Array|ArrayBuffer}} args Renderer arguments.
+ * @returns {Promise<{ok: true, data: Object} | {ok: false, error: {message: string}}>} Standard upload result.
+ */
+ipcMain.handle(IPC.PUT_MICROSOFT_GRAPH_DRIVE_ITEM_BY_PATH, async (_event, args) => {
+  const functionName = "IPC:PUT_MICROSOFT_GRAPH_DRIVE_ITEM_BY_PATH";
+  let { driveId, filePath, fileBuffer } = args || {};
+
+  if (!isNonEmptyString(driveId) || !isNonEmptyString(filePath)) {
+    return fail(functionName, "'driveId' and 'filePath' must be non-empty strings.");
+  }
+  if (!isFileBuffer(fileBuffer)) {
+    return fail(functionName, "'fileBuffer' must contain binary file data.");
+  }
+  if (fileBuffer.byteLength === 0) {
+    return fail(functionName, "'fileBuffer' must not be empty.");
+  }
+  if (fileBuffer.byteLength > MICROSOFT_GRAPH_SIMPLE_UPLOAD_MAX_BYTES) {
+    return fail(functionName, "Direct uploads cannot exceed 250 MiB; use an upload session instead.");
+  }
+
+  try {
+    driveId = driveId.trim();
+    filePath = normalizeMicrosoftGraphFilePath(filePath);
+
+    const { client } = await getOrInitializeMicrosoftGraphClient();
+    if (!isMicrosoftGraphClient(client, MicrosoftGraphClientConstructor)) {
+      return fail(functionName, "Failed to initialize a valid Microsoft Graph client.");
+    }
+
+    const result = await microsoftGraph.putDriveItemByPath(client, driveId, filePath, fileBuffer);
+    if (result?.ok) resetMicrosoftGraphDrivesCache();
+    return result;
+  } catch (error) {
+    return failCatch(functionName, error?.message);
+  }
+});
+
+
+/**
+ * Creates a Microsoft Graph upload session and uploads a complete file buffer
+ * through sequential chunks. The preauthenticated upload URL remains in the
+ * main process. Failed uploads cancel their session; successful final chunks
+ * are committed and close their session automatically.
+ *
+ * @param {import("electron").IpcMainInvokeEvent} _event Electron IPC invocation event.
+ * @param {Object} args Renderer arguments.
+ * @param {string} args.driveId Microsoft Graph drive ID.
+ * @param {string} args.filePath Existing DriveItem path.
+ * @param {Buffer|Uint8Array|ArrayBuffer} args.fileBuffer Complete binary file data.
+ * @param {number} [args.chunkSize=10485760] Chunk size in bytes; must be a multiple of 320 KiB and less than 60 MiB.
+ * @returns {Promise<{ok: true, data: {driveItem: Object, bytesUploaded: number, chunksUploaded: number, chunkSize: number}} | {ok: false, error: {message: string}}>} Standard upload result.
+ */
+ipcMain.handle(IPC.CREATE_MICROSOFT_GRAPH_UPLOAD_SESSION_FOR_DRIVE_ITEM, async (_event, args) => {
+  const functionName = "IPC:CREATE_MICROSOFT_GRAPH_UPLOAD_SESSION_FOR_DRIVE_ITEM";
+  let {
+    driveId,
+    filePath: graphFilePath,    // filepath of the item in graph.
+    fileBuffer,
+    chunkSize = microsoftGraph.MICROSOFT_GRAPH_DEFAULT_UPLOAD_CHUNK_SIZE_BYTES,
+  } = args || {};
+
+  if (!isNonEmptyString(driveId) || !isNonEmptyString(graphFilePath)) {
+    return fail(functionName, "'driveId' and 'filePath' must be non-empty strings.");
+  }
+  if (!isFileBuffer(fileBuffer) || fileBuffer.byteLength === 0) {
+    return fail(functionName, "'fileBuffer' must contain non-empty binary file data.");
+  }
+  if (!microsoftGraph.isValidMicrosoftGraphUploadChunkSize(chunkSize)) {
+    return fail(
+      functionName,
+      `'chunkSize' must be a multiple of ${microsoftGraph.MICROSOFT_GRAPH_UPLOAD_CHUNK_GRANULARITY_BYTES} bytes and smaller than ${microsoftGraph.MICROSOFT_GRAPH_MAX_UPLOAD_CHUNK_SIZE_BYTES} bytes.`,
+    );
+  }
+
+  try {
+    driveId = driveId.trim();
+    graphFilePath = normalizeMicrosoftGraphFilePath(graphFilePath);
+    const fileName = decodeURIComponent(graphFilePath.split("/").at(-1));
+
+    const { client } = await getOrInitializeMicrosoftGraphClient();
+    if (!isMicrosoftGraphClient(client, MicrosoftGraphClientConstructor)) {
+      return fail(functionName, "Failed to initialize a valid Microsoft Graph client.");
+    }
+
+    const uploadSession = await unwrap(
+      microsoftGraph.createUploadSessionForDriveItem(client, driveId, graphFilePath),
+    );
+    const result = await microsoftGraph.uploadFileBufferToUploadSession(
+      client,
+      uploadSession,
+      fileBuffer,
+      fileName,
+      chunkSize,
+    );
+
+    if (result?.ok) resetMicrosoftGraphDrivesCache();
+    return result;
+  } catch (error) {
+    return failCatch(functionName, error?.message);
   }
 });
