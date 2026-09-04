@@ -1,26 +1,22 @@
 export const navigationInfo = [
+
   {
-    sidebarElementId: "home--button",
-    sidebarContainerId: "sidebarContainer",
-    contentContainerId: "contentContainer",
-    targetURL: "../../pages/menu/index.html"
-  },
+      sidebarElementId: "home--button",
+      sidebarContainerId: "sidebarContainer",
+      contentContainerId: "contentContainer",
+      targetURL: "../../pages/menu/index.html"    
+  }, 
   {
-    sidebarElementId: "employees--button",
-    sidebarContainerId: "sidebarContainer",
-    contentContainerId: "contentContainer",
-    targetURL: "../../pages/menuParts/index.html"
-  },
+      sidebarElementId: "management-manager--button",
+      sidebarContainerId: "sidebarContainer",
+      contentContainerId: "contentContainer",
+      targetURL: "../../pages/menuDBTableManagement/index.html"    
+  }, 
   {
-    sidebarElementId: "position-requirements--button",
-    sidebarContainerId: "sidebarContainer",
-    contentContainerId: "contentContainer",
-    targetURL: "../../pages/menuVolumes/index.html"
-  },
-  {
-    sidebarElementId: "competences--button",
-    sidebarContainerId: "sidebarContainer",
-    contentContainerId: "contentContainer",
-    targetURL: "../../pages/menuDepartments/index.html"
-  }
+      sidebarElementId: "position-requirements-manager--button",
+      sidebarContainerId: "sidebarContainer",
+      contentContainerId: "contentContainer",
+      targetURL: "../../pages/menuDepartments/index.html"    
+  }, 
+
 ];

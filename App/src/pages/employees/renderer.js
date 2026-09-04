@@ -312,7 +312,7 @@ try {
   console.error(`Failed loading the ${employeeCategoriesTableId} table: ${err?.message ?? "Unknown error"}`);
 }
 
-const targetHTMLPath = "../menuDepartmentsHR/index.html";
+const targetHTMLPath = "../menuDBTableManagement/index.html";
 const pageReturnButton = {
   id: "returnButton",
   events: {

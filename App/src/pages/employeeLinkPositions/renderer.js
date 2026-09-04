@@ -199,12 +199,22 @@ const optionsEmployeePositionsViewTable = {
 
 // will take the global defaults and override them with the specific ones for the ModTable.
 const optionsEmployeeTable = {
-    header: { enabled: false},
+  header: { enabled: false},
+  columnSelector: {
+    enabled: true,
+    containerId: `${employeesTableId}ColPicker`,
+    classesMenu: cssClasses.classesMenu,
+  },
 };
 
 
 const optionsPositionsTable = {
-      header: { enabled: false},
+  header: { enabled: false},
+  columnSelector: {
+    enabled: true,
+    containerId: `${positionsTableId}ColPicker`,
+    classesMenu: cssClasses.classesMenu,
+  },
 };
 
 
@@ -499,7 +509,7 @@ try{
 
 
 // what is the main target path.
-const targetHTMLPath = "../menu/index.html";
+const targetHTMLPath = "../menuDBTableManagement/index.html";
 
 // create the pageReturnButton functionality.
 const pageReturnButton = {

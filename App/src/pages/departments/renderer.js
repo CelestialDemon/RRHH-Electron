@@ -15,7 +15,7 @@ import * as dataLoadCallbacks from "../../functions/callbacks/actions/data_load_
 import * as menuCallbacks from "../../functions/callbacks/ui/menus.js";
 import { gridBehaviorProfiles, filterInstructions } from "./table_behavior_profiles.js";
 import { registry } from "./grid_registry.js";
-import { bindHistoryShortcuts } from "../../functions/binders/history_binder.js";
+import { bindHistoryShortcuts }   from "../../functions/binders/history_binder.js";
 import { bindShowPopupOnClick, bindThemeElement } from "../../functions/binders/icon_binders.js";
 import { loadTheme } from "../../functions/utilities/theme_utilities.js";
 import { iconsTheme } from "../theme.js";
@@ -318,7 +318,7 @@ try {
   console.error(`Failed loading the ${plantsTableId} table: ${err?.message ?? "Unknown error"}`);
 }
 
-const targetHTMLPath = "../menuDepartmentsHR/index.html";
+const targetHTMLPath = "../menuDBTableManagement/index.html";
 const pageReturnButton = {
   id: "returnButton",
   events: {

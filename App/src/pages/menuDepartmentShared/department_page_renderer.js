@@ -189,9 +189,9 @@ async function initializeSharedPage(navigationInfo, cardNavigationInfo = []) {
 
   for (const elementId of [
     "home--button",
-    "employees--button",
-    "position-requirements--button",
-    "competences--button",
+    "competences-manager--button",
+    "management-manager--button",
+    "position-requirements-manager--button",
   ]) {
     if (!(document.getElementById(elementId) instanceof HTMLElement)) {
       console.error(`${elementId} not found or is not an HTML element.`);

@@ -551,7 +551,7 @@ try{
 
 
 // what is the main target path.
-const targetHTMLPath = "../menu/index.html";
+const targetHTMLPath = "../menuDBTableManagement/index.html";
 
 // create the pageReturnButton functionality.
 const pageReturnButton = {
@@ -657,9 +657,3 @@ try{
   console.error(`Error binding unlink icon: ${err?.message ?? 'Unknown error'}`);
 };
 
-
-try{
-  await utils.unwrap(window.api.getMicrosoftGraphClient());
-}catch(err){
-  console.error(`Error getting Microsoft Graph client: ${err?.message ?? 'Unknown error'}`);
-};

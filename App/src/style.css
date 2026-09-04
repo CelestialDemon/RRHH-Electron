@@ -441,6 +441,18 @@ h6.table--title{
   overflow-x: auto;
 }
 
+.cardgroup .container--wrapper__flex-horizontal > .card{
+  flex: 0 0 44rem;
+}
+
+#menu--table-manager .container--wrapper__flex-horizontal{
+  height: clamp(50rem, 58vh, 60rem);
+}
+
+#menu--table-manager .card__desc{
+  min-height: 19rem;
+}
+
 /* utility wrapper: push children to opposite sides */
 .input-field-container--wrapper__push-aside{
   display: flex;

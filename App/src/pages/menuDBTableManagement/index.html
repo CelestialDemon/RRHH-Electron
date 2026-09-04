@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html data-theme="dark" lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="stylesheet" href="../../../node_modules/tabulator-tables/dist/css/tabulator.min.css">
+  <link rel="stylesheet" href="../../style.css" />
+  <title>Budget app</title>
+</head>
+<body class = "app">
+  <div id = "sidebarContainer" class="sidebar">
+    <div class="sidebar__top">
+
+      <div id = "home--button"class="nav__item">
+        <svg class="icon">
+          <use href="../../components/images/sprite.svg#home-1"></use>
+        </svg>   
+          <h6>Home</h6>
+      </div>     
+
+      <div  id = "competences-manager--button" class="nav__item">
+        <svg class="icon">
+          <use href="../../components/images/sprite.svg#screw"></use>
+        </svg>   
+          <h6>Competences</h6>
+      </div> 
+      
+      <div id = "management-manager--button" class="nav__item selected">
+        <svg class="icon">
+          <use href="../../components/images/sprite.svg#box"></use>
+        </svg>   
+          <h6>Management</h6>
+      </div>  
+      <div id = "position-requirements-manager--button" class="nav__item">
+        <svg class="icon">
+          <use href="../../components/images/sprite.svg#money-bag"></use>
+        </svg>   
+          <h6>Position Req.</h6>
+      </div>  
+    </div>
+    <div class="sidebar__bottom">
+      <div class="sidebar__logo">
+        <img src="../../components/images/logo.png" alt="Defta logo">
+      </div>
+      <div id= "user--avatar" class="media">
+        <div class="media__avatar">AM</div>
+        <div class="media__content">
+          <div class="media__title">Adrian Merino</div>
+          <div class="media__subtitle">PrCc</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div id="contentContainer" class="content">
+    <div class="top-bar">
+      <div>
+      </div>
+      <h3 class="top-bar__title"></h3>
+      <div class="top-bar__right">
+        <div id="moon" class="menu--wrapper">
+          <svg class="icon icon--moon icon--white--filter">
+            <use href="../../components/images/sprite.svg#moon-white"></use>
+          </svg>
+        </div>  
+        <div id="sun" class="menu--wrapper hidden">
+          <svg class="icon icon--sun icon--white--filter">
+            <use href="../../components/images/sprite.svg#sun-white"></use>
+          </svg>
+        </div>    
+      </div> <!-- empty to balance flex -->
+    </div>
+
+    <div id="menu--table-manager">
+        <div class="content__header">
+        <div class="content__header--title">
+          <p>Manage the database tables from here</p>
+        </div>
+        <div class="content__header--subtitle">
+          <p>Select the table you want to make changes to</p>
+        </div>
+      </div>
+
+      <div class="cardgroup">
+        <div class="container--wrapper__flex-horizontal width--90">
+        <!-- here the cards will be injected -->
+        <article id = "master-data-employees--card" class="card card--indigo">
+          <div class="card__header">
+            <div class="icon--wrapper">
+              <svg class="icon">
+                <use href="../../components/images/sprite.svg#plant_engineering_dept"></use>
+              </svg>
+            </div>
+
+            <div class="title-badge--wrapper">
+              <h3 class="title__indigo">Employees</h3>
+              <span class="badge badge__indigo">Insertion and Deletion of Employees</span>
+            </div>
+          </div>
+
+          <div class="card__body">
+            <p class="card__desc">
+              View and maintain the employee records used throughout the application.
+              <br><br>
+              Create new employees, correct personal or organizational information, and remove obsolete entries. Keeping this table accurate ensures position assignments and competence records always reference the right people.
+            </p>
+
+            <h6 class="card__label">Key features</h6>
+
+            <div class="chips">
+              <span class="chip">Employee Insertion</span>
+              <span class="chip">Employee Deletion</span>
+              <span class="chip">Record Updates</span>
+              <span class="chip">Table Viewing</span>
+            </div>
+          </div>
+
+          <footer class="card__footer">
+            <a class="card__link" href="#">Open this functionality <span aria-hidden="true">→</span></a>
+          </footer>
+      </article>
+      <article id= "master-data-plants--card" class="card card--indigo">
+        <div class="card__header">
+          <div class="icon--wrapper">
+            <svg class="icon">
+              <use href="../../components/images/sprite.svg#production_dept"></use>
+            </svg>
+          </div>
+
+          <div class="title-badge--wrapper">
+            <h3 class="title__indigo">Plants</h3>
+            <span class="badge badge__indigo">Insertion of plants</span>
+          </div>
+        </div>
+
+        <div class="card__body">
+          <p class="card__desc">
+            View and maintain the production plants and work locations available in the database.
+            <br><br>
+            Register new sites, correct existing plant details, and keep location names consistent. Reliable plant data improves filtering and ensures employees and positions are associated with the correct workplace.
+
+          </p>
+
+          <h6 class="card__label">Key features</h6>
+
+          <div class="chips">
+            <span class="chip">Plant Insertion</span>
+            <span class="chip">Record Updates</span>
+            <span class="chip">Table Viewing</span>
+          </div>
+        </div>
+
+        <footer class="card__footer">
+          <a class="card__link" href="#">Open this functionality <span aria-hidden="true">→</span></a>
+        </footer>
+      </article>
+      <article id= "master-data-skills--card" class="card card--indigo">
+        <div class="card__header">
+          <div class="icon--wrapper">
+            <svg class="icon">
+              <use href="../../components/images/sprite.svg#prcc_dept"></use>
+            </svg>
+          </div>
+
+          <div class="title-badge--wrapper">
+            <h3 class="title__indigo">Skills</h3>
+            <span class="badge badge__indigo">Insertion of skills</span>
+          </div>
+        </div>
+
+        <div class="card__body">
+          <p class="card__desc">
+            Maintain the catalogue of skills used to evaluate employee competences.
+            <br><br>
+            Create new skills, refine existing definitions, update records, or remove skills that are no longer used. A clear catalogue keeps assessments consistent and makes each skill easier to find and assign.
+
+          </p>
+
+          <h6 class="card__label">Key features</h6>
+
+          <div class="chips">
+            <span class="chip">Skill Insertion</span>
+            <span class="chip">Record Updates</span>
+            <span class="chip">Skill Deletion</span>
+            <span class="chip">Table Viewing</span>
+          </div>
+        </div>
+
+        <footer class="card__footer">
+          <a class="card__link" href="#">Open this functionality <span aria-hidden="true">→</span></a>
+        </footer>
+      </article>
+      <article id= "master-data-skillgroups--card" class="card card--indigo">
+        <div class="card__header">
+          <div class="icon--wrapper">
+            <svg class="icon">
+              <use href="../../components/images/sprite.svg#prcc_1_dept"></use>
+            </svg>
+          </div>
+
+          <div class="title-badge--wrapper">
+            <h3 class="title__indigo">Skill Groups</h3>
+            <span class="badge badge__indigo">Insertion of skill groups</span>
+          </div>
+        </div>
+
+        <div class="card__body">
+          <p class="card__desc">
+            Organize related skills into clear groups for easier browsing and reporting.
+            <br><br>
+            Create new groups and update their definitions as the competence structure evolves. Consistent grouping helps users locate skills quickly and provides clearer analysis across departments.
+
+          </p>
+
+          <h6 class="card__label">Key features</h6>
+
+          <div class="chips">
+            <span class="chip">Group Insertion</span>
+            <span class="chip">Record Updates</span>
+            <span class="chip">Table Viewing</span>
+          </div>
+        </div>
+
+        <footer class="card__footer">
+          <a class="card__link" href="#">Open this functionality <span aria-hidden="true">→</span></a>
+        </footer>
+      </article>
+      <article id= "master-data-employeecategories--card" class="card card--indigo">
+        <div class="card__header">
+          <div class="icon--wrapper">
+            <svg class="icon">
+              <use href="../../components/images/sprite.svg#supply_chain_dept"></use>
+            </svg>
+          </div>
+
+          <div class="title-badge--wrapper">
+            <h3 class="title__indigo">Employee Categories</h3>
+            <span class="badge badge__indigo">Insertion of employee categories</span>
+          </div>
+        </div>
+
+        <div class="card__body">
+          <p class="card__desc">
+            Maintain the categories used to classify employees across the organization.
+            <br><br>
+            Add categories and update their definitions when workforce structures change. Standardized categories improve filtering, avoid ambiguous classifications, and keep reports and downstream assignments consistent.
+
+          </p>
+
+          <h6 class="card__label">Key features</h6>
+
+          <div class="chips">
+            <span class="chip">Category Insertion</span>
+            <span class="chip">Record Updates</span>
+            <span class="chip">Table Viewing</span>
+          </div>
+        </div>
+
+        <footer class="card__footer">
+          <a class="card__link" href="#">Open this functionality <span aria-hidden="true">→</span></a>
+        </footer>
+      </article>
+      <article id= "link--department-to-skill--card" class="card card--indigo">
+        <div class="card__header">
+          <div class="icon--wrapper">
+            <svg class="icon">
+              <use href="../../components/images/sprite.svg#link"></use>
+            </svg>
+          </div>
+
+          <div class="title-badge--wrapper">
+            <h3 class="title__indigo">Dept. Skills</h3>
+            <span class="badge badge__indigo">Linking of skills with departments</span>
+          </div>
+        </div>
+
+        <div class="card__body">
+          <p class="card__desc">
+            Manage the skills that are relevant to each department.
+            <br><br>
+            Link or unlink skills as departmental responsibilities change, and review both lists before saving. Accurate relationships focus competence assessments on what each team needs and prevent irrelevant requirements.
+
+          </p>
+
+          <h6 class="card__label">Key features</h6>
+
+          <div class="chips">
+            <span class="chip">Linking</span>
+            <span class="chip">Unlinking</span>
+            <span class="chip">Department Viewing</span>
+            <span class="chip">Skill Viewing</span>
+          </div>
+        </div>
+
+        <footer class="card__footer">
+          <a class="card__link" href="#">Open this functionality <span aria-hidden="true">→</span></a>
+        </footer>
+      </article>
+      <article id= "link--employee-to-position--card" class="card card--indigo">
+      <div class="card__header">
+        <div class="icon--wrapper">
+          <svg class="icon">
+            <use href="../../components/images/sprite.svg#link"></use>
+          </svg>
+        </div>
+
+        <div class="title-badge--wrapper">
+          <h3 class="title__indigo">Employee Positions</h3>
+          <span class="badge badge__indigo">Linking of employees with positions</span>
+        </div>
+      </div>
+
+      <div class="card__body">
+        <p class="card__desc">
+          Manage the positions assigned to each employee.
+          <br><br>
+          Link employees to the appropriate positions, remove outdated assignments, and review both datasets before saving. Correct relationships keep organizational responsibilities and competence requirements aligned with current staffing.
+
+        </p>
+
+        <h6 class="card__label">Key features</h6>
+
+        <div class="chips">
+          <span class="chip">Linking</span>
+          <span class="chip">Unlinking</span>
+          <span class="chip">Employee Viewing</span>
+          <span class="chip">Position Viewing</span>
+        </div>
+      </div>
+
+      <footer class="card__footer">
+        <a class="card__link" href="#">Open this functionality <span aria-hidden="true">→</span></a>
+      </footer>
+    </article>
+      </div>
+      </div>
+    </div>
+
+  </div>
+  <script type="module" src="./renderer.js"></script>
+</body>
+</html>

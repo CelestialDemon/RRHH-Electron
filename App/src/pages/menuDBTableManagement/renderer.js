@@ -32,25 +32,24 @@ try{
   console.log(`Error binding the theme icons: ${err?.message ?? 'Unknown error'}`);
 }; 
 
-
 // get element id's
 const homeButton = document.getElementById('home--button');
-const budgetManagerButton = document.getElementById('budget-manager--button');
-const volumesManagerButton = document.getElementById('volumes-manager--button');
-const budgetButton = document.getElementById('budget-manager--button');
+const positionRequirements = document.getElementById('position-requirements-manager--button');
+const databaseManagementButton = document.getElementById('management-manager--button');
+const competencesButton = document.getElementById('competences-manager--button');
 
 // check if they are HTML Elements 
 if (!(homeButton instanceof HTMLElement)){
     console.error("Home button not found or is not an HTML element.");
 }
-if (!(budgetManagerButton instanceof HTMLElement)){
-    console.error("Budget Manager button not found or is not an HTML element.");
+if (!(positionRequirements instanceof HTMLElement)){
+    console.error("Position Requirements button not found or is not an HTML element.");
 }
-if (!(volumesManagerButton instanceof HTMLElement)){
-    console.error("Volumes Manager button not found or is not an HTML element.");
+if (!(databaseManagementButton instanceof HTMLElement)){
+    console.error("Management button not found or is not an HTML element.");
 }   
-if (!(budgetButton instanceof HTMLElement)){
-    console.error("Budget button not found or is not an HTML element.");
+if (!(competencesButton instanceof HTMLElement)){
+    console.error("Competences button not found or is not an HTML element.");
 }
 
 // define the filepaths variable

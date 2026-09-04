@@ -12,7 +12,7 @@
 export const navigationInfo = [
     // sidebar element and card menu element that show a contentId and hides previous content. 
     {
-        sidebarElementId: "budget-manager--button",
+        sidebarElementId: "position-requirements-manager--button",
         sidebarContainerId: "sidebarContainer",
         contentContainerId: "contentContainer",
         targetURL: "../../pages/menuDepartments/index.html"
@@ -29,31 +29,31 @@ export const navigationInfo = [
     
     // sidebar element and card menu element that show a contentId and hides previous content. 
     {
-        sidebarElementId: "volumes-manager--button",
+        sidebarElementId: "management-manager--button",
         sidebarContainerId: "sidebarContainer",
         contentContainerId: "contentContainer",
-        targetURL: "../../pages/menuVolumes/index.html"
+        targetURL: "../../pages/menuDBTableManagement/index.html"
     }, 
     // sidebar element that shows contentId and hiddes previous content.
     {
-        sidebarElementId: "parts-manager--button",
+        sidebarElementId: "position-requirements-manager--button",
         sidebarContainerId: "sidebarContainer",
         contentContainerId: "contentContainer",
-        targetURL: "../../pages/menuParts/index.html"
+        targetURL: "../../pages/menuDepartments/index.html"
     },  
     // card element with direct redirect to URL.
+    // {
+    //     cardId: "competences-manager--card",
+    //     targetURL: "../../pages/menuCompetences/index.html"
+    // }, 
+    // card element with direct redirect to URL.
+    // card element with direct redirect to URL.
     {
-        cardId: "budget-manager--card",
+        cardId: "positions-requirements-manager--card",
         targetURL: "../../pages/menuDepartments/index.html"
-    }, 
-    // card element with direct redirect to URL.
+    },
     {
-        cardId: "volumes-manager--card",
-        targetURL: "../../pages/menuVolumes/index.html"
-    }, 
-    // card element with direct redirect to URL.
-    {
-        cardId: "parts-manager--card",
-        targetURL: "../../pages/menuParts/index.html"
+        cardId: "management-manager--card",
+        targetURL: "../../pages/menuDBTableManagement/index.html"
     }
 ]; 
