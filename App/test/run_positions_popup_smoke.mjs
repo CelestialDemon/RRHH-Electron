@@ -1,4 +1,4 @@
-// Usage: node test/run_positions_popup_smoke.mjs [path-to-Chrome-or-Edge]
+// Usage: node test/run_positions_popup_smoke.mjs [path-to-Chrome-or-Edge] [test-page.html]
 import {spawn} from "node:child_process";
 import {createServer} from "node:http";
 import {readFile, mkdtemp, rm} from "node:fs/promises";
@@ -9,6 +9,7 @@ import {fileURLToPath} from "node:url";
 const root = fileURLToPath(new URL("../", import.meta.url));
 const profile = await mkdtemp(join(tmpdir(), "rrhh-positions-test-"));
 const chromePath = process.argv[2] ?? "C:/Program Files/Google/Chrome/Application/chrome.exe";
+const testPage = process.argv[3] ?? "positions_popup_smoke.html";
 const server = createServer(async (req, res) => {
     try {
         const filename = resolve(root, `.${decodeURIComponent(new URL(req.url, "http://localhost").pathname)}`);
@@ -62,7 +63,7 @@ try {
     };
     const {targetId} = await send("Target.createTarget", {url: "about:blank"});
     const {sessionId} = await send("Target.attachToTarget", {targetId, flatten: true});
-    await send("Page.navigate", {url: `http://127.0.0.1:${server.address().port}/test/positions_popup_smoke.html`}, sessionId);
+    await send("Page.navigate", {url: `http://127.0.0.1:${server.address().port}/test/${encodeURIComponent(testPage)}`}, sessionId);
     let result = "RUNNING";
     const deadline = Date.now() + 20000;
     while (Date.now() < deadline) {

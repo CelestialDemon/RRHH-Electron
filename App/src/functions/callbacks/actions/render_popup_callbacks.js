@@ -1864,9 +1864,8 @@ export function renderInsertEmployeeCategoriesPopup(
  * Render the department insertion popup.
  *
  * The left side contains the department name input. The right side contains a
- * plant-code selector populated from the current plants table in
- * `tablesStates`. Confirm delegates the insertion to the departments popup
- * callback module.
+ * plant-code checkbox selector populated from the current plants table in
+ * `tablesStates`. Confirm creates one department for each checked plant.
  *
  * @param {string} containerId DOM id of the popup wrapper/container.
  * @param {string} plantsTableId table-state id containing the plants rows.
@@ -2002,25 +2001,47 @@ export function renderInsertDepartmentsPopup(
 
     try {
         for (const field of insertDepartmentsPlantFields) {
-            let fieldCfg = cloneCfgForFieldInput(cfg, field.id);
+            const fieldCfg = cloneCfgForFieldInput(cfg, field.id);
             const dropdownValues = getUniqueColumnValues(plants, field.dropdownColumn);
+            fieldCfg.render.fieldInputDropdown.enabled = true;
+            fieldCfg.events = {};
 
-            if (dropdownValues.length > 0) fieldCfg = withStandardDropdownSelectionEvent(fieldCfg, field.id);
-
-            const fieldInput = unwrapSync(renderCallbacks.renderInputFieldManually(field.label, dropdownValues, fieldCfg));
+            const fieldInput = unwrapSync(renderCallbacks.renderInputFieldManually(field.label, [], fieldCfg));
             if (!(fieldInput instanceof HTMLElement)) return fail(`renderInputFieldManually did not return a valid HTMLElement for "${field.label}".`);
 
             fieldInput.dataset.sourceFieldName = field.fieldName;
             fieldInput.dataset.fieldName = field.fieldName;
 
-            setRequiredAndPlaceholder(fieldInput, field.placeholder, field.required);
+            setRequiredAndPlaceholder(fieldInput, "Select one or more plants", field.required);
             const input = fieldInput.querySelector("input.field-input__input, input");
             if (input instanceof HTMLInputElement) {
                 input.dataset.sourceFieldName = field.fieldName;
                 input.dataset.fieldName = field.fieldName;
+                input.readOnly = true;
             }
 
             rightControl.appendChild(fieldInput);
+            const dropdown = fieldInput.querySelector("div.dropdown");
+            dropdown.classList.remove("dropdown--selector");
+            dropdown.classList.add("dropdown--checkbox");
+            unwrapSync(renderCallbacks.renderHTMLCheckboxColumnSelector(dropdownValues, dropdown.id, {
+                div: ["checkbox"], label: ["col-option"], ...cssClasses.classesMenu
+            }));
+            for (const checkbox of dropdown.querySelectorAll('input[type="checkbox"]')) {
+                checkbox.checked = false;
+                checkbox.value = checkbox.dataset.col;
+                checkbox.name = "plantCode";
+            }
+            dropdown.addEventListener("change", event => {
+                if (!(event.target instanceof HTMLInputElement) || event.target.type !== "checkbox") return;
+                event.stopPropagation();
+                const plantCodes = Array.from(dropdown.querySelectorAll('input[type="checkbox"]:checked'), checkbox => checkbox.value);
+                input.value = plantCodes.join(", ");
+                input.title = input.value;
+                input.dataset.value = JSON.stringify(plantCodes);
+                input.dataset.displayValue = input.value;
+                if (plantCodes.length > 0) fieldInput.classList.remove(MISSING_FIELD_CLASS);
+            });
             unwrapSync(bindPopupField(fieldCfg, binderContext));
         }
     } catch (err) {
@@ -2032,43 +2053,35 @@ export function renderInsertDepartmentsPopup(
         };
     }
 
-    const hidePopup = () => {
-        const groupId = crypto?.randomUUID?.() || `${Date.now()}-${Math.random()}`;
-        const opId = tablesStates.getOpCounter();
-        const op = makeAddClassOp(groupId, opId, container.id, "hidden");
-        if (!op) throw new Error("Failed to generate operation to hide the popup.");
-        container.classList.add("hidden");
-        tablesStates.op.push(op);
-    };
-
-    closeIcon.addEventListener("click", hidePopup);
-
-    cancelButton.addEventListener("click", async (event) => {
-        cancelButton.disabled = true;
-        try {
-            const { onClickCancelButtonInsertDepartmentsPopUp } = await import("../../../pages/departments/popUp/callbacks.js");
-            const result = onClickCancelButtonInsertDepartmentsPopUp(event, containerId, tablesStates, cfg);
-            if (result?.ok === false) {
-                await unwrap(window.api.showErrorDialog(
-                    "The department popup could not be cancelled cleanly.",
-                    result.error?.message ?? "Unknown error",
-                    "Error"
-                ));
-            }
-        } catch (err) {
+    for (const cancelControl of [cancelButton, closeIcon]) {
+        cancelControl.addEventListener("click", async (event) => {
+            cancelButton.disabled = true;
             try {
-                await unwrap(window.api.showErrorDialog(
-                    "An error occurred while cancelling the department popup.",
-                    err?.message ?? "Unknown error",
-                    "Error"
-                ));
-            } catch (_) {}
-        } finally {
-            cancelButton.disabled = false;
-        }
-    });
+                const { onClickCancelButtonInsertDepartmentsPopUp } = await import("../../../pages/departments/popUp/callbacks.js");
+                const result = onClickCancelButtonInsertDepartmentsPopUp(event, containerId, tablesStates, cfg);
+                if (result?.ok === false) {
+                    await unwrap(window.api.showErrorDialog(
+                        "The department popup could not be cancelled cleanly.",
+                        result.error?.message ?? "Unknown error",
+                        "Error"
+                    ));
+                }
+            } catch (err) {
+                try {
+                    await unwrap(window.api.showErrorDialog(
+                        "An error occurred while cancelling the department popup.",
+                        err?.message ?? "Unknown error",
+                        "Error"
+                    ));
+                } catch (_) {}
+            } finally {
+                cancelButton.disabled = false;
+            }
+        });
+    }
 
     confirmButton.addEventListener("click", async (event) => {
+        if (confirmButton.disabled) return;
         confirmButton.disabled = true;
         try {
             const { onClickConfirmButtonInsertDepartmentsPopUp } = await import("../../../pages/departments/popUp/callbacks.js");

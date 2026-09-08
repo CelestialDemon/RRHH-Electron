@@ -1,13 +1,13 @@
 import {
     isObject,
     isNonEmptyString,
-    isArqueroTable,
-    isNumeric
+    isArqueroTable
 } from "../../../functions/utilities/type_utilities.js";
-import { unwrap, unwrapSync, fail, failCatch } from "../../../functions/utils.js";
+import { unwrap, unwrapSync, fail, failCatch, createOperationGroupId } from "../../../functions/utils.js";
 import { reRenderTable } from "../../../functions/callbacks/actions/render_callbacks.js";
 import { insertDepartmentQueryParams } from "../../../queries/INSERT/queryWrappers.js";
-import { getAutoIncrementValueForTableQueryParams } from "../../../queries/SELECT/queryWrappers.js";
+import { getNextAutoIncrementValue } from "../../../functions/utilities/database_utilities.js";
+import { getMaxIntegerColumnValue } from "../../../functions/utilities/arquero_utilities.js";
 import { checkRecordExistsByColumns, getRecordsThatMatchFilterPattern, insertRow } from "../../../functions/arquero_pipelines.js"; 
 import { updateTableOnTablesStates } from "../../../functions/operations/application/operation_application.js";
 import { makeInsertRowOpForComposedTable } from "../../../functions/operations/generation/mutable_ops.js";
@@ -16,17 +16,9 @@ import { makeInsertRowOpForComposedTable } from "../../../functions/operations/g
 const MISSING_FIELD_CLASS = "missing-field";
 
 const FIELD_NAME_ALIASES = {
-    "Skill Name": "skillName",
-    "skillName": "skillName",
-    "Skill Group": "skillGroup",
-    "skillGroup": "skillGroup"
+    "Department Name": "departmentName",
+    "Plant Code": "plantCode"
 };
-
-function createOperationGroupId() {
-    const randomUuid = globalThis.crypto?.randomUUID?.();
-    const groupId = isNonEmptyString(randomUuid) ? randomUuid : `${Date.now()}-${Math.random()}`;
-    return isNonEmptyString(groupId) ? groupId.trim() : "";
-}
 
 function getCanonicalFieldName(fieldInputElement, input) {
     const rawFieldName = fieldInputElement.dataset.sourceFieldName
@@ -49,9 +41,13 @@ function clearPopupInputs(popup, fieldInputSelector, inputSelector) {
         const input = fieldInputElement.querySelector(inputSelector);
         if (!(input instanceof HTMLInputElement)) continue;
         input.value = "";
+        input.removeAttribute("title");
         input.classList.remove(MISSING_FIELD_CLASS);
         delete input.dataset.value;
         delete input.dataset.displayValue;
+        for (const checkbox of fieldInputElement.querySelectorAll('input[type="checkbox"]')) checkbox.checked = false;
+        fieldInputElement.querySelector("div.dropdown")?.classList.add("hidden");
+        fieldInputElement.querySelector("svg")?.classList.remove("icon--rotated");
     }
 }
 
@@ -81,10 +77,6 @@ function getPopupHiddenClasses(cfg) {
     return normalizeClassList(classCandidate, ["hidden"]);
 }
 
-function isNumericLike(value) {
-    return isNumeric(value) || (isNonEmptyString(value) && Number.isFinite(Number(value)));
-}
-
 function waitForGridInteractionToSettle() {
     return new Promise(resolve => {
         if (typeof requestAnimationFrame === "function") {
@@ -95,60 +87,8 @@ function waitForGridInteractionToSettle() {
     });
 }
 
-async function getNextAutoIncrementValue(tableName) {
-    const queryParams = unwrapSync(getAutoIncrementValueForTableQueryParams(tableName));
-    const dbResult = await unwrap(window.api.dbExecute(queryParams, true));
-    const rows = Array.isArray(dbResult) ? dbResult : dbResult?.rows;
-
-    if (!Array.isArray(rows) || rows.length !== 1 || !isObject(rows[0])) {
-        throw new Error(`Could not read the next AUTO_INCREMENT value for "${tableName}".`);
-    }
-
-    const row = rows[0];
-    const rawValue = row.AUTO_INCREMENT ?? row.auto_increment ?? Object.values(row)[0];
-    if (!isNumericLike(rawValue)) {
-        throw new Error(`The next AUTO_INCREMENT value for "${tableName}" is not numeric.`);
-    }
-
-    const nextValue = isNumeric(rawValue) ? rawValue : Number(rawValue);
-    if (!Number.isInteger(nextValue) || nextValue <= 0) {
-        throw new Error(`The next AUTO_INCREMENT value for "${tableName}" must be a positive integer.`);
-    }
-
-    return nextValue;
-}
-
-function getMaxNumericColumnValue(aqTable, columnName) {
-    if (!isArqueroTable(aqTable)) return null;
-    if (!isNonEmptyString(columnName)) return null;
-
-    columnName = columnName.trim();
-    if (!aqTable.columnNames().includes(columnName)) return null;
-
-    let maxValue = null;
-    for (const row of aqTable.objects()) {
-        const value = row?.[columnName];
-        if (!isNumericLike(value)) continue;
-
-        const numericValue = isNumeric(value) ? value : Number(value);
-        if (!Number.isInteger(numericValue)) continue;
-        if (maxValue == null || numericValue > maxValue) maxValue = numericValue;
-    }
-
-    return maxValue;
-}
-
-async function getNextLocalDepartmentsId(departments) {
-    const nextDatabaseDepartmentId = await getNextAutoIncrementValue("departments");
-    const maxLoadedDepartmentId = getMaxNumericColumnValue(departments, "departmentId");
-    const nextLoadedDepartmentId = maxLoadedDepartmentId == null ? 1 : maxLoadedDepartmentId + 1;
-
-    return Math.max(nextDatabaseDepartmentId, nextLoadedDepartmentId);
-};
-
-
 /**
- * Cancel the insert-skill popup interaction.
+ * Cancel the insert-department popup and reset its inputs and plant checkboxes.
  *
  * @param {MouseEvent} e click event from the Cancel button.
  * @param {string} popupContainerId DOM id of the popup wrapper/container to hide.
@@ -166,8 +106,8 @@ export function onClickCancelButtonInsertDepartmentsPopUp (e, popupContainerId, 
     e?.preventDefault?.();
 
     // target
-    const target = e?.target instanceof HTMLElement ? e.target : e?.currentTarget;
-    if (!(target instanceof HTMLElement)) return fail("Event target is not a valid HTML element.");
+    const target = e?.target instanceof Element ? e.target : e?.currentTarget;
+    if (!(target instanceof Element)) return fail("Event target is not a valid DOM element.");
 
     // validate tablesStates when the caller provides it.
     if (tablesStates != null && (!isObject(tablesStates) || !Array.isArray(tablesStates.op) || typeof tablesStates.getOpCounter !== "function")) {
@@ -208,32 +148,25 @@ export function onClickCancelButtonInsertDepartmentsPopUp (e, popupContainerId, 
     
 
 /**
- * Confirm and create a new department from the insert-departments popup.
+ * Confirm and create one department per checked plant from the insertion popup.
  *
  * Workflow:
  * 1. Stops the click event and validates the event target, table ids, shared
  *    table state, registry, table metadata, behaviors, and render options.
- * 2. Resolves the popup from the clicked Confirm button and reads every
- *    configured field input inside it.
- * 3. Validates required popup values: `skillName` and `skillGroup`. Missing
- *    required fields are marked with the missing-field class and returned in
- *    the result data.
- * 4. Checks the loaded `skills` table for an existing `skillName` +
- *    `skillGroup` pair. If found, it shows a duplicate-record dialog and exits
- *    without mutating state.
- * 5. Looks up the selected `skillGroup` in the loaded `skillGroups` table to
- *    resolve the `skillGroupId` needed by the database insert query.
- * 6. Resolves the next local `skillId` from the database AUTO_INCREMENT and
- *    already-loaded pending rows, builds the insert query params, creates a
- *    composed-table insert operation, inserts the row into the local Arquero
- *    table, and stores both the operation and updated table in `tablesStates`.
+ * 2. Reads the department name and actual checked plant codes. The plant
+ *    input text is only a display summary and is never parsed for insertion.
+ * 3. Requires a department name and at least one checked plant.
+ * 4. Validates every plant and rejects any existing (departmentName, plantCode)
+ *    pair before changing state, so a duplicate cannot cause partial insertion.
+ * 5. Allocates local department ids using AUTO_INCREMENT and pending rows.
+ * 6. Prepares one row and INSERT query per plant, then adds the whole batch
+ *    to local state under a single operation group.
  * 7. Clears popup inputs, hides the popup container, shows a success dialog, and
- *    refreshes the `skills` table so active filters and grid rendering stay in
- *    sync with the new row.
+ *    refreshes the departments table with the new rows.
  * 
  * @param {MouseEvent} e click event from the Confirm button.
- * @param {string} skillsTableId table-state id for the loaded skills table.
- * @param {string} skillGroupsTableId table-state id for the loaded skillGroups table.
+ * @param {string} departmentsTableId table-state id for the loaded departments table.
+ * @param {string} plantsTableId table-state id for the loaded plants table.
  * @param {object} tableData current base/view table registry data.
  * @param {object} tablesStates shared table state containing `op`, `getOpCounter`, and source tables.
  * @param {object} registry grid registry.
@@ -274,7 +207,7 @@ export async function onClickConfirmButtonInsertDepartmentsPopUp (e, departments
         return fail(functionName, "tablesStates does not have the standard format (missing op or getOpCounter).");
     };
 
-    // get the skills table state
+    // get the departments table state
     const departments = tablesStates[departmentsTableId];
     if (!isArqueroTable(departments)) return fail(functionName, `The table state for departmentsTableId "${departmentsTableId}" is not a valid Arquero table.`);
 
@@ -321,18 +254,23 @@ export async function onClickConfirmButtonInsertDepartmentsPopUp (e, departments
 
         let value = input.value.trim();
         const fieldName = getCanonicalFieldName(fieldInputElement, input);
+        if (fieldName === "plantCode") {
+            fieldInputValues.plantCodes = [...new Set(Array.from(
+                fieldInputElement.querySelectorAll('input[type="checkbox"]:checked'), checkbox => checkbox.value.trim()
+            ).filter(isNonEmptyString))];
+            value = fieldInputValues.plantCodes.join(", ");
+        }
 
         const fieldIsMissing = requiredFields.has(fieldName) && value.length === 0;
         fieldInputElement.classList.toggle(MISSING_FIELD_CLASS, fieldIsMissing);
         input.classList.remove(MISSING_FIELD_CLASS);
 
         if (fieldIsMissing) missingFields.push(fieldName);
-        if (fieldName === "Notes" && value.length === 0) value = " ";
         fieldInputValues[fieldName] = value;
     };
 
     let departmentName;
-    let plantCode;
+    let plantCodes;
 
     try{
         if (missingFields.length > 0) {
@@ -343,37 +281,35 @@ export async function onClickConfirmButtonInsertDepartmentsPopUp (e, departments
             // de-structure the fieldInputValues to get the values for each field and then call the querywrapper.
             ({
                 departmentName,
-                plantCode
+                plantCodes
             } = fieldInputValues);
 
             departmentName = isNonEmptyString(departmentName) ? departmentName.trim() : "";
-            plantCode = isNonEmptyString(plantCode) ? plantCode.trim() : "";
 
             if (departmentName.length === 0) throw new Error("Department Name cannot be empty.");
-            if (plantCode.length === 0) throw new Error("Plant Code cannot be empty.");
+            if (!Array.isArray(plantCodes) || plantCodes.length === 0) throw new Error("Select at least one plant code.");
         }
     }catch(err){
         return failCatch(functionName, `Error caught in [${functionName}] while validating field values: ${err?.message ?? "Unknown error"}`);
     }; 
 
-    // Validate the selected plant code before generating the insertion.
+    // Validate the entire selection before preparing insertions.
     try{
-        // check if the value is a repeated one
-        let isRepeatedValue = unwrapSync(checkRecordExistsByColumns(departments, {departmentName, plantCode}, ["departmentName", "plantCode"]));
-        if (isRepeatedValue) {
-            const title = "Duplicate record";
-            const message = `A department named "${departmentName}" already exists with the plant code "${plantCode}".`;
-            const detail = `If you want to modify this record, do it directly in the table.`;
-            await unwrap(window.api.showErrorDialog(message, detail, title));
+        for (const plantCode of plantCodes) {
+            const isRepeatedValue = unwrapSync(checkRecordExistsByColumns(departments, {departmentName, plantCode}, ["departmentName", "plantCode"]));
+            if (isRepeatedValue) {
+                await unwrap(window.api.showErrorDialog(
+                    `A department named "${departmentName}" already exists with the plant code "${plantCode}".`,
+                    "If you want to modify this record, do it directly in the table.",
+                    "Duplicate record"
+                ));
+                return {ok: true};
+            }
 
-            return {ok: true};
-        };
-
-        // Ensure the selected plantCode exists in the loaded plants table.
-        const filterInstructions = {'plantCode': plantCode};
-        let matchingRecords = unwrapSync(getRecordsThatMatchFilterPattern(plants, filterInstructions));
-        if (matchingRecords.length === 0) throw new Error(`No matching plantCode found for "${plantCode}".`);
-        if (matchingRecords.length > 1) throw new Error(`More than one plant record found for plantCode "${plantCode}".`);
+            const matchingRecords = unwrapSync(getRecordsThatMatchFilterPattern(plants, {plantCode}));
+            if (matchingRecords.length === 0) throw new Error(`No matching plantCode found for "${plantCode}".`);
+            if (matchingRecords.length > 1) throw new Error(`More than one plant record found for plantCode "${plantCode}".`);
+        }
 
     }catch(err){
         return {
@@ -390,26 +326,27 @@ export async function onClickConfirmButtonInsertDepartmentsPopUp (e, departments
         const groupId = createOperationGroupId();
         
         if (!departments.columnNames().includes("departmentId")) throw new Error(`The departments table must contain a "departmentId" column.`);
-        const departmentId = await getNextLocalDepartmentsId(departments);
-        
-        // make the new row insertion
-        const newRow = {departmentId, departmentName, plantCode};
-        
-        // generate the insertion queryParams for the operation
-        const departmentInsertionQueryParams = unwrapSync(insertDepartmentQueryParams(departmentName, plantCode)); 
+        let nextDepartmentId = Math.max(
+            await getNextAutoIncrementValue("departments"),
+            (getMaxIntegerColumnValue(departments, "departmentId") ?? 0) + 1
+        );
+        let updatedDepartments = departments;
+        const operations = [];
+        for (const plantCode of plantCodes) {
+            const newRow = {departmentId: nextDepartmentId++, departmentName, plantCode};
+            const departmentInsertionQueryParams = unwrapSync(insertDepartmentQueryParams(departmentName, plantCode));
+            const opId = tablesStates.getOpCounter();
+            const op = makeInsertRowOpForComposedTable(groupId, opId, departmentsTableId, newRow, [departmentInsertionQueryParams], true);
+            if (!op) throw new Error("Could not create the insert-row operation for the new department.");
 
-        // generate the operation
-        const opId = tablesStates.getOpCounter();
-        const op = makeInsertRowOpForComposedTable(groupId, opId, departmentsTableId, newRow, [departmentInsertionQueryParams], true);
-        if (!op) throw new Error("Could not create the insert-row operation for the new department.");
-
-        // make a new row insertion
-        const departmentsTable = unwrapSync(insertRow(departments, newRow));
+            updatedDepartments = unwrapSync(insertRow(updatedDepartments, newRow));
+            operations.push(op);
+        }
         
         // push the operation to the tablesStates 
-        tablesStates.op.push(op);
+        tablesStates.op.push(...operations);
         // update the tablesStates for this table
-        tablesStates[departmentsTableId] = departmentsTable;
+        tablesStates[departmentsTableId] = updatedDepartments;
 
     }catch(err){
         return {
@@ -428,7 +365,7 @@ export async function onClickConfirmButtonInsertDepartmentsPopUp (e, departments
             popupContainer.classList.add(hiddenClass);
         }
         await unwrap(window.api.showSuccessDialog(
-            "New department inserted.",
+            plantCodes.length === 1 ? "New department inserted." : `${plantCodes.length} new departments inserted.`,
             "",
             "Departments"
         ));
