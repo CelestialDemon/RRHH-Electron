@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html  data-theme="dark" lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="stylesheet" href="../../../node_modules/tabulator-tables/dist/css/tabulator.min.css">
+  <link rel="stylesheet" href="../../style.css" />
+  <title>Budget app</title>
+</head>
+<body class="insert-table-page">    
+  <!-- top bar return + possible title -->
+  <div class="top-bar">
+    <div id="returnButton" class="top-bar__left">
+      <svg  class="icon icon--return-arrow icon--white--filter">
+        <use href="../../components/images/sprite.svg#return-arrow"></use>
+      </svg>
+    </div>
+    <h3 class="top-bar__title"></h3>
+    <div class="top-bar__right">
+      <div id="moon" class="menu--wrapper">
+        <svg class="icon icon--moon icon--white--filter">
+          <use href="../../components/images/sprite.svg#moon-white"></use>
+        </svg>
+      </div>  
+      <div id="sun" class="menu--wrapper hidden">
+        <svg class="icon icon--sun icon--white--filter">
+          <use href="../../components/images/sprite.svg#sun-white"></use>
+        </svg>
+      </div>    
+    </div> <!-- empty to balance flex -->
+  </div>
+  <!-- grid 1x1 with the table in the center (this is the idea behind the full-screen class) -->
+  <div class="grid grid--1x1 full--screen">
+    <div class="center width--90 budget-price-setting-layout">
+      <div class="toolbar">
+        <div class="toolbar__element--grouped">
+          <span>
+            <h3 id="toolbarHeaderpositions" class="toolbar__header">Positions</h3>
+          </span>          
+        </div>
+
+        <div class="toolbar__element--grouped">
+          <div class="toolbar__element">
+            <span class="input--group input--group__search">
+              <img src="../../components/images/search-glass.svg" alt="" class="image image--glass-search">
+              <input id="positionsSearchFilter" type="text" class="input input--filter"
+                    placeholder="Search (e.g. Source, VehicleId, ...)">
+            </span>
+          </div>
+
+          <div class="toolbar__element">
+            <div class="menu--wrapper">
+              <button id="btnColumnspositions" class="button button--column" type="button">
+                <span>Columns</span>
+                <svg class="icon icon--triangle-right icon--inside-button">
+                  <use href="../../components/images/sprite.svg#triangle-right"></use>
+                </svg>
+              </button>
+
+              <div id="colPickerpositions" class="dropdown dropdown--checkbox wider hidden"></div>
+            </div>
+          </div>
+
+          <div class="toolbar__element">
+            <div id="removeFilterspositions" class="menu--wrapper">
+              <svg class="icon icon--download-arrow icon--white--filter">
+                <use href="../../components/images/sprite.svg#filter-xmark"></use>
+              </svg>
+            </div>
+          </div>
+
+          <div class="toolbar__element">
+            <div id="downloadpositions" class="menu--wrapper">
+              <svg class="icon icon--download-arrow icon--white--filter">
+                <use href="../../components/images/sprite.svg#download-arrow"></use>
+              </svg>
+              <div class="dropdown dropdown--menu hidden">
+                <div id="downloadCSVpositions" class="selector selector--menu">Export to .csv</div>
+                <div id="downloadExcelpositions" class="selector selector--menu">Export to excel</div>
+              </div>
+            </div>
+          </div>
+          
+          <div class="toolbar__element">
+            <div id="databaseUploadButton" class="menu--wrapper">
+              <svg class="icon icon--database-upload icon--white--filter">
+                <use href="../../components/images/sprite.svg#database-upload"></use>
+              </svg>
+            </div>
+          </div>
+
+          <div class="toolbar__element">
+            <div id="insertPositionsButton" class="menu--wrapper">
+              <svg class="icon icon--plus icon--green">
+                <use href="../../components/images/sprite.svg#plus_1"></use>
+              </svg>
+            </div>
+          </div>
+          <div class="toolbar__element">
+            <div id="removePositionsButton" class="menu--wrapper">
+              <svg class="icon icon--minus icon--red">
+                <use href="../../components/images/sprite.svg#minus-1"></use>
+              </svg>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TABLE WRAPPER -->
+      <div id="insertContentPositions" class="tabulator-wrapper">
+        <div id="positionsContainer"></div>
+      </div>
+
+    </div>
+  </div>
+
+  <div id="insertPositionPopUpContainer" class=" popup-overlay hidden">
+  </div>
+
+  <script src="../../../node_modules/arquero/dist/arquero.min.js"></script>
+  <script src="../../../node_modules/tabulator-tables/dist/js/tabulator.min.js"></script>
+  <script type="module" src="./renderer.js"></script>
+</body>
+</html>

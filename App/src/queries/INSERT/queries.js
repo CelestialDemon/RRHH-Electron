@@ -61,6 +61,21 @@ export const insertSkillQuery = `
 
 
 /**
+ * Insert a position into the positions table.
+ * Number of parameters: 2
+ * - positionName (String): The name of the position to insert.
+ * - departmentId (Number): The ID of the department to which the position belongs.
+ */
+export const insertPositionQuery = `
+    INSERT INTO positions (
+        positionName,
+        departmentId
+    )
+    VALUES (?, ?);
+`;
+
+
+/**
  * Insert a score into the scores table.
  * Number of parameters: 5
  * - employeeId (String): The ID of the employee for whom the score is being recorded.

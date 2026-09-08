@@ -1853,7 +1853,8 @@ export function renderInputFieldManually(fieldName = '', dropdownValues= [], cfg
     };
 
     // boolean variable to indicate if the field has a dropdown menu or not.
-    const isDropdownField = uniqueDropdownOptions.length > 0;
+    // Dependent fields can start with an empty menu and receive options later.
+    const isDropdownField = fieldInputDropdown.enabled === true || uniqueDropdownOptions.length > 0;
 
     // we start with the creation of the field input.
     // create the field input element (wrapper of the field control and the label and the dropdown menu).
@@ -1913,7 +1914,7 @@ export function renderInputFieldManually(fieldName = '', dropdownValues= [], cfg
         input.className = (Array.isArray(fieldInputInput.classes))? utils.joinArrayElements(fieldInputInput.classes) : "";
         input.autocomplete = "off";
         input.dataset.fieldName = fieldName;
-        input.dataset.isDropdown = dropdownValues.length > 0 ? "true" : "false";
+        input.dataset.isDropdown = isDropdownField ? "true" : "false";
         const inputId = isNonEmptyString(fieldInputInput.id)
             ? fieldInputInput.id.trim()
             : `Input_Field_${field_input.id}`;

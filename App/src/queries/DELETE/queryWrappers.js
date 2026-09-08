@@ -120,10 +120,62 @@ export function deleteCurrentScoresBySkillIdQueryParams(skillId) {
         return catchFail(functionName, err?.message);
     }
 
-    const queryParams = {sql: queries.deleteCurrentScoresBySkillIdQuery, params: [skillId]};
+    const queryParams = {sql: queries.deleteCurrentScoresByScoreIdQuery, params: [skillId]};
     return {ok: true, data: queryParams};
 
 }; 
+
+/**
+ * Build query params to delete position rows associated with one position. 
+ * 
+ * @param {Number } positionId id of the position that we want to delete position rows for.
+ * @returns {{ok: true, data: Object} | {ok: false, error: {message: String}}} standard response for sync functions.
+ */
+export function deletePositionsForPositionIdQueryParams(positionId) {
+
+    const functionName = "deletePositionsForPositionIdQueryParams";
+
+    if (!isNumericLike(positionId)) {
+        return fail(functionName, 'positionId must be a numeric variable, a string convertible to a number, or a non-empty string.');
+    }
+
+    try {
+        positionId = isNumeric(positionId) ? positionId : Number(positionId);
+    } catch (err) {
+        return catchFail(functionName, err?.message);
+    }
+
+    const queryParams = {sql: queries.deletePositionsForPositionIdQuery, params: [positionId]};
+    return {ok: true, data: queryParams};
+
+}; 
+
+
+/**
+ * Build query params to delete employee position rows associated with one position ID. 
+ * 
+ * @param {Number } positionId id of the position that we want to delete position rows for.
+ * @returns {{ok: true, data: Object} | {ok: false, error: {message: String}}} standard response for sync functions.
+ */
+export function deleteEmployeePositionsForPositionIdQueryParams(positionId) {
+
+    const functionName = "deleteEmployeePositionsForPositionIdQueryParams";
+
+    if (!isNumericLike(positionId)) {
+        return fail(functionName, 'positionId must be a numeric variable, a string convertible to a number, or a non-empty string.');
+    }
+
+    try {
+        positionId = isNumeric(positionId) ? positionId : Number(positionId);
+    } catch (err) {
+        return catchFail(functionName, err?.message);
+    }
+
+    const queryParams = {sql: queries.deleteEmployeePositionsForPositionIdQuery, params: [positionId]};
+    return {ok: true, data: queryParams};
+
+}; 
+
 
 
 
@@ -242,7 +294,35 @@ export function deleteScoresForSkillGroupByIdQueryParams(skillGroupId) {
 
     const queryParams = {sql: queries.deleteScoresForSkillGroupByIdQuery, params: [skillGroupId]};
     return {ok: true, data: queryParams};
-}
+};
+
+
+/**
+ * Build query params to delete score history rows for every skill in one skill group.
+ *
+ * The query resolves skills by skills.skillGroupId, then deletes matching rows from scores.
+ * Related currentScores rows are removed by the currentScores.scoreId ON DELETE CASCADE foreign key.
+ *
+ * @param {String | Number} skillGroupId skillGroups.skillGroupId value used to find child skills. Numeric strings are converted to numbers.
+ * @returns {{ok: true, data: {sql: String, params: [Number]}} | {ok: false, error: {message: String}}} standard response with DELETE SQL and params ordered as [skillGroupId].
+ */
+export function deletePositionRequirementsForPositionIdQueryParams(positionId) {
+    const functionName = "deletePositionRequirementsForPositionIdQueryParams";
+
+    if (!isNumericLike(positionId)) {
+        return fail(functionName, 'positionId must be a numeric variable, a string convertible to a number, or a non-empty string.');
+    }
+
+    try {
+        positionId = isNumeric(positionId) ? positionId : Number(positionId);
+    } catch (err) {
+        return catchFail(functionName, err?.message);
+    }
+
+    const queryParams = {sql: queries.deletePositionRequirementsForPositionIdQuery, params: [positionId]};
+    return {ok: true, data: queryParams};
+};
+
 
 
 /**

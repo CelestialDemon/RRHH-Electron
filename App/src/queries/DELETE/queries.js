@@ -32,14 +32,37 @@ WHERE skillId = ?;
 `; 
 
 
+
 /**
  * Delete query for a current score by its ID.
  * Number of parameters: 1
  * - scoreId (Number): The score identifier used to delete the current score row.
  */
-export const deleteCurrentScoresBySkillIdQuery = `
+export const deleteCurrentScoresByScoreIdQuery = `
 DELETE FROM currentScores
 WHERE scoreId = ?;
+`;
+
+
+/**
+ * Delete query for a position by its ID.
+ * Number of parameters: 1
+ * - positionId (Number): The position identifier used to delete the position row.
+ */
+export const deletePositionsForPositionIdQuery = `
+DELETE FROM positions
+WHERE positionId = ?;
+`;
+
+
+/**
+ * Delete query for employee positions associated with a position ID.
+ * Number of parameters: 1
+ * - positionId (Number): The position identifier used to delete related employee position rows.
+ */
+export const deleteEmployeePositionsForPositionIdQuery = `
+DELETE FROM employeePositions
+WHERE positionId = ?;
 `;
 
 
@@ -52,6 +75,7 @@ export const deletePositionRequirementsForSkillByIdQuery = `
 DELETE FROM positionRequirements
 WHERE skillId = ?;
 `; 
+
 
 
 /**
@@ -94,6 +118,19 @@ export const deleteScoresForSkillGroupByIdQuery = `
       ) s
     )
 `;
+
+
+
+/**
+ * Function to delete position requirements by position ID.
+ * Number of parameters: 1
+ * - positionId (Number): The position identifier used to delete related position requirement rows.
+ */
+export const deletePositionRequirementsForPositionIdQuery = `
+  DELETE FROM positionRequirements WHERE positionId = ?;
+`;
+
+
 
 /**
  * Delete query for position requirements associated with all skills inside a skill group.
@@ -148,3 +185,6 @@ export const deleteSkillGroupByIdQuery = `
     DELETE FROM skillGroups
     WHERE skillGroupId = ?;
 `;
+
+
+

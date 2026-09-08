@@ -217,6 +217,49 @@ export function insertSkillQueryParams(skillName, skillGroupId) {
 
 
 /**
+ * Build query params to insert a new row into the positions table.
+ *
+ * The database schema generates positions.positionId automatically, requires positionName to be non-null,
+ * links departmentId to departments.departmentId, and enforces uniqueness on
+ * (positionName, departmentId).
+ *
+ * @param {String} positionName positions.positionName value to insert; it must be a non-empty string and is trimmed before use.
+ * @param {String | Number} departmentId existing departments.departmentId value. Numeric strings are converted to integers.
+ * @returns {{ok: true, data: {sql: String, params: [String, Number]}} | {ok: false, error: {message: String}}} standard response with INSERT SQL and params ordered as [positionName, departmentId].
+ */
+export function insertPositionQueryParams(positionName, departmentId) {
+    // define the functionName 
+    const functionName = `insertPositionQueryParams`;
+
+    // validate the positionName and departmentId parameters 
+    if (!isNonEmptyString(positionName)) {
+        return fail(functionName, "Invalid input: positionName must be a non-empty string.");
+    }
+    if (!isNumericLike(departmentId)) {
+        return fail(functionName, "Invalid input: departmentId must be a numeric value or a string convertible to a number.");
+    }
+    try{
+        // normalize the departmentId
+        departmentId = normalizeInteger(departmentId, "departmentId");
+    }catch(err){
+        return catchFail(functionName, `Failed to normalize departmentId. ${err?.message ?? "Unknown error"}`);
+    }; 
+    // trim the positionName for safety
+    positionName = positionName.trim();
+
+    // return the query and params
+    return {
+        ok: true,
+        data: {
+            sql: queries.insertPositionQuery,
+            params: [positionName, departmentId]
+        }
+    };
+};
+
+
+
+/**
  * Build query params to insert a new score history row into the scores table.
  *
  * The database schema generates scores.scoreId automatically, defaults evaluationDate to the

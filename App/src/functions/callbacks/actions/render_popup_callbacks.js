@@ -4,6 +4,8 @@ import * as renderCallbacks from "./render_callbacks.js";
 import { bindFieldInput } from "../../binders/field_input_binders.js";
 import { makeAddClassOp } from "../../operations/generation/class_ops.js";
 import { makeLogTextContentOp, makeRemoveTextContentOp } from "../../operations/generation/visual_ops.js";
+import { bindPlantCodeDropdownChangeReRenderDepartmentNameDropdownMenu } from "../../../pages/positions/popUp/binders.js";
+import { onClickCancelButtonInsertPositionPopUp, onClickConfirmButtonInsertPositionPopUp } from "../../../pages/positions/popUp/callbacks.js";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 const DEFAULT_POPUP_TITLE = "Create new record on quantity budget settings";
@@ -669,6 +671,162 @@ function bindPopupField(fieldCfg, binderContext) {
 
 
 // RENDER POPUPS
+
+
+/**
+ * Render a position insertion popup with Position Info on the left and
+ * Department Info (plant code and dependent department name) on the right.
+ * All inputs start blank. Plant checkboxes filter departments common to every
+ * selected plant, and remain open to allow multiple selections.
+ * @param {string} containerId Popup overlay id.
+ * @param {string} plantsTableId Loaded plants table id.
+ * @param {string} departmentsTableId Loaded departments table id.
+ * @param {object} tablesStates Shared table state and operation buffer.
+ * @param {object} tablesInformation Shared table metadata.
+ * @param {object} tableData Base/view table definitions.
+ * @param {object} behaviors Grid behaviors.
+ * @param {object} registry Grid registry.
+ * @param {Array} [syncElementInstructions=[]] Synchronization instructions.
+ * @param {object} [cssClasses={}] Grid CSS configuration.
+ * @param {object} [options={}] Render options.
+ * @param {object} [cfg={}] Popup configuration, including positionsTableId.
+ * @returns {{ok: true, data: {popup: HTMLElement}} | {ok: false, error: {message: string}}}
+ */
+export function renderInsertPositionPopup(containerId, plantsTableId, departmentsTableId, tablesStates, tablesInformation, tableData, behaviors, registry, syncElementInstructions = [], cssClasses = {}, options = {}, cfg = {}) {
+    const fail = (message) => ({ok: false, error: {message: `Error in [renderInsertPositionPopup]: ${message}`}});
+    if (![containerId, plantsTableId, departmentsTableId].every(isNonEmptyString)) return fail("Container and table ids must be non-empty strings.");
+    containerId = containerId.trim();
+    plantsTableId = plantsTableId.trim();
+    departmentsTableId = departmentsTableId.trim();
+    if (!isObject(tablesStates) || !Array.isArray(tablesStates.op) || typeof tablesStates.getOpCounter !== "function") return fail("Invalid shared table state.");
+    if (!isObject(tablesInformation) || !("tables" in tablesInformation)) return fail("Invalid table metadata.");
+    if (!isObject(tableData) || !isObject(tableData.bases) || !isObject(tableData.views)) return fail("tableData must contain bases and views.");
+    if (!isObject(behaviors) || !isObject(registry) || typeof registry.getGrid !== "function") return fail("Invalid behaviors or grid registry.");
+
+    const plants = tablesStates[plantsTableId];
+    const departments = tablesStates[departmentsTableId];
+    for (const [table, tableId, columns] of [
+        [plants, plantsTableId, REQUIRED_PLANT_COLUMNS],
+        [departments, departmentsTableId, ["departmentId", "departmentName", "plantCode"]]
+    ]) {
+        if (!isArqueroTable(table)) return fail(`The table "${tableId}" must be loaded.`);
+        const result = assertTableColumns(table, columns, tableId, fail);
+        if (!result.ok) return result;
+    }
+
+    cfg = mergePlainObjects({
+        render: {
+            fieldInput: {classes: ["field-input"]},
+            fieldInputControl: {classes: ["field-input__control"]},
+            fieldInputInput: {classes: ["field-input__input"]},
+            fieldInputLabel: {classes: ["field-input__label"]},
+            fieldInputIcon: {classes: ["icon", "icon--triangle-right"]},
+            fieldInputDropdown: {classes: ["dropdown", "dropdown--selector", "dropdown--field", "dropdown--field--toolbar", "hidden"]},
+            fieldInputDropdownButton: {classes: ["cell-option"]},
+            fieldInputDropdownSelectBox: {classes: ["selectbox"]}
+        },
+        dynamics: {bindInputWritingEnabled: false}
+    }, cfg);
+    const positionsTableId = isNonEmptyString(cfg.positionsTableId) ? cfg.positionsTableId.trim() : "positions";
+    syncElementInstructions = Array.isArray(syncElementInstructions) ? syncElementInstructions : [];
+    cssClasses = isObject(cssClasses) ? cssClasses : {};
+    options = isObject(options) ? options : {};
+    const container = document.getElementById(containerId);
+    if (!(container instanceof HTMLElement)) return fail(`No popup container found with id "${containerId}".`);
+
+    const popup = makeElement("div", {id: "insertPositionPopup", classes: ["popup"]});
+    const header = makeElement("div", {classes: ["popup__header"]});
+    const title = makeElement("h3", {classes: ["popup__title"], text: isNonEmptyString(cfg.title) ? cfg.title.trim() : "Create new position"});
+    const closeIcon = makeSvgIcon({id: "insertPositionPopupCloseIcon", classes: ["icon", "icon--close", "icon--white--filter"], href: "../../components/images/sprite.svg#plus_1"});
+    header.append(title, closeIcon);
+    const body = makeElement("div", {classes: ["popup__body"]});
+    const fieldGroups = makeElement("div", {classes: ["grid", "grid--1x2", "popup-field-groups-fit-content"]});
+    const leftGroup = makeElement("div", {classes: ["left", "field-input-group"]});
+    const leftControl = makeElement("div", {id: "insertPositionInfoFields", classes: ["field-input-group__control", "vertical"]});
+    leftGroup.append(makeElement("span", {classes: ["field-input-group__label"], text: "Position Info"}), leftControl);
+    const rightGroup = makeElement("div", {classes: ["right", "field-input-group"]});
+    const rightControl = makeElement("div", {id: "insertPositionDepartmentFields", classes: ["field-input-group__control", "vertical"]});
+    rightGroup.append(makeElement("span", {classes: ["field-input-group__label"], text: "Department Info"}), rightControl);
+    fieldGroups.append(leftGroup, rightGroup);
+    const tail = makeElement("div", {classes: ["popup__tail"]});
+    const cancelButton = makeElement("button", {id: "insertPositionCancelPopupButton", classes: ["button", "button--cancel"], text: "Cancel"});
+    const confirmButton = makeElement("button", {id: "insertPositionConfirmPopupButton", classes: ["button", "button--insert"], text: "Confirm"});
+    cancelButton.type = confirmButton.type = "button";
+    tail.append(cancelButton, confirmButton);
+    body.append(fieldGroups, tail);
+    popup.append(header, body);
+    container.replaceChildren(popup);
+
+    const binderContext = {tablesStates, tablesInformation, tableData, behaviors, registry, cssClasses, options};
+    const fieldConfigs = {};
+    try {
+        for (const field of [
+            {id: "PositionNameInsertPositionInput", fieldName: "positionName", label: "Position Name", parent: leftControl},
+            {id: "PlantCodeInsertPositionInput", fieldName: "plantCode", label: "Plant Code", parent: rightControl},
+            {id: "DepartmentNameInsertPositionInput", fieldName: "departmentName", label: "Department Name", parent: rightControl}
+        ]) {
+            let fieldCfg = cloneCfgForFieldInput(cfg, field.id);
+            const isDropdown = field.fieldName !== "positionName";
+            const values = field.fieldName === "plantCode" ? getUniqueColumnValues(plants, "plantCode") : [];
+            fieldCfg.render.fieldInputDropdown.enabled = isDropdown;
+            if (field.fieldName === "departmentName") fieldCfg = withStandardDropdownSelectionEvent(fieldCfg, field.id);
+            const fieldInput = unwrapSync(renderCallbacks.renderInputFieldManually(field.label, [], fieldCfg));
+            fieldInput.dataset.sourceFieldName = field.fieldName;
+            fieldInput.dataset.fieldName = field.fieldName;
+            const input = fieldInput.querySelector("input");
+            input.dataset.sourceFieldName = field.fieldName;
+            input.dataset.fieldName = field.fieldName;
+            input.readOnly = isDropdown;
+            input.disabled = field.fieldName === "departmentName";
+            setRequiredAndPlaceholder(fieldInput, field.fieldName === "departmentName" ? "Select a plant first" : "", true);
+            field.parent.appendChild(fieldInput);
+            if (field.fieldName === "plantCode") {
+                const dropdown = fieldInput.querySelector("div.dropdown");
+                dropdown.classList.remove("dropdown--selector");
+                dropdown.classList.add("dropdown--checkbox");
+                unwrapSync(renderCallbacks.renderHTMLCheckboxColumnSelector(values, dropdown.id, {
+                    div: ["checkbox"], label: ["col-option"], ...cssClasses.classesMenu
+                }));
+                for (const checkbox of dropdown.querySelectorAll('input[type="checkbox"]')) {
+                    checkbox.checked = false;
+                    checkbox.value = checkbox.dataset.col;
+                    checkbox.name = "plantCode";
+                }
+            }
+            fieldConfigs[field.fieldName] = fieldCfg;
+            // Plant binding waits until the dependent field exists.
+            if (field.fieldName !== "plantCode") unwrapSync(bindPopupField({...fieldCfg, events: {}}, binderContext));
+        }
+        unwrapSync(bindPlantCodeDropdownChangeReRenderDepartmentNameDropdownMenu(
+            "PlantCodeInsertPositionInput", "Dropdown_DepartmentNameInsertPositionInput", departmentsTableId,
+            binderContext, fieldConfigs.plantCode, fieldConfigs.departmentName
+        ));
+    } catch (err) {
+        return fail(err?.message ?? "Could not render or bind the position popup fields.");
+    }
+
+    for (const element of [cancelButton, closeIcon]) {
+        element.addEventListener("click", async (event) => {
+            try {
+                unwrapSync(onClickCancelButtonInsertPositionPopUp(event, containerId, tablesStates, cfg));
+            } catch (err) {
+                await unwrap(window.api.showErrorDialog("The position popup could not be cancelled.", err?.message ?? "Unknown error", "Error"));
+            }
+        });
+    }
+    confirmButton.addEventListener("click", async (event) => {
+        if (confirmButton.disabled) return;
+        confirmButton.disabled = true;
+        try {
+            await unwrap(onClickConfirmButtonInsertPositionPopUp(event, positionsTableId, departmentsTableId, plantsTableId, tableData, tablesStates, registry, tablesInformation, behaviors, cssClasses, syncElementInstructions, options, cfg));
+        } catch (err) {
+            await unwrap(window.api.showErrorDialog("The position could not be inserted.", err?.message ?? "Unknown error", "Error"));
+        } finally {
+            confirmButton.disabled = false;
+        }
+    });
+    return {ok: true, data: {popup}};
+}
 
 
 /**

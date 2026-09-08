@@ -3,7 +3,7 @@
 
 import { isObject, isBoolean, isNumeric, normCaseInsensitive, normCaseSensitive, isArqueroTable, isNonEmptyString, valuesMatch} from "./utilities/type_utilities.js";
 import { isSubsetOf } from "../functions/utilities/data_structure_utilities.js";
-import { unwrapSync, unwrap } from "./utils.js";
+import { unwrapSync, unwrap, fail, failCatch } from "./utils.js";
 import { applyFilters } from "../functions/operations/application/operation_application.js";
 import { getBaseTablesFromSet } from "./utilities/table_data_utilities.js";
 
@@ -151,6 +151,61 @@ export function getRecordsThatMatchFilterPattern(aqTable, filterInstructions){
 
   return {ok: true, data: objectsMatchingFilterPattern}; 
 }; 
+
+
+/**
+ * Function to get the values of a target column that are "common" to a set of filter values.
+ * A target value is considered valid only if, across the table, it co-occurs with EVERY
+ * value requested for filterColumn (i.e. the target value covers all the requested values).
+ *
+ * Example:
+ * targetColumn = "employeeId", filterColumn = "plantCode", values = ["spain", "france", "slovakia"]
+ * -> returns the employeeId values that have at least one row for plantCode "spain",
+ *    at least one row for "france" AND at least one row for "slovakia".
+ *
+ * @param {aq.Table} aqTable arquero table to check.
+ * @param {string} targetColumn column whose values we want to collect.
+ * @param {string} filterColumn column that holds the values we filter/group on.
+ * @param {Array<any> | any} values value or array of values that must all be covered by a target value.
+ *
+ * @returns {{ok: true, data: any[]} | {ok: false, error: {message: String}}} target column values that satisfy every requested value.
+ */
+export function getValuesThatSatisfyColumnFilter(aqTable, targetColumn, filterColumn, values) {
+  const functionName = `getValuesThatSatisfyColumnFilter`;
+
+  // validate the inputs of the function.
+  if (!isArqueroTable(aqTable) || typeof aqTable.objects !== "function") return fail(functionName, `Invalid Arquero table.`);
+  if (!isNonEmptyString(targetColumn)) return fail(functionName, `targetColumn must be a non-empty string.`);
+  if (!isNonEmptyString(filterColumn)) return fail(functionName, `filterColumn must be a non-empty string.`);
+
+  // guard the values cause it should be a non-empty array.
+  values = Array.isArray(values) ? values : [values];
+  values = new Set(values);
+  if (values.size === 0) return fail(functionName, `values must be a non-empty array or a single value.`);
+
+  // get a set with all the table columns.
+  const tableCols = new Set(aqTable.columnNames());
+  if (!tableCols.has(targetColumn)) return fail(functionName, `Column "${targetColumn}" not found in table.`);
+  if (!tableCols.has(filterColumn)) return fail(functionName, `Column "${filterColumn}" not found in table.`);
+
+  let targetColumnValuesThatSatisfyFilter;
+
+  try{
+    // keep only rows whose filterColumn is one of the requested values, then per target value count
+    // the DISTINCT filter values it covers (not row count, since duplicates would inflate a plain count).
+    targetColumnValuesThatSatisfyFilter = aqTable
+      .filter(aq.escape(d => values.has(d[filterColumn])))
+      .groupby(targetColumn)
+      .rollup({count: aq.op.distinct(filterColumn)})
+      .filter(aq.escape(d => d.count >= values.size))
+      .array(targetColumn);
+  }catch(err){
+    return failCatch(functionName, err);
+  };
+
+  // return the values of the target column that satisfy the condition please.
+  return {ok: true, data: targetColumnValuesThatSatisfyFilter};
+}
 
 
 /**

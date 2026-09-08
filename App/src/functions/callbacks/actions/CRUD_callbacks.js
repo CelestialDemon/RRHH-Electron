@@ -137,3 +137,60 @@ export async function deleteSkillGroupQueryParams(skillGroupId, commit = false){
     return { ok: true, result: operationBatch };
 };
     
+
+
+
+/**
+ * Function to delete a position by it's id. It returns the corresponding queryParams array. 
+ * @param {Number | String} positionId must be a numeric convertible value or a non-empty string (convertible to a number if it's a string).
+ * @param {Boolean} commit boolean parameter to wether we should commit or not.
+ * 
+ * @returns {{ok: true, result: Array<{sql: String, params: Array<any>}>} | {ok: false, error: {message: String}}} standard response for sync functions.
+ */
+export async function deletePositionsQueryParams(positionId, commit = false){
+    const functionName = "deletePositionsQueryParams";
+
+    // validate the variable
+    if (!isNonEmptyString(positionId) && !isNumeric(positionId)) return fail(functionName, "Invalid positionId parameter, must be numeric-convertible");
+
+    try{
+        positionId = isNumeric(positionId) ? positionId : Number(positionId);
+        if (!Number.isInteger(positionId) || positionId <= 0) return fail(functionName, "positionId must be a positive integer.");
+        commit = isBoolean(commit) ? commit : false;        // guard the default parameter also.
+    }catch(err){
+        return catchFail(functionName, err?.message);
+    };
+
+    const queryParamsArray = [];
+
+    try{
+        const deletePositionRequirmentsQueryParams = deleteQueries.deletePositionRequirementsForPositionIdQueryParams(positionId);
+        const deleteEmployeePositionsQueryParams = deleteQueries.deleteEmployeePositionsForPositionIdQueryParams(positionId);
+        const deletePositionsQueryParams = deleteQueries.deletePositionsForPositionIdQueryParams(positionId);
+
+        queryParamsArray.push(deletePositionRequirmentsQueryParams);
+        queryParamsArray.push(deleteEmployeePositionsQueryParams);
+        queryParamsArray.push(deletePositionsQueryParams);
+        
+    }catch(err){
+        return catchFail(functionName, err?.message?? 'Unknown error');
+    };
+
+        // if commitable, execute the batch of operations in a transaction (commit or rollback) 
+    if (commit) {
+        try {
+            // execute the batch of operations in a transaction (commit or rollback)
+            const transactionResult = await window.api.dbExecuteBatch(queryParamsArray);
+            return { ok: true, result: queryParamsArray };
+
+        }catch(err){
+            return catchFail(functionName, err?.message);
+        };
+    };
+
+    // return the operation batch (queryParams) to be executed in a transaction (commit or rollback)
+    return { ok: true, result: queryParamsArray };
+
+
+
+}
