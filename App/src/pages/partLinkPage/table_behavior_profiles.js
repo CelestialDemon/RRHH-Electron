@@ -10,17 +10,19 @@ import * as gridCallbacks from "../../functions/callbacks/tables/grid_callbacks.
 import { unwrapSync } from "../../functions/utils.js";
 
 // filter instructions should be declared from there to not make the init_table_UI function too narrow.
-// it should be structured like: {columnName : 'id of the table that's being applied the filter'}
+// Format: { targetTableId: { sourceColName: targetColName } }.
 export const filterInstructionsMasterTable = {
-  'VehicleId': ['LinkTable']
+  LinkTable: { VehicleId: 'VehicleId' }
 };
 
 export const filterInstructionsDeftaPartsTable = {
-  'IdDeftaParts': ['LinkTable'], 
-  'CustomerPlantCode': ['LinkTable'],
-  'ProductCode': ['LinkTable'],
-  'CompanyCode': ['LinkTable']
-}; 
+  LinkTable: {
+    IdDeftaParts: 'IdDeftaParts',
+    CustomerPlantCode: 'CustomerPlantCode',
+    ProductCode: 'ProductCode',
+    CompanyCode: 'CompanyCode',
+  }
+};
 
 
 // NOTA importante, filterInstructions are going to have to be imported from the renderer (100%)

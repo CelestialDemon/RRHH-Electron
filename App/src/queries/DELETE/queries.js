@@ -187,4 +187,47 @@ export const deleteSkillGroupByIdQuery = `
 `;
 
 
+/** 
+ * Delete query for a specific hierarchy relationship based on supervisor and supervised position IDs.
+ * Number of parameters: 2
+ * - supervisorPositionId (Number): The ID of the supervisor position.
+ * - supervisedPositionId (Number): The ID of the supervised position.
+ */
+export const deleteHierarchyForSupervisorAndSupervisedPositionIdQuery = `
+    DELETE FROM hierarchy
+    WHERE supervisorPositionId = ? AND supervisedPositionId = ?;
+`;
 
+
+/** 
+ * Delete query for a specific hierarchy relationship based on supervisor and supervised position IDs.
+ * Number of parameters: 2
+ * - supervisorPositionId (Number): The ID of the supervisor position.
+ * - supervisedPositionId (Number): The ID of the supervised position.
+ */
+export const deleteHierarchyForSupervisorOrSupervisedPositionIdQuery = `
+    DELETE FROM hierarchy
+    WHERE supervisorPositionId = ? OR supervisedPositionId = ?;
+`;
+
+
+/**
+ * Delete query for all hierarchy relationships associated with a specific supervised position ID.
+ * Number of parameters: 1
+ * - supervisedPositionId (Number): The ID of the supervised position.
+ */
+export const deleteHierarchyForSupervisedPositionIdQuery = `
+    DELETE FROM hierarchy
+    WHERE supervisedPositionId = ?;
+`;
+
+
+/**
+ * Delete query for all hierarchy relationships associated with a specific supervisor position ID.
+ * Number of parameters: 1
+ * - supervisorPositionId (Number): The ID of the supervisor position.
+ */
+export const deleteHierarchyForSupervisorPositionIdQuery = `
+    DELETE FROM hierarchy
+    WHERE supervisorPositionId = ?;
+`;

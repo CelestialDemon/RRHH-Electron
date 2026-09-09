@@ -162,3 +162,18 @@ export const insertPlantQuery = `
     )
     VALUES (?, ?, ?, ?);
 `;
+
+
+/**
+ * Insert a hierarchy relationship into the hierarchy table.
+ * Number of parameters: 2
+ * - supervisorPositionId (Number): The ID of the supervisor position.
+ * - supervisedPositionId (Number): The ID of the supervised position.
+ */
+export const insertHierarchyQuery = `
+    INSERT INTO hierarchy (
+        supervisorPositionId,
+        supervisedPositionId
+    )
+    VALUES (?, ?);
+`;

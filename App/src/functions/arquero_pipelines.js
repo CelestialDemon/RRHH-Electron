@@ -230,6 +230,16 @@ export function addIdAndSearchColumnsToTable(aqTable, caseSensitive = false) {
   // columns that will be used to build the _search string, all except from those two actually.
   const dataCols = cols.filter(c => c !== '_id' && c !== '_search');
 
+  // aq.from([]) drops the source schema. Preserve it explicitly so callbacks
+  // can still validate and insert into a freshly loaded, empty table.
+  if (typeof aqTable.numRows === 'function' && aqTable.numRows() === 0) {
+    const outputCols = [...cols];
+    if (!hasId) outputCols.push('_id');
+    if (!hasSearch && !caseSensitive) outputCols.push('_search');
+
+    return aq.table(Object.fromEntries(outputCols.map(columnName => [columnName, []])));
+  }
+
   // we do it like this with vanilla JS, because aq.escape is just not allowed in the browser.
   // so to keep this as smooth as posible in the browser, we will make it vanillaJS for now.
   const rows = aqTable.objects().map((row, idx) => {

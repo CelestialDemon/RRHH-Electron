@@ -167,10 +167,12 @@ export async function deletePositionsQueryParams(positionId, commit = false){
         const deletePositionRequirmentsQueryParams = deleteQueries.deletePositionRequirementsForPositionIdQueryParams(positionId);
         const deleteEmployeePositionsQueryParams = deleteQueries.deleteEmployeePositionsForPositionIdQueryParams(positionId);
         const deletePositionsQueryParams = deleteQueries.deletePositionsForPositionIdQueryParams(positionId);
+        const deleteHierarchyQueryParams = deleteQueries.deleteHierarchyForSupervisorOrSupervisedPositionIdQueryParams(positionId);
 
         queryParamsArray.push(deletePositionRequirmentsQueryParams);
         queryParamsArray.push(deleteEmployeePositionsQueryParams);
         queryParamsArray.push(deletePositionsQueryParams);
+        queryParamsArray.push(deleteHierarchyQueryParams);
         
     }catch(err){
         return catchFail(functionName, err?.message?? 'Unknown error');

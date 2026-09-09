@@ -507,7 +507,7 @@ export function getSupervisedPositionIdsQueryParams(employeeId){
 export function getHierarchyPositionDetailsQueryParams(){
     const functionName = 'getHierarchyPositionDetailsQueryParams';
 
-    const queryParams = {sql: queries.hierarchyPositionDetailsQuery, params: []};
+    const queryParams = {sql: queries.getHierarchyPositionDetailsQuery, params: []};
     if (!isValidQueryParams(queryParams)) return fail(functionName, 'queryParams generated do not match the SQL parameter placeholders.');
 
     return {ok: true, data: queryParams};
@@ -534,7 +534,7 @@ export function getHierarchyPositionDetailsBySupervisorPositionQueryParams(emplo
         return catchFail(functionName, err?.message);
     }
 
-    const queryParams = {sql: queries.hierarchyPositionDetailsBySupervisorPositionQuery, params: [employeeId]};
+    const queryParams = {sql: queries.getHierarchyPositionDetailsBySupervisorPositionQuery, params: [employeeId]};
     if (!isValidQueryParams(queryParams)) return fail(functionName, 'queryParams generated do not match the SQL parameter placeholders.');
 
     return {ok: true, data: queryParams};
@@ -562,7 +562,7 @@ export function getSupervisedEmployeeSkillMatrixWithoutEmployeeIdsQueryParams(em
         return catchFail(functionName, err?.message);
     }
 
-    const queryParams = {sql: queries.supervisedEmployeeSkillMatrixWithoutEmployeeIdsQuery, params: [employeeId]};
+    const queryParams = {sql: queries.getSupervisedEmployeeSkillMatrixWithoutEmployeeIdsQuery, params: [employeeId]};
     if (!isValidQueryParams(queryParams)) return fail(functionName, 'queryParams generated do not match the SQL parameter placeholders.');
 
     return {ok: true, data: queryParams};
@@ -590,10 +590,10 @@ export function getSupervisedEmployeeSkillMatrixWithEmployeeIdsQueryParams(posit
     try{
         positionIds = normalizeIntegerList(positionIds, 'positionIds');
     }catch(err){
-        return catchFail(functionName, err?.message);
+        return catchFail(functionName, err?.message);   
     }
 
-    const queryParams = {sql: queries.supervisedEmployeeSkillMatrixWithEmployeeIdsQuery, params: [positionIds]};
+    const queryParams = {sql: queries.getSupervisedEmployeeSkillMatrixWithEmployeeIdsQuery, params: [positionIds]};
     if (!isValidQueryParams(queryParams)) return fail(functionName, 'queryParams generated do not match the SQL parameter placeholders.');
 
     return {ok: true, data: queryParams};

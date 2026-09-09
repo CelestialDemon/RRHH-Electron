@@ -502,3 +502,37 @@ export function insertPlantQueryParams(plantCode, plantName, country, city) {
 };
 
 
+/**
+ * Function to get the query parameters for inserting a hierarchy relationship in the 'hierarchy' table.
+ * @param {String | Number} supervisorPositionId id of the supervisor position.
+ * @param {String | Number} supervisedPositionId id of the supervised position.
+ * @returns {ok: return, data: Object<{sql: String, params: Array}>} standard response for sync functions.
+ */
+export function insertHierarchyQueryParams(supervisorPositionId, supervisedPositionId){
+    const functionName = `insertHierarchyQueryParams`;
+
+    // validate the input parameters
+    if (!isNonEmptyString(supervisorPositionId) && !isNumeric(supervisorPositionId)) {
+        return fail(functionName, "Invalid input: supervisorPositionId must be a non-empty string or numeric value.");
+    }
+    if (!isNonEmptyString(supervisedPositionId) && !isNumeric(supervisedPositionId)) {
+        return fail(functionName, "Invalid input: supervisedPositionId must be a non-empty string or numeric value.");
+    }
+
+    try{
+        supervisorPositionId = isNumeric(supervisorPositionId)? supervisorPositionId : Number(supervisorPositionId);
+        supervisedPositionId = isNumeric(supervisedPositionId)? supervisedPositionId : Number(supervisedPositionId);
+    }catch(err){
+        return catchFail(functionName, `Failed to normalize the hierarchy parameters. ${err?.message ?? "Unknown error"}`);
+    };
+
+    // generate the query parameters for inserting a hierarchy relationship
+    const queryParams = {sql: queries.insertHierarchyQuery, params: [supervisorPositionId, supervisedPositionId]};
+
+    if (!isValidQueryParams(queryParams)) {
+        return fail(functionName, "queryParams generated do not match the SQL parameter placeholders.");
+    }
+
+    return {ok: true, data: queryParams};
+};
+

@@ -364,12 +364,14 @@ SELECT
     supervisorPosition.positionName AS supervisorPositionName,
     supervisorDepartment.departmentId AS supervisorDepartmentId,
     supervisorDepartment.departmentName AS supervisorDepartmentName,
+    supervisorPlant.plantCode AS supervisorPlantCode,
     supervisorPlant.country AS supervisorCountry,
 
     h.supervisedPositionId,
     supervisedPosition.positionName AS supervisedPositionName,
     supervisedDepartment.departmentId AS supervisedDepartmentId,
     supervisedDepartment.departmentName AS supervisedDepartmentName,
+    supervisedPlant.plantCode AS supervisedPlantCode,
     supervisedPlant.country AS supervisedCountry
 
 FROM hierarchy AS h

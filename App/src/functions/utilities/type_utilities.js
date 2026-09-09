@@ -384,7 +384,7 @@ export function checkTypesArray(valueArray, specArray, context = '') {
 
 
 /**
- * Function to normalize the extension of a file
+ * Function to `normalize` the extension of a file
  * Function trims the string, replaces the '.' for '' and puts the string to lowercase
  * @param {String} extension extension 
  * @returns extension normalized
@@ -405,6 +405,19 @@ export function normalizeText(text){
     return typeof text === "string" ? text.trim().toLowerCase() : "";
 }; 
 
+
+/**
+ * Fuction to validate that a value is a non-empty string.
+ * @param {any} value Value to validate as a non-empty string.
+ * @param {String} fieldName Name of the field for error messages.
+ * @returns {String} Trimmed non-empty string.
+ */
+export function requireNonEmptyString(value, fieldName = "value") {
+    if (!isNonEmptyString(value)) {
+        throw new Error(`${fieldName} must be a non-empty string.`);
+    }
+    return value.trim();
+};
 
 
 /**

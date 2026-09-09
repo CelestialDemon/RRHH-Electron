@@ -38,6 +38,7 @@ import { getQueryParamFromOperation, getQueryParamsByTableId } from '../../opera
 import { removeOpFromBuffer } from '../../utilities/operation_utilities.js';
 import { isLeftClick, isRightClick } from '../../utilities/event_utilities.js';
 import { runTableHooks } from '../../utilities/hook_utilities.js';
+import { getCellFilterTargets } from '../../utilities/filter_instruction_utilities.js';
 
 import { commitPendingMutableOpsForTable } from '../actions/commit_callbacks.js';
 
@@ -76,7 +77,7 @@ function reRenderLoadedBaseTables(targetTableIds, tablesStates, tableData, regis
 
 /**
  * Function to assign as a callback to a table.
- * Function selects new rows + datacells of columns that appear as keys in the filterInstructions object + log style and filter operations.
+ * Selects rows and mapped source cells, and logs filters using the target column names.
  * Function selects new rows + datacells ... .... .... ... .... + unselects previously selected rows and datacells + logs filter and style operations.
  * Function unselects the row and datacell if it was previously selected + logs the op.eration.
  * 
@@ -89,14 +90,13 @@ function reRenderLoadedBaseTables(targetTableIds, tablesStates, tableData, regis
  * For Tabulator rowClick this is usually [e, row].
  * @param {object} ctx that contains the required variables for the callback.
  * @param {String} ctx.sourceTableId Id of the table that will be the source of the filter application via the selection of the rows.
- * @param {object} ctx.filterInstructions Object that has the has the columnName where the filter should be applied as a key and the targetFilterTableId as a value.
+ * @param {Object<string, Object<string, string>>} ctx.filterInstructions { targetTableId: { sourceColName: targetColName } }.
  * @param {object} ctx.tablesStates Object that has the actual value of the data and where we can log the operations.
  * @param {object} ctx.tableData Object that has the information of which tables are base tables and which tables are views.
  * @param {object} ctx.tableClasses Object that has the CSS classes of the tables for the rendering process.
  * @param {object} ctx.options Shared render options. Table-specific options may
  * contain hooks that listen to "afterStyleApplication".
- * {MGFSite: targetFilterTableId, 
- * ProjectCode: targetFilterTableId}
+ * Example: { targetTable: { MGFSite: "site", ProjectCode: "projectCode" } }.
  * If this object is empty, just return. (Operation can't be done).
  * This will generate two operation -> 3 style operations (selection of the row + specific selection of the datacells) + 2 filter operations. 
  * @returns {Promise<{ok: true} | {ok: false, error: {message: string}}>}
@@ -131,19 +131,11 @@ export async function selectRowAndApplyCellFilters(eventArgs, ctx) {
     };
   }
 
-  // check filterInstructions
-  if (!isObject(filterInstructions)){
-    return {
-      ok: false,
-      error: { message: `Error in [selectRowAndApplyCellFilters]: filterInstructions must be a plain object` },
-    };
-  }
+  const filterTargetsResult = getCellFilterTargets(filterInstructions);
+  if (!filterTargetsResult.ok) return filterTargetsResult;
+  const filterTargetsBySource = filterTargetsResult.data;
 
-  // columns to filter on, e.g. ["MGFSite", "ProjectCode"].
-  const filterColumns = Object.keys(filterInstructions);
-  const filterColSet = new Set(filterColumns);
-
-  if (filterColumns.length === 0) return { ok: true }; // no work to do
+  if (filterTargetsBySource.size === 0) return { ok: true }; // no work to do
 
   // get Tabulator table
   const table = row.getTable?.();
@@ -211,19 +203,10 @@ export async function selectRowAndApplyCellFilters(eventArgs, ctx) {
       add(makeRemoveCellStyleOp(groupId, opId, tableId, rowKey, colKey));
 
       // log filter removal if this cell is one of the filter columns
-      if (filterColSet.has(colKey)) {
-        const targetTableIds = Array.isArray(filterInstructions[colKey]) ? filterInstructions[colKey] : [filterInstructions[colKey]];
-        if (targetTableIds && targetTableIds.length > 0){
-          for (const targetTableId of targetTableIds) {
-            if (typeof targetTableId === "string" && targetTableId.trim().length > 0) {
-              // get the opId 
-              const opId = tablesStates.getOpCounter();
-              // validate it is a number 
-              if (!isNumeric(opId)) return {ok: false, error: {message: `Error in "selectRowAndApplyCellFilters" helper clearRowSelection: invalid opId`}};
-              add(makeRemoveCellFilterToTargetTableOp(groupId, opId, sourceTableId, targetTableId, colKey));
-            }
-          }
-        }
+      for (const { targetTableId, targetColumn } of filterTargetsBySource.get(colKey) ?? []) {
+        const opId = tablesStates.getOpCounter();
+        if (!isNumeric(opId)) return {ok: false, error: {message: `Error in "selectRowAndApplyCellFilters" helper clearRowSelection: invalid opId`}};
+        add(makeRemoveCellFilterToTargetTableOp(groupId, opId, sourceTableId, targetTableId, targetColumn));
       }
     }
 
@@ -255,11 +238,8 @@ export async function selectRowAndApplyCellFilters(eventArgs, ctx) {
       // get the column of the cell
       const colKey = cell?.getField?.();
       if (!colKey) continue;
-      if (!filterColSet.has(colKey)) continue;
-
-      // get table id from the table instructions. 
-      const targetTableIds = Array.isArray(filterInstructions[colKey]) ? filterInstructions[colKey] : [filterInstructions[colKey]];
-      if (!targetTableIds || targetTableIds.length === 0) continue;
+      const filterTargets = filterTargetsBySource.get(colKey);
+      if (!filterTargets) continue;
       
       // get the HTML element of the cell to add the class.
       const el = cell.getElement?.();
@@ -276,10 +256,8 @@ export async function selectRowAndApplyCellFilters(eventArgs, ctx) {
       const valueNorm = normalizeValue(valueRaw);
 
       // log filter set (specific per column)
-      for (const targetTableId of targetTableIds) {
-        if (typeof targetTableId === "string" && targetTableId.trim().length > 0) {
-          add(makeSetCellFilterToTargetTableOp(groupId, tablesStates.getOpCounter(), sourceTableId, targetTableId, valueNorm, valueRaw, colKey));
-        }
+      for (const { targetTableId, targetColumn } of filterTargets) {
+        add(makeSetCellFilterToTargetTableOp(groupId, tablesStates.getOpCounter(), sourceTableId, targetTableId, valueNorm, valueRaw, targetColumn));
       }
     }
 
@@ -365,7 +343,7 @@ export async function selectRowAndApplyCellFilters(eventArgs, ctx) {
 
   // reRender the target tables.
   // Defer to next tick to avoid rebuilding Tabulator while it is still resolving the current click event target.
-  const targetTableIds = new Set(Object.values(filterInstructions).flat().filter(tid => typeof tid === "string" && tid.trim().length > 0));
+  const targetTableIds = new Set(Object.keys(filterInstructions));
   setTimeout(() => {
     try {
       utils.unwrapSync(reRenderLoadedBaseTables(targetTableIds, tablesStates, tableData, registry, options));
@@ -405,11 +383,7 @@ export async function selectRowAndApplyCellFilters(eventArgs, ctx) {
  * For Tabulator rowClick this is usually [e, row].
  * @param {object} ctx context that contains the required variables for the callback.
  * @param {String} ctx.sourceTableId Id of the table that will be the source of the filter application via the selection of the rows.
- * @param {object} ctx.filterInstructions Object that has the columnName where the filter should be applied as a key and the targetFilterTableId as a value.
- * { 
- *   MGFSite: targetFilterTableId, 
- *   ProjectCode: targetFilterTableId
- * }
+ * @param {Object<string, Object<string, string>>} ctx.filterInstructions { targetTableId: { sourceColName: targetColName } }.
  * @param {object} ctx.tablesStates Object that has the actual value of the data and where we can log the operations.
  * @param {object} ctx.tablesData Object that has the information of which tables are base tables and which tables are views.
  * @param {object} ctx.registry Object that has the registry of the tables and other components.
@@ -460,15 +434,9 @@ export async function toggleRowSelectionContext(eventArgs, ctx) {
   // table of the clicked table must be the same as the one in the 
   if (tableId !== sourceTableId) return { ok: true };
 
-  // prepare filter columns set
-  if (!isObject(filterInstructions)) {
-    return {
-      ok: false,
-      error: { message: `Error in [toggleRowSelectionContext]: filterInstructions must be a plain object` },
-    };
-  }
-  // get the filter columns
-  const filterColumns = new Set(Object.keys(filterInstructions));
+  const filterTargetsResult = getCellFilterTargets(filterInstructions);
+  if (!filterTargetsResult.ok) return filterTargetsResult;
+  const filterTargetsBySource = filterTargetsResult.data;
 
   // create a groupId for this atomic operation
   const groupId = (crypto?.randomUUID?.() || `${Date.now()}-${Math.random()}`);
@@ -497,10 +465,10 @@ export async function toggleRowSelectionContext(eventArgs, ctx) {
       const cells = Array.isArray(row.getCells?.()) ? row.getCells() : [];
       for (const cell of cells) {
         const el = cell?.getElement?.();
-        if (!el || !el.classList?.contains("selected")) continue;
+        if (!el || !el.classList?.contains("tabulator-selected")) continue;
 
         // remove UI class
-        try { el.classList.remove("selected"); } catch (_) {}
+        try { el.classList.remove("tabulator-selected"); } catch (_) {}
 
         const colKey = cell.getField?.();
         if (!colKey) continue;
@@ -509,50 +477,20 @@ export async function toggleRowSelectionContext(eventArgs, ctx) {
         add(makeRemoveCellStyleOp(groupId, tablesStates.getOpCounter(), tableId, rowKey, colKey));
 
         // log filter removal only if this column is a filter column
-        if (filterColumns.has(colKey)) {
-          const targetTableIds = filterInstructions[colKey];
-          if (Array.isArray(targetTableIds) && targetTableIds.length > 0) {
-            for (const targetTableId of targetTableIds) {
-              if (typeof targetTableId === "string" && targetTableId.trim().length > 0) {
-                add(makeRemoveCellFilterToTargetTableOp(groupId, tablesStates.getOpCounter(), sourceTableId, targetTableId, colKey));
-              }
-            }
-          }
+        for (const { targetTableId, targetColumn } of filterTargetsBySource.get(colKey) ?? []) {
+          add(makeRemoveCellFilterToTargetTableOp(groupId, tablesStates.getOpCounter(), sourceTableId, targetTableId, targetColumn));
         }
       }
 
-      // push ops
-      if (newOps.length > 0) tablesStates.op.push(...newOps);
-
-      // Row was deselected and any selected cells/filters were cleared. Trigger
-      // post-style hooks before returning so dependent UI reflects the cleared state.
-      await utils.unwrap(runTableHooks(options, tableId, "afterStyleApplication", {
-        eventArgs,
-        row,
-        table,
-        tableId,
-        sourceTableId,
-        filterInstructions,
-        operations: newOps,
-        appliedFilters: true,
-        groupId,
-        tablesStates,
-        tableData,
-        registry,
-        tableClasses,
-        options
-      }));
-
-      return { ok: true };
+    } else {
+      // Case 2: row not selected -> select it + log row style op
+      row.select?.();
+      add(makeSetRowStyleOp(groupId, tablesStates.getOpCounter(), tableId, rowKey));
     }
-
-    // Case 2: row not selected -> select it + log row style op
-    row.select?.();
-    add(makeSetRowStyleOp(groupId, tablesStates.getOpCounter(), tableId, rowKey));
 
     if (newOps.length > 0) tablesStates.op.push(...newOps);
 
-    // Row selection style has been logged. Hooks can now update dependent UI
+    // Row selection and filter changes have been logged. Hooks can update dependent UI
     // such as the summary panel using the current Tabulator selection state.
     await utils.unwrap(runTableHooks(options, tableId, "afterStyleApplication", {
       eventArgs,
@@ -562,7 +500,7 @@ export async function toggleRowSelectionContext(eventArgs, ctx) {
       sourceTableId,
       filterInstructions,
       operations: newOps,
-      appliedFilters: false,
+      appliedFilters: isSelected,
       groupId,
       tablesStates,
       tableData,
@@ -573,7 +511,7 @@ export async function toggleRowSelectionContext(eventArgs, ctx) {
 
     // define a variable of tableIds to re-render.
     // Defer to next tick to avoid Tabulator row/cell target lookup issues during active event dispatch.
-    const targetTableIds = new Set(Object.values(filterInstructions).flat().filter(tid => typeof tid === "string" && tid.trim().length > 0));
+    const targetTableIds = new Set(Object.keys(filterInstructions));
     setTimeout(() => {
       try {
         utils.unwrapSync(reRenderLoadedBaseTables(targetTableIds, tablesStates, tableData, registry, options));

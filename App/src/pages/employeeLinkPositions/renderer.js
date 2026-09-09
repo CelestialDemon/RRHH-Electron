@@ -14,7 +14,7 @@ import { cssClasses } from "./tables_info.js";
 import * as commitCallbacks from "../../functions/callbacks/actions/commit_callbacks.js";
 import * as dataLoadCallbacks from "../../functions/callbacks/actions/data_load_callbacks.js";
 import * as menuCallbacks from "../../functions/callbacks/ui/menus.js";
-import { gridBehaviorProfiles, filterInstructionsEmployeeTable } from './table_behavior_profiles.js';
+import { gridBehaviorProfiles, filterInstructionsTableEmployees } from './table_behavior_profiles.js';
 import { registry } from "./grid_registry.js"; 
 import { bindHistoryShortcuts } from "../../functions/binders/history_binder.js";
 import { bindThemeElement } from '../../functions/binders/icon_binders.js';
@@ -137,7 +137,7 @@ let behaviorsEmployeeTable = {
         tableId: employeesTableId,
         sourceTableId: employeesTableId,
         sourceBaseTableId: employeesTableId,
-        filterInstructions: filterInstructionsEmployeeTable,
+        filterInstructions: filterInstructionsTableEmployees,
         tablesStates,
         tableData,
         blockedCols : [],

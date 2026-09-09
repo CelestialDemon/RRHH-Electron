@@ -102,20 +102,21 @@ function getDeletePositionBatch(deleteQueryParamsResult, rowLabel) {
  * Workflow:
  * 
  * (since the  only table that the UI is going to show is 'positions', we only need to update its state and can ignore the states of the other tables 
- * in the database that are dependent. For this reason, the state in tablesStates of 'employeesTable' and 'positionRequirementsTable' can be ignored BECAUSE we 
+ * in the database that are dependent. For this reason, the state in tablesStates of 'employeesTable' and 'positionRequirementsTable' and 'hierarchy' can be ignored BECAUSE we 
  * are storing the sql operation that will perform the change), and on the execution of the change, the dependent tables will also be updated properly.
  * 
  * 1. Stops the click event and validates the shared table state and basic parameter variables.
  * 2. Positions table contains the following columns: `positionId`, `positionName`, `departmentId`.      (this is the only table that will be mutated directly).
  * 3. Employee positions table contains the following columns: `employeeId`, `positionId`       (won't be mutated but in the database, it is affected).
- * 4. Position Requirements table contains the following fields: `positionRequirementId`, `positionId`, `requirement`.      (won't be mutated but in the database, it is affected).
- * 5. Get the selected rows from the positions table that are selected.
- * 6. Get the corresponding positionId's.
- * 7. Create an operation groupId.
- * 8. Call a function that stores the sql operations in order into a batch.
- * 9. Remove the selected registers from the positions table.
- * 10. Once the operations are logged, try to perform the updateTableOnTableStates or perform the operation directly
- * 11. If the updating and filtering/removal works well, we continue, otherwise, we remove all the operations with that groupId and updateTableOnTableStates() -> keeps the state.
+ * 4. Hierarchy table contains the following columns: `supervisorPositionId`, `supervisedPositionId`       (won't be mutated but in the database, it is affected).
+ * 6. Position Requirements table contains the following fields: `positionRequirementId`, `positionId`, `requirement`.      (won't be mutated but in the database, it is affected).
+ * 7. Get the selected rows from the positions table that are selected.
+ * 8. Get the corresponding positionId's.
+ * 9. Create an operation groupId.
+ * 10. Call a function that stores the sql operations in order into a batch.
+ * 11. Remove the selected registers from the positions table.
+ * 12. Once the operations are logged, try to perform the updateTableOnTableStates or perform the operation directly
+ * 13. If the updating and filtering/removal works well, we continue, otherwise, we remove all the operations with that groupId and updateTableOnTableStates() -> keeps the state.
  * 
  * @param {MouseEvent} e click event from the remove button in the skills table.
  * @param {String} positionsTableId id of the loaded positions table in `tablesStates`, `tableData`, and the grid registry.

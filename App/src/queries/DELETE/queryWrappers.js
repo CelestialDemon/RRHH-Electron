@@ -460,3 +460,126 @@ export function deleteSkillGroupByIdQueryParams(skillGroupId) {
     const queryParams = {sql: queries.deleteSkillGroupByIdQuery, params: [skillGroupId]};
     return {ok: true, data: queryParams};
 }
+
+
+/**
+ * Build query params to delete a single hierarchy edge by its composite primary key.
+ *
+ * hierarchy uses (supervisorPositionId, supervisedPositionId) as its composite primary key,
+ * so both identifiers are required to remove exactly one relationship without affecting siblings.
+ *
+ * @param {String | Number} supervisorPositionId positions.positionId value for the manager side of the relationship. Numeric strings are converted to numbers.
+ * @param {String | Number} supervisedPositionId positions.positionId value for the subordinate side of the relationship. Numeric strings are converted to numbers.
+ * @returns {{ok: true, data: {sql: String, params: [Number, Number]}} | {ok: false, error: {message: String}}} standard response with DELETE SQL and params ordered as [supervisorPositionId, supervisedPositionId].
+ */
+export function deleteHierarchyForSupervisorAndSupervisedPositionIdQueryParams(supervisorPositionId, supervisedPositionId) {
+    const functionName = "deleteHierarchyForSupervisorAndSupervisedPositionIdQueryParams";
+
+    if (!isNumericLike(supervisorPositionId)) {
+        return fail(functionName, 'supervisorPositionId must be a numeric variable, a string convertible to a number, or a non-empty string.');
+    }
+    if (!isNumericLike(supervisedPositionId)) {
+        return fail(functionName, 'supervisedPositionId must be a numeric variable, a string convertible to a number, or a non-empty string.');
+    }
+
+    try {
+        supervisorPositionId = isNumeric(supervisorPositionId) ? supervisorPositionId : Number(supervisorPositionId);
+        supervisedPositionId = isNumeric(supervisedPositionId) ? supervisedPositionId : Number(supervisedPositionId);
+    } catch (err) {
+        return catchFail(functionName, err?.message);
+    }
+
+    const queryParams = {
+        sql: queries.deleteHierarchyForSupervisorAndSupervisedPositionIdQuery,
+        params: [supervisorPositionId, supervisedPositionId]
+    };
+
+    return {ok: true, data: queryParams};
+}
+
+
+/**
+ * Build query params to delete all hierarchy edges where either side matches the supplied position ID.
+ *
+ * This is the OR variant for deleting all relationships involving a specific position, regardless of
+ * whether it appears as the supervisor or the supervised member.
+ *
+ * @param {String | Number} positionId positions.positionId value to match on the supervisor side. Numeric strings are converted to numbers.
+ * @returns {{ok: true, data: {sql: String, params: [Number, Number]}} | {ok: false, error: {message: String}}} standard response with DELETE SQL and params ordered as [supervisorPositionId, supervisedPositionId].
+ */
+export function deleteHierarchyForSupervisorOrSupervisedPositionIdQueryParams(positionId) {
+    const functionName = "deleteHierarchyForSupervisorOrSupervisedPositionIdQueryParams";
+
+    if (!isNumericLike(positionId)) {
+        return fail(functionName, 'positionId must be a numeric variable, a string convertible to a number, or a non-empty string.');
+    }
+
+    try {
+        positionId = isNumeric(positionId) ? positionId : Number(positionId);
+    } catch (err) {
+        return catchFail(functionName, err?.message);
+    }
+
+    const queryParams = {
+        sql: queries.deleteHierarchyForSupervisorOrSupervisedPositionIdQuery,
+        params: [positionId, positionId]
+    };
+
+    return {ok: true, data: queryParams};
+}
+
+
+/**
+ * Build query params to delete every hierarchy edge where the supplied position is the supervised member.
+ *
+ * @param {String | Number} supervisedPositionId positions.positionId value to match in the supervisedPositionId column. Numeric strings are converted to numbers.
+ * @returns {{ok: true, data: {sql: String, params: [Number]}} | {ok: false, error: {message: String}}} standard response with DELETE SQL and params ordered as [supervisedPositionId].
+ */
+export function deleteHierarchyForSupervisedPositionIdQueryParams(supervisedPositionId) {
+    const functionName = "deleteHierarchyForSupervisedPositionIdQueryParams";
+
+    if (!isNumericLike(supervisedPositionId)) {
+        return fail(functionName, 'supervisedPositionId must be a numeric variable, a string convertible to a number, or a non-empty string.');
+    }
+
+    try {
+        supervisedPositionId = isNumeric(supervisedPositionId) ? supervisedPositionId : Number(supervisedPositionId);
+    } catch (err) {
+        return catchFail(functionName, err?.message);
+    }
+
+    const queryParams = {
+        sql: queries.deleteHierarchyForSupervisedPositionIdQuery,
+        params: [supervisedPositionId]
+    };
+
+    return {ok: true, data: queryParams};
+}
+
+
+/**
+ * Build query params to delete every hierarchy edge where the supplied position is the supervisor.
+ *
+ * @param {String | Number} supervisorPositionId positions.positionId value to match in the supervisorPositionId column. Numeric strings are converted to numbers.
+ * @returns {{ok: true, data: {sql: String, params: [Number]}} | {ok: false, error: {message: String}}} standard response with DELETE SQL and params ordered as [supervisorPositionId].
+ */
+export function deleteHierarchyForSupervisorPositionIdQueryParams(supervisorPositionId) {
+    const functionName = "deleteHierarchyForSupervisorPositionIdQueryParams";
+
+    if (!isNumericLike(supervisorPositionId)) {
+        return fail(functionName, 'supervisorPositionId must be a numeric variable, a string convertible to a number, or a non-empty string.');
+    }
+
+    try {
+        supervisorPositionId = isNumeric(supervisorPositionId) ? supervisorPositionId : Number(supervisorPositionId);
+    } catch (err) {
+        return catchFail(functionName, err?.message);
+    }
+
+    const queryParams = {
+        sql: queries.deleteHierarchyForSupervisorPositionIdQuery,
+        params: [supervisorPositionId]
+    };
+
+    return {ok: true, data: queryParams};
+}
