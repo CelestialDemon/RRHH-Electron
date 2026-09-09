@@ -163,7 +163,6 @@ SELECT
     ep.employeeId,
     ep.positionId,
     p.positionName,
-    d.departmentId,
     d.departmentName,
     pl.plantCode,
     ep.specifications

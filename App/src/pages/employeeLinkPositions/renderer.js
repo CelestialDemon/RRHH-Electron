@@ -21,6 +21,10 @@ import { bindThemeElement } from '../../functions/binders/icon_binders.js';
 import { loadTheme } from '../../functions/utilities/theme_utilities.js';
 import { iconsTheme } from "../../../src/pages/theme.js"; 
 import { bindRemoveFiltersForTableId } from "../../functions/callbacks/actions/filters_callbacks.js";
+import {
+  bindLinkEmployeeToPosition,
+  bindUnlinkEmployeeToPosition
+} from "./binders/binders.js";
 
 import * as selectQueries from "../../queries/SELECT/queryWrappers.js";
 
@@ -75,6 +79,43 @@ const employeePositionsViewTableContainerId = `${employeePositionsViewTableId}Co
 // filter removals
 const removeFiltersEmployeesId = `${employeesTableId}RemoveFilters`;
 const removeFiltersPositionsId = `${positionsTableId}RemoveFilters`;
+
+// ids of the employee-position link controls
+const linkButtonId = "linkButton";
+const unlinkButtonId = "unlinkButton";
+
+const employeePositionDetailColumns = [
+  "employeeId",
+  "positionId",
+  "positionName",
+  "departmentName",
+  "plantCode",
+  "specifications"
+];
+
+/**
+ * Preserve the joined employee-position schema when the query returns no rows.
+ * The callbacks need the composite key columns and use the remaining columns to
+ * build rows that can be rendered immediately before the changes are committed.
+ *
+ * @param {Object} context After-table-loading hook context.
+ * @param {Object} context.table Freshly loaded Arquero table.
+ * @returns {{ok: true, data: Object} | {ok: false, error: {message: String}}}
+ */
+function restoreEmptyEmployeePositionSchema({table: employeePositionTable} = {}) {
+  if (!employeePositionTable || typeof employeePositionTable.columnNames !== "function" || typeof employeePositionTable.numRows !== "function") {
+    return {ok: false, error: {message: "Loaded employee-position state must be an Arquero table."}};
+  }
+
+  const columnNames = employeePositionTable.columnNames();
+  const hasCompositeKey = columnNames.includes("employeeId") && columnNames.includes("positionId");
+  if (employeePositionTable.numRows() > 0 || hasCompositeKey) {
+    return {ok: true, data: employeePositionTable};
+  }
+
+  const emptyColumns = Object.fromEntries(employeePositionDetailColumns.map(columnName => [columnName, []]));
+  return {ok: true, data: aq.table(emptyColumns)};
+}
 
 // tableData element to declare possible variations.
 export const tableData = {
@@ -234,6 +275,14 @@ const options = {
 
   [positionsTableId]: optionsPositionsTable,
   [employeesTableId]: optionsEmployeeTable,
+  [employeePositionsTableId]: {
+    hooks: [
+      {
+        when: ["afterTableLoading"],
+        callback: restoreEmptyEmployeePositionSchema
+      }
+    ]
+  },
   [employeePositionsViewTableId]: optionsEmployeePositionsViewTable
 };
 
@@ -650,4 +699,34 @@ try{
   utils.unwrapSync(bindRemoveFiltersForTableId(removeFiltersPositionsId, positionsTableId, tablesStates, tableData, registry, syncElements, options));
 }catch(err){
   console.error(`Error binding remove filters button: ${err?.message ?? 'Unknown error'}`);
+}
+
+try {
+  utils.unwrapSync(bindLinkEmployeeToPosition(
+    linkButtonId,
+    employeesTableId,
+    positionsTableId,
+    employeePositionsTableId,
+    tablesStates,
+    registry,
+    tableData,
+    options
+  ));
+} catch (err) {
+  console.error(`Error binding employee-position link button: ${err?.message ?? "Unknown error"}`);
+}
+
+try {
+  utils.unwrapSync(bindUnlinkEmployeeToPosition(
+    unlinkButtonId,
+    employeesTableId,
+    positionsTableId,
+    employeePositionsTableId,
+    tablesStates,
+    registry,
+    tableData,
+    options
+  ));
+} catch (err) {
+  console.error(`Error binding employee-position unlink button: ${err?.message ?? "Unknown error"}`);
 }

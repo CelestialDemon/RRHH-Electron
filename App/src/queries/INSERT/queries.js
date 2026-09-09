@@ -76,6 +76,23 @@ export const insertPositionQuery = `
 
 
 /**
+ * Insert a employee positions record into the employeePositions table.
+ * Number of parameters: 3
+ * - employeeId (String): The ID of the employee.
+ * - positionId (String): The ID of the position.
+ * - specifications (String): Any additional specifications for the employee position. (optional parameter)
+ */
+export const insertEmployeePositionQuery = `
+    INSERT INTO employeePositions (
+        employeeId,
+        positionId, 
+        specifications
+    )
+    VALUES (?, ?, ?);
+`; 
+
+
+/**
  * Insert a score into the scores table.
  * Number of parameters: 5
  * - employeeId (String): The ID of the employee for whom the score is being recorded.

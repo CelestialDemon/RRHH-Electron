@@ -260,6 +260,52 @@ export function insertPositionQueryParams(positionName, departmentId) {
 
 
 /**
+ * Function to generate the queryParams for the insertion of a new row into the employee_positions table.
+ * @param {String | Number} employeeId existing employees.employeeId value. Numeric values are converted to strings.
+ * @param {String | Number} positionId existing positions.positionId value. Numeric strings are converted to integers.
+ * @param {String} specifications optional specifications for the employee's position. Defaults to a single space if not provided or empty.
+ * @returns {{ok: true, data: {sql: String, params: [String, Number, String]}} | {ok: false, error: {message: String}}} standard response with INSERT SQL and params ordered as [employeeId, positionId, specifications].
+ */
+export function insertEmployeePositionQueryParams(employeeId, positionId, specifications) {
+    // define the functionName 
+    const functionName = `insertEmployeePositionQueryParams`;
+
+    // validate the employeeId, positionId, and specifications parameters
+    if (!isNonEmptyString(employeeId) && !isNumeric(employeeId)) {
+        return fail(functionName, "Invalid input: employeeId must be a non-empty string or numeric value.");
+    }
+    if (!isNumericLike(positionId)) {
+        return fail(functionName, "Invalid input: positionId must be a numeric value or a string convertible to a number.");
+    }
+    if (specifications !== undefined && specifications !== null && typeof specifications !== "string") {
+        return fail(functionName, "Invalid input: specifications must be a string when provided.");
+    }
+
+    try{
+        employeeId = normalizeIdentifierString(employeeId, "employeeId");
+        positionId = normalizeInteger(positionId, "positionId");
+        specifications = isNonEmptyString(specifications) ? specifications.trim() : " ";
+
+    }catch(err){
+        return catchFail(functionName, `Failed to normalize input parameters. ${err?.message ?? "Unknown error"}`);
+    };
+
+    const queryParams = {
+        sql: queries.insertEmployeePositionQuery,
+        params: [employeeId, positionId, specifications]
+    };
+    if (!isValidQueryParams(queryParams)) {
+        return fail(functionName, "queryParams generated do not match the SQL parameter placeholders.");
+    }
+
+    return {ok: true, data: queryParams};
+
+};
+
+
+
+
+/**
  * Build query params to insert a new score history row into the scores table.
  *
  * The database schema generates scores.scoreId automatically, defaults evaluationDate to the

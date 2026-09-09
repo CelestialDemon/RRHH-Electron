@@ -67,6 +67,18 @@ WHERE positionId = ?;
 
 
 /**
+ * Delete query for an employee position by both employee ID and position ID.
+ * Number of parameters: 2
+ * - employeeId (String): The employee identifier used to delete the specific employee position row.
+ * - positionId (Number): The position identifier used to delete the specific employee position row.
+ */
+export const deleteEmployeePositionsForEmployeeIdAndPositionIdQuery = `
+DELETE FROM employeePositions
+WHERE employeeId = ?
+  AND positionId = ?;
+`;
+
+/**
  * Delete query for position requirements associated with a skill ID.
  * Number of parameters: 1
  * - skillId (Number): The skill identifier used to delete related position requirement rows.

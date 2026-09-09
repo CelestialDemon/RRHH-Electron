@@ -1,4 +1,9 @@
-import { isNonEmptyString, isObject, isNumeric } from "../../functions/utilities/type_utilities.js";
+import {
+    isNonEmptyString,
+    isObject,
+    isNumeric,
+    isValidQueryParams,
+} from "../../functions/utilities/type_utilities.js";
 import * as queries from "./queries.js";
 
 // helpers for the parameter validation fails
@@ -14,6 +19,18 @@ const catchFail = (functionName, msg) => ({
 });
 
 const isNumericLike = (value) => isNumeric(value) || (isNonEmptyString(value) && Number.isFinite(Number(value)));
+
+const normalizeIdentifierString = (value, fieldName) => {
+    if (!isNonEmptyString(value) && !isNumeric(value)) throw new Error(`${fieldName} must be a non-empty string or numeric value.`);
+    return String(value).trim();
+};
+
+const normalizeInteger = (value, fieldName) => {
+    if (!isNumericLike(value)) throw new Error(`${fieldName} must be a numeric variable or a string convertible to a number.`);
+    const numericValue = isNumeric(value) ? value : Number(value);
+    if (!Number.isInteger(numericValue)) throw new Error(`${fieldName} must be an integer.`);
+    return numericValue;
+};
 
 
 
@@ -175,6 +192,45 @@ export function deleteEmployeePositionsForPositionIdQueryParams(positionId) {
     return {ok: true, data: queryParams};
 
 }; 
+
+
+/**
+ * Build query params to delete one employee-position assignment by its composite key.
+ *
+ * employeePositions uses (employeeId, positionId) as its composite primary key.
+ *
+ * @param {String | Number} employeeId employees.employeeId value. Numeric values are converted to strings.
+ * @param {String | Number} positionId positions.positionId value. Numeric strings are converted to integers.
+ * @returns {{ok: true, data: {sql: String, params: [String, Number]}} | {ok: false, error: {message: String}}} standard response with DELETE SQL and params ordered as [employeeId, positionId].
+ */
+export function deleteEmployeePositionsForEmployeeIdAndPositionIdQueryParams(employeeId, positionId) {
+    const functionName = "deleteEmployeePositionsForEmployeeIdAndPositionIdQueryParams";
+
+    if (!isNonEmptyString(employeeId) && !isNumeric(employeeId)) {
+        return fail(functionName, "employeeId must be a non-empty string or numeric value.");
+    }
+    if (!isNumericLike(positionId)) {
+        return fail(functionName, "positionId must be a numeric value or a string convertible to a number.");
+    }
+
+    try {
+        employeeId = normalizeIdentifierString(employeeId, "employeeId");
+        if (employeeId.length > 7) return fail(functionName, "employeeId cannot exceed 7 characters.");
+        positionId = normalizeInteger(positionId, "positionId");
+    } catch (err) {
+        return catchFail(functionName, err?.message);
+    }
+
+    const queryParams = {
+        sql: queries.deleteEmployeePositionsForEmployeeIdAndPositionIdQuery,
+        params: [employeeId, positionId]
+    };
+    if (!isValidQueryParams(queryParams)) {
+        return fail(functionName, "queryParams generated do not match the SQL parameter placeholders.");
+    }
+
+    return {ok: true, data: queryParams};
+}
 
 
 
