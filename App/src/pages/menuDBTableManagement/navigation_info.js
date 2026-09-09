@@ -81,6 +81,11 @@ export const navigationInfo = [
     },
     // card element with direct redirect to URL.
     {
+        cardId: "master-data-positions--card",
+        targetURL: "../positions/index.html"
+    },
+    // card element with direct redirect to URL.
+    {
         cardId: "link--department-to-skill--card",
         targetURL: "../departmentLinkSkills/index.html"
     }, 
@@ -89,6 +94,11 @@ export const navigationInfo = [
         cardId: "link--employee-to-position--card",
         targetURL: "../employeeLinkPositions/index.html"
     }, 
+    // card element with direct redirect to URL.
+    {
+        cardId: "link--hierarchy--card",
+        targetURL: "../hierarchy/index.html"
+    },
     // // card element with direct redirect to URL.
     // {
     //     cardId: "budget-qty-changes--card",

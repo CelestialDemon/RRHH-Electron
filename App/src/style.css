@@ -1525,6 +1525,10 @@ h6.table--title{
   color: var(--color-headings);
 }
 
+.card__header .icon--card-image{
+  filter: invert(1);
+}
+
 .card__header .icon--white--filter {
   filter: none;
 }
