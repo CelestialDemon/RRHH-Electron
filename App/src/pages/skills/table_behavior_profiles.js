@@ -8,6 +8,7 @@
 import { onlyCtrlClick, onlyNormalClick, delayClickUnlessDblclick, cancelClickThen } from "../../functions/utilities/callback_utilities.js";
 import * as gridCallbacks from "../../functions/callbacks/tables/grid_callbacks.js";
 import { unwrapSync } from "../../functions/utils.js";
+import { onDoubleClickSkillsTable } from "./callbacks/callbacks.js";
 
 // filter instructions should be declared from there to not make the init_table_UI function too narrow.
 // Format: { targetTableId: { sourceColName: targetColName } }.
@@ -47,6 +48,22 @@ export const gridBehaviorProfiles = {
             {name: "registry", type: "object"},
             {name: "options", type: "object", optional: true},
             {name: "onlyOnRightClick", type: "boolean", optional: true}
+          ]
+        }
+      ],
+      cellDblClick: [
+        {
+          key: "doubleClick_editSkill",
+          when: "normal",
+          callback: onDoubleClickSkillsTable,
+          ctxSpec: [
+            {name: "sourceTableId", type: "string", nonEmpty: true},
+            {name: "sourceBaseTableId", type: "string", nonEmpty: true},
+            {name: "tablesStates", type: "object", requiredKeys: ['op', 'getOpCounter']},
+            {name: "registry", type: "object"},
+            {name: "tableData", type: "object", requiredKeys: ['bases', 'views']},
+            {name: "blockedCols", type: "array", optional: true},
+            {name: "options", type: "object", optional: true}
           ]
         }
       ]

@@ -98,6 +98,12 @@ const optionsEmployeeCategories = {
     enabled: false,
     calculateFromColumns: false,
     explicitName: "Employee Categories Table"
+  },
+  columns: {
+    category: {
+      editable: true,
+      editor: "input"
+    }
   }
 };
 
@@ -340,4 +346,3 @@ try{
 }catch(err){
   console.error(`Error binding upload changes to database button: ${err?.message ?? 'Unknown error'}`);
 }
-

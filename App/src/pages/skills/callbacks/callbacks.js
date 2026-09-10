@@ -14,6 +14,7 @@ import { deleteSkillQueryParams } from "../../../functions/callbacks/actions/CRU
 import { reRenderTable } from "../../../functions/callbacks/actions/render_callbacks.js";
 import { makeRemoveRowOpForComposedTable } from "../../../functions/operations/generation/mutable_ops.js";
 import { updateTableOnTablesStates } from "../../../functions/operations/application/operation_application.js";
+import { createSingleFieldDoubleClickCallback } from "../../../functions/callbacks/tables/single_field_edit_callback.js";
 
 
 function createOperationGroupId() {
@@ -282,3 +283,12 @@ export async function onClickRemoveSkills(e, skillsTableId, tableData, tablesSta
 
     return {ok: true, data: {removedRows: operations.length, operations}};
 }
+
+
+export const onDoubleClickSkillsTable = createSingleFieldDoubleClickCallback({
+    functionName: "onDoubleClickSkillsTable",
+    databaseTableName: "skills",
+    idColumn: "skillId",
+    editableColumn: "skillName",
+    duplicateColumns: ["skillName", "skillGroup"]
+});

@@ -134,7 +134,7 @@ export const tableData = {
       sourceTableId: departmentSkillsTableId,
       containerId: departmentSkillsViewTableContainerId,
       render: true,
-      colsToShow: ["skillId", "departmentId", "skillName", "skillGroup"],
+      colsToShow: ["skillId", "departmentId", "skillName", "skillGroup", "requiredPeople"],
 
       // how this view is derived (actual column names)
       link: {
@@ -151,7 +151,7 @@ export const tableData = {
 // for the master table
 let behaviorsEmployeeTable = {
   enabled: true,
-  profiles: gridBehaviorProfiles,
+  profiles: gridBehaviorProfiles,   
   bindings: [
     { role: "targetTable", 
       ctx: { 

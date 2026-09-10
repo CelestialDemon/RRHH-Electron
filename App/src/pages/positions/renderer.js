@@ -289,9 +289,11 @@ for (const cfg of [csvDownloaderTable, excelDownloaderTable]) {
 
 try {
   const groupId = createOperationGroupId();
+  const positionsQueryParams = utils.unwrapSync(selectQueryWrappers.getAllPositionsQueryParams());
+
   await utils.unwrap(
-    manualDatabaseLoadFromTableName(
-      positionsTableId,
+    manualDatabaseLoadFromQuery(
+      positionsQueryParams,
       positionsTableId,
       tablesStates,
       tableData,

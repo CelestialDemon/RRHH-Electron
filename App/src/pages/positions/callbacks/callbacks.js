@@ -14,6 +14,7 @@ import { deletePositionsQueryParams } from "../../../functions/callbacks/actions
 import { reRenderTable } from "../../../functions/callbacks/actions/render_callbacks.js";
 import { makeRemoveRowOpForComposedTable } from "../../../functions/operations/generation/mutable_ops.js";
 import { updateTableOnTablesStates } from "../../../functions/operations/application/operation_application.js";
+import { createSingleFieldDoubleClickCallback } from "../../../functions/callbacks/tables/single_field_edit_callback.js";
 
 
 function createOperationGroupId() {
@@ -292,3 +293,12 @@ export async function onClickRemovePosition(e, positionsTableId, tableData, tabl
 
     return {ok: true, data: {removedRows: operations.length, operations}};
 };
+
+
+export const onDoubleClickPositionsTable = createSingleFieldDoubleClickCallback({
+    functionName: "onDoubleClickPositionsTable",
+    databaseTableName: "positions",
+    idColumn: "positionId",
+    editableColumn: "positionName",
+    duplicateColumns: ["positionName", "departmentName", "plantCode"]
+});
