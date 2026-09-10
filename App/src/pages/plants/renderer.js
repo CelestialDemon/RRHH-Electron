@@ -101,7 +101,15 @@ const optionsPlants = {
     explicitName: "Plants Table"
   },
   columns: {
-    skillName: {
+    plantName: {
+      editable: true,
+      editor: "input"
+    },
+    country: {
+      editable: true,
+      editor: "input"
+    },
+    city: {
       editable: true,
       editor: "input"
     }
@@ -347,5 +355,4 @@ try{
 }catch(err){
   console.error(`Error binding upload changes to database button: ${err?.message ?? 'Unknown error'}`);
 }
-
 

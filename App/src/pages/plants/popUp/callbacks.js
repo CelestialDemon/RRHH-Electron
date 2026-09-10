@@ -96,6 +96,8 @@ function waitForGridInteractionToSettle() {
     });
 }
 
+
+
 /**
  * Cancel the insert-skill popup interaction.
  *

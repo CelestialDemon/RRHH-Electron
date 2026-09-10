@@ -399,7 +399,7 @@ function createWindow(){
     },
   }); 
 
-  win.loadFile(path.join(paths.project_path, 'src', 'pages', 'hierarchy', 'index.html')); 
+  win.loadFile(path.join(paths.project_path, 'src', 'pages', 'employees', 'index.html')); 
   win.webContents.openDevTools(); 
 
   // Windows can end the OS session without Electron's normal quit sequence.

@@ -102,6 +102,16 @@ const optionsEmployees = {
   headerSort: false,
   resizable: true,
   hozAlign: "center",
+  columns: {
+    Name: {
+      editable: true,
+      editor: "input"
+    },
+    Surname: {
+      editable: true,
+      editor: "input"
+    }
+  },
   header: {
     enabled: false,
     calculateFromColumns: false,
