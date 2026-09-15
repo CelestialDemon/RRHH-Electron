@@ -1,0 +1,41 @@
+<svg width="0" height="0" class="hidden">
+  <symbol xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" id="score_4">
+    <rect x="2" y="2" width="58" height="58" rx="7" fill="#4f89bd" stroke="#666" stroke-width="3"></rect>
+    <rect x="60" y="2" width="58" height="58" rx="7" fill="#4f89bd" stroke="#666" stroke-width="3"></rect>
+    <rect x="2" y="60" width="58" height="58" rx="7" fill="#4f89bd" stroke="#666" stroke-width="3"></rect>
+    <rect x="60" y="60" width="58" height="58" rx="7" fill="#4f89bd" stroke="#666" stroke-width="3"></rect>
+  </symbol>
+  <symbol xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" id="score_3">
+    <rect x="2" y="2" width="58" height="58" rx="7" fill="#4f89bd" stroke="#666" stroke-width="3"></rect>
+    <rect x="60" y="2" width="58" height="58" rx="7" fill="#b7b7b7" stroke="#666" stroke-width="3"></rect>
+    <rect x="2" y="60" width="58" height="58" rx="7" fill="#4f89bd" stroke="#666" stroke-width="3"></rect>
+    <rect x="60" y="60" width="58" height="58" rx="7" fill="#4f89bd" stroke="#666" stroke-width="3"></rect>
+  </symbol>
+  <symbol xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" id="score_2">
+    <rect x="2" y="2" width="58" height="58" rx="7" fill="#b7b7b7" stroke="#666" stroke-width="3"></rect>
+    <rect x="60" y="2" width="58" height="58" rx="7" fill="#b7b7b7" stroke="#666" stroke-width="3"></rect>
+    <rect x="2" y="60" width="58" height="58" rx="7" fill="#4f89bd" stroke="#666" stroke-width="3"></rect>
+    <rect x="60" y="60" width="58" height="58" rx="7" fill="#4f89bd" stroke="#666" stroke-width="3"></rect>
+  </symbol>
+  <symbol xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" id="score_1">
+    <rect x="2" y="2" width="58" height="58" rx="7" fill="#b7b7b7" stroke="#666" stroke-width="3"></rect>
+    <rect x="60" y="2" width="58" height="58" rx="7" fill="#b7b7b7" stroke="#666" stroke-width="3"></rect>
+    <rect x="2" y="60" width="58" height="58" rx="7" fill="#4f89bd" stroke="#666" stroke-width="3"></rect>
+    <rect x="60" y="60" width="58" height="58" rx="7" fill="#b7b7b7" stroke="#666" stroke-width="3"></rect>
+  </symbol>
+  <symbol xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" id="score_0">
+    <rect x="2" y="2" width="58" height="58" rx="7" fill="#b7b7b7" stroke="#666" stroke-width="3"></rect>
+    <rect x="60" y="2" width="58" height="58" rx="7" fill="#b7b7b7" stroke="#666" stroke-width="3"></rect>
+    <rect x="2" y="60" width="58" height="58" rx="7" fill="#b7b7b7" stroke="#666" stroke-width="3"></rect>
+    <rect x="60" y="60" width="58" height="58" rx="7" fill="#b7b7b7" stroke="#666" stroke-width="3"></rect>
+  </symbol>
+  <symbol fill="none" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" id="info_1">
+    <path d="M12 11V16M21 12C21 16.9706 16.9706 21 12 21C7.02944 21 3 16.9706 3 12C3 7.02944 7.02944 3 12 3C16.9706 3 21 7.02944 21 12Z" stroke="#000000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>
+    <circle cx="12" cy="7.5" r="1" fill="currentColor"></circle>
+  </symbol>
+  <symbol fill="none" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" id="info_2">
+    <path d="M12 17.75C12.4142 17.75 12.75 17.4142 12.75 17V11C12.75 10.5858 12.4142 10.25 12 10.25C11.5858 10.25 11.25 10.5858 11.25 11V17C11.25 17.4142 11.5858 17.75 12 17.75Z" fill="currentColor"></path>
+    <path d="M12 7C12.5523 7 13 7.44772 13 8C13 8.55228 12.5523 9 12 9C11.4477 9 11 8.55228 11 8C11 7.44772 11.4477 7 12 7Z" fill="currentColor"></path>
+    <path fill-rule="evenodd" clip-rule="evenodd" d="M1.25 12C1.25 6.06294 6.06294 1.25 12 1.25C17.9371 1.25 22.75 6.06294 22.75 12C22.75 17.9371 17.9371 22.75 12 22.75C6.06294 22.75 1.25 17.9371 1.25 12ZM12 2.75C6.89137 2.75 2.75 6.89137 2.75 12C2.75 17.1086 6.89137 21.25 12 21.25C17.1086 21.25 21.25 17.1086 21.25 12C21.25 6.89137 17.1086 2.75 12 2.75Z" fill="currentColor"></path>
+  </symbol>
+</svg>
