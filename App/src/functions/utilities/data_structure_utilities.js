@@ -43,4 +43,21 @@ export function hasNotRepeatedValuesBetweenArrays(...arrays) {
  */
 export function isSubsetOf(sourceArray, targetArray) {
   return sourceArray.every(value => targetArray.includes(value));
-}
+}; 
+
+
+
+/**
+ * Function to check if two sets have the same content.
+ * (if both arrays contain the same elements, regardless of order)
+ * @param {Array | Set} arr1 either an array or a set
+ * @param {Array | Set} arr2 either an array or a set
+ */
+export function haveTheSameContent(arr1, arr2) {
+    if (arr1 instanceof Set) arr1 = Array.from(arr1);
+    if (arr2 instanceof Set) arr2 = Array.from(arr2);
+
+    if (arr1.length !== arr2.length) return false;
+
+    return isSubsetOf(arr1, arr2)
+}; 

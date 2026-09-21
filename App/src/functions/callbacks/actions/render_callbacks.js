@@ -357,7 +357,7 @@ function getOrCreateGridHost(container, tableId) {
     }
 
     return host;
-}
+};
 
 
 /**

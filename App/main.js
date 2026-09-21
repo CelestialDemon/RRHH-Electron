@@ -30,6 +30,7 @@ const fail = (functionName, msg) => ({ok: false, error: {message: `Error in [${f
 // variable that initially is set to null
 let sharepointAccessResult;
 let username;
+let employeeId;
 let appInfo;
 let microsoftGraphClient;
 let microsoftGraphInitializationPromise;
@@ -336,13 +337,17 @@ async function handleMicrosoftGraphClientRequest(functionName, forceInitializati
 function getUsername() {
   const functionName = "getUsername";
 
+  if (isNonEmptyString(username)) { return {ok: true, data: username}};
+
   try {
     const userInfo = unwrapSync(system.getUserInfo());
-    const username = userInfo?.username;
+    username = userInfo?.username;
 
     if (typeof username !== "string" || username.trim() === "") {
       return { ok: false, error: { message: `Error in [${functionName}]: username is not available.` } };
     }
+
+    username = username.trim();
 
     return { ok: true, data: username };
   } catch (err) {
@@ -354,6 +359,50 @@ function getUsername() {
     };
   }
 }; 
+
+
+/**
+ * Function to get the employee ID associated with a given username.
+ * @param {string} employeeDatabaseTableName The name of the database table containing employee information.
+ * @returns {Promise<{ok: true, data: string} | {ok: false, error: {message: string}}>} The employee ID associated with the given username, or an error if not found.
+ */
+async function getEmployeeIdFromUsername(employeeDatabaseTableName) {
+  const functionName = "getEmployeeIdFromUsername";
+
+  try {
+    const currentUsername = unwrapSync(getUsername());
+    const selectCfg = {
+      select: ["employeeId"],
+      from: { table: employeeDatabaseTableName },
+      filters: { username: currentUsername },
+      allowedCols: ["employeeId", "username"],
+      limit: 2
+    };
+
+    const queryParams = unwrapSync(queryHandler.dynamicSelect(selectCfg));
+    const data = await db.executeMySQL(conn, queryParams, true);
+    const rows = data?.rows;
+
+    if (!Array.isArray(rows) || rows.length === 0) {
+      return fail(functionName, "No employee found for the given username.");
+    }
+    if (rows.length > 1) {
+      return fail(functionName, "Multiple rows were returned.");
+    }
+
+    const row = rows[0];
+    const employeeId = row?.employeeId;
+    if (!isNonEmptyString(employeeId)) {
+      return fail(functionName, "The employee record does not contain a valid employeeId.");
+    }
+
+    return { ok: true, data: employeeId.trim() };
+
+  } catch (err) {
+    return failCatch(functionName, err?.message ?? "Unknown error.");
+  }
+}
+
 
 // JSON with specific paths read to get database_info.
 const paths = file.readFileSyncJSON(String.raw`C:\Users\diego.SPLELAP133\Desktop\RRHH\App\config_files\paths.json`);
@@ -399,7 +448,7 @@ function createWindow(){
     },
   }); 
 
-  win.loadFile(path.join(paths.project_path, 'src', 'pages', 'employees', 'index.html')); 
+  win.loadFile(path.join(paths.project_path, 'src', 'pages', 'competenceMatrix', 'index.html')); 
   win.webContents.openDevTools(); 
 
   // Windows can end the OS session without Electron's normal quit sequence.
@@ -445,6 +494,34 @@ app.whenReady().then(createWindow);
  * @returns {{ok: true, data: string} | {ok: false, error: {message: string}}}
  */
 ipcMain.handle(IPC.SYSTEM_GET_USERNAME, async () => getUsername());
+
+
+/**
+ * Function to get the employeeId associated with a given username.
+ * Function checks the validity of the provided username and retrieves the corresponding employeeId from the employees database table.
+*/
+ipcMain.handle(IPC.SYSTEM_GET_EMPLOYEEID, async (_event, args) => {
+  const functionName = "IPC:SYSTEM_GET_EMPLOYEEID";
+
+  if (isNonEmptyString(employeeId)) return {ok: true, data: employeeId};
+
+  let {
+    employeeDatabaseTableName
+  } = args || {};
+
+  if (!isNonEmptyString(employeeDatabaseTableName)) return fail(functionName, "employeeDatabaseTableName must be a non-empty string.");
+
+  employeeDatabaseTableName = employeeDatabaseTableName.trim();
+
+  try {
+    employeeId = await unwrap(getEmployeeIdFromUsername(employeeDatabaseTableName));
+  } catch (err) {
+    return failCatch(functionName, err?.message);
+  }
+
+  return {ok: true, data: employeeId};
+});
+
 
 /**
  * Opens a validated HTTPS URL in the user's default browser.

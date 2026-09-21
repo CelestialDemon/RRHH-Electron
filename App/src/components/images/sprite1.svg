@@ -2,6 +2,7 @@
   <symbol xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" id="icon_E"><text x="60" y="62" text-anchor="middle" dominant-baseline="middle" font-family="Arial, Helvetica, sans-serif" font-size="86" font-weight="700" fill="currentColor">E</text></symbol>
   <symbol xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" id="icon_FC"><text x="60" y="62" text-anchor="middle" dominant-baseline="middle" font-family="Arial, Helvetica, sans-serif" font-size="66" font-weight="700" fill="currentColor">FC</text></symbol>
   <symbol xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" id="icon_DR"><text x="60" y="62" text-anchor="middle" dominant-baseline="middle" font-family="Arial, Helvetica, sans-serif" font-size="66" font-weight="700" fill="currentColor">DR</text></symbol>
+  <symbol xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" id="icon_PR"><text x="60" y="62" text-anchor="middle" dominant-baseline="middle" font-family="Arial, Helvetica, sans-serif" font-size="66" font-weight="700" fill="currentColor">PR</text></symbol>
   <symbol xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" id="icon_S"><text x="60" y="62" text-anchor="middle" dominant-baseline="middle" font-family="Arial, Helvetica, sans-serif" font-size="86" font-weight="700" fill="currentColor">S</text></symbol>
   <symbol xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" id="icon_U"><text x="60" y="62" text-anchor="middle" dominant-baseline="middle" font-family="Arial, Helvetica, sans-serif" font-size="86" font-weight="700" fill="currentColor">U</text></symbol>
   <symbol xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" id="icon_P"><text x="60" y="62" text-anchor="middle" dominant-baseline="middle" font-family="Arial, Helvetica, sans-serif" font-size="86" font-weight="700" fill="currentColor">P</text></symbol>
@@ -36,8 +37,8 @@
     <rect x="60" y="60" width="58" height="58" rx="7" fill="#b7b7b7" stroke="#666" stroke-width="3"></rect>
   </symbol>
   <symbol fill="none" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" id="info_1">
-    <path d="M12 11V16M21 12C21 16.9706 16.9706 21 12 21C7.02944 21 3 16.9706 3 12C3 7.02944 7.02944 3 12 3C16.9706 3 21 7.02944 21 12Z" stroke="#000000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>
-    <circle cx="12" cy="7.5" r="1" fill="#000000"></circle>
+    <path d="M12 11V16M21 12C21 16.9706 16.9706 21 12 21C7.02944 21 3 16.9706 3 12C3 7.02944 7.02944 3 12 3C16.9706 3 21 7.02944 21 12Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>
+    <circle cx="12" cy="7.5" r="1" fill="currentColor"></circle>
   </symbol>
   <symbol fill="none" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" id="info_2">
     <path d="M12 17.75C12.4142 17.75 12.75 17.4142 12.75 17V11C12.75 10.5858 12.4142 10.25 12 10.25C11.5858 10.25 11.25 10.5858 11.25 11V17C11.25 17.4142 11.5858 17.75 12 17.75Z" fill="#1C274C"></path>

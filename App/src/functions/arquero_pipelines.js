@@ -1112,4 +1112,37 @@ export function mapColumnsToDataType(table, mapDict = {}){
 
   return {ok: true, data: table};
 
-}
+}; 
+
+
+/**
+ * Helper function to get all unique values from a specific column in an Arquero table.
+ * @param {aq.Table} aqTable arquero table that we are going to use to get the unique values.
+ * @param {String} colName name of the column from which we are going to pick the unique values.
+ * @param {String} tableNameLabel optional label for the table name to include in error messages.
+ * @returns {{ok: true, data: Array} || {ok: false, error: {message: String}}} standard response for sync functions.  
+ */
+export function getUniqueColumnValues(aqTable, colName, tableNameLabel = ""){
+  const functionName = 'getUniqueColumnValues';
+  // helper function for the validation of the inputs.
+  const fail = (msg) => ({ok: false, error: {message: `Error in [${functionName}]: ${msg ?? 'Unknown error'}`}});
+  const failCatch = (functionName, msg) => ({ok: false, error: {message: `Error caught in [${functionName}]: ${msg ?? 'Unknown error'}`}});
+  
+  if (!isNonEmptyString(colName)) return fail(`Invalid column name: "${colName}"`); 
+  colName = colName.trim();
+
+  // guard optional label
+  tableNameLabel = isNonEmptyString(tableNameLabel) ? tableNameLabel.trim() : "";
+
+  let values;
+  try{
+    values = aqTable
+      .select(colName)
+      .dedupe()
+      .objects()
+      .map(d => d[colName]);
+    return {ok: true, data: values};
+  }catch(err){
+    return failCatch(functionName, `Error while getting unique values for column "${colName}" in table "${tableNameLabel}". Original error: ${err?.message ?? 'Unknown error'}`);
+  }
+};

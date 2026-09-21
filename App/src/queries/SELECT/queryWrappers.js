@@ -370,6 +370,78 @@ export function getSupervisedPositionsQueryParams(employeeId){
 
 
 /**
+ * QueryWrapper to get all the supervised positions with the department they correspond and exploded with the skills and requiredScore
+ * for each skill, this way we can generate the top part of the table with the positions and their required skills. 
+ *
+ * @param {String | Number} employeeId employees.employeeId value for the supervisor employee; values are trimmed and passed as strings.
+ * @returns {{ok: true, data: {sql: String, params: [String]}} | {ok: false, error: {message: String}}} standard response with SELECT SQL and params ordered as [employeeId].
+ */
+export function getSupervisedPositionsWithSkillsAndRequiredScoreQueryParams(employeeId){
+    const functionName = 'getSupervisedPositionsWithSkillsAndRequiredScoreQueryParams';
+
+    if (!isNonEmptyString(employeeId) && !isNumeric(employeeId)) return fail(functionName, 'employeeId must be a non-empty string or numeric value.');
+
+    try{
+        employeeId = normalizeIdentifierString(employeeId, 'employeeId');
+    }catch(err){
+        return catchFail(functionName, err?.message);
+    }
+
+    const queryParams = {sql: queries.getSupervisedPositionsWithSkillsAndRequiredScoreQuery, params: [employeeId]};
+    if (!isValidQueryParams(queryParams)) return fail(functionName, 'queryParams generated do not match the SQL parameter placeholders.');
+
+    return {ok: true, data: queryParams};
+};
+
+
+/**
+ * Query wrapper to get all the supervised positions with the department they correspond and exploded with the skills and requiredScore
+ * for each skill, this way we can generate the top part of the table with the positions and their required skills. 
+ * @param {String | Number} employeeId employees.employeeId value for the supervisor employee; values are trimmed and passed as strings.
+ * @returns {{ok: true, data: {sql: String, params: [String]}} | {ok: false, error: {message: String}}} standard response with SELECT SQL and params ordered as [employeeId].
+ */
+export function getSupervisedPositionAndEmployeesWithSkillsCurrentScoresQueryParams(employeeId){
+    const functionName = 'getSupervisedPositionAndEmployeesWithSkillsCurrentScoresQueryParams';
+
+    if (!isNonEmptyString(employeeId) && !isNumeric(employeeId)) return fail(functionName, 'employeeId must be a non-empty string or numeric value.');
+
+    try{
+        employeeId = normalizeIdentifierString(employeeId, 'employeeId');
+    }catch(err){
+        return catchFail(functionName, err?.message);
+    }
+
+    const queryParams = {sql: queries.getSupervisedPositionAndEmployeesWithSkillsCurrentScoresQuery, params: [employeeId]};
+    if (!isValidQueryParams(queryParams)) return fail(functionName, 'queryParams generated do not match the SQL parameter placeholders.');
+
+    return {ok: true, data: queryParams};
+};
+
+
+/**
+ * Query wrapper to get all the supervised positions with the employees occupying them and all the skills corresponding the position and
+ * all the scores associated with those skills and that employee.
+ * @param {String | Number} employeeId employees.employeeId value for the supervisor employee; values are trimmed and passed as strings.
+ * @returns {{ok: true, data: {sql: String, params: [String]}} | {ok: false, error: {message: String}}} standard response with SELECT SQL and params ordered as [employeeId].
+ */
+export function getSupervisedPositionsAndEmployeesWithSkillsAndAllScoresQueryParams(employeeId){
+    const functionName = 'getSupervisedPositionsAndEmployeesWithSkillsAndAllScoresQueryParams';
+
+    if (!isNonEmptyString(employeeId) && !isNumeric(employeeId)) return fail(functionName, 'employeeId must be a non-empty string or numeric value.');
+
+    try{
+        employeeId = normalizeIdentifierString(employeeId, 'employeeId');
+    }catch(err){
+        return catchFail(functionName, err?.message);
+    }
+
+    const queryParams = {sql: queries.getSupervisedPositionsAndEmployeesWithSkillsAndAllScoresQuery, params: [employeeId]};
+    if (!isValidQueryParams(queryParams)) return fail(functionName, 'queryParams generated do not match the SQL parameter placeholders.');
+
+    return {ok: true, data: queryParams};
+};
+
+/**
  * Build query params to select all skills with their skill group names.
  *
  * The SQL joins skills.skillGroupId to skillGroups.skillGroupId and orders by skills.skillId.

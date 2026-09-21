@@ -24,6 +24,7 @@ const IPC = {
     REJECT_INSERT_KEY_COLUMN: "reject-insert-projectid", 
     CONFIRM_COMMIT_OP: "confirm-commit-op",
     SYSTEM_GET_USERNAME: "system:getUsername",
+    SYSTEM_GET_EMPLOYEEID: "system:getEmployeeId",
     OPEN_EXTERNAL: "system:open-external",
     GET_FILE_BYTE_SIZE: "file:getByteSize",
     INIT_MICROSOFT_GRAPH_CLIENT: "microsoft-graph:initialize",

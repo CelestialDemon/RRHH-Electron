@@ -292,6 +292,15 @@ contextBridge.exposeInMainWorld("api", {
     ipcRenderer.invoke(IPC.SYSTEM_GET_USERNAME)
   ,
 
+
+  /**
+   * Function to get the employeeId from the main process.
+   * @returns {Promise<{ok: true, data: string} | {ok: false, error: {message: string}}}
+   */
+  getEmployeeIdFromUsername: (employeeDatabaseTableName) =>
+    ipcRenderer.invoke(IPC.SYSTEM_GET_EMPLOYEEID, {employeeDatabaseTableName})
+  ,
+
   /**
    * Opens a validated HTTPS URL in the user's default browser through the main process.
    * @param {string} url URL to open.

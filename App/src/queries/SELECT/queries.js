@@ -319,6 +319,223 @@ ORDER BY
 
 
 /**
+ * Query to get all the positions that are supervised by the user along with all the skills and requiredScores
+ * associated with the departments that bear the positions.
+ * Number of parameters: 1
+ * - employeeId: Id of the employee that is using the app.
+ */
+export const getSupervisedPositionsWithSkillsAndRequiredScoreQuery = `
+WITH RECURSIVE PositionHierarchy AS (
+    -- Directly supervised positions from every position
+    -- assigned to the selected supervisor employee
+    SELECT
+        h.supervisedPositionId
+    FROM employeePositions AS supervisorEp
+    JOIN hierarchy AS h
+        ON h.supervisorPositionId = supervisorEp.positionId
+    WHERE supervisorEp.employeeId = ?
+
+    UNION
+
+    -- Indirectly supervised positions
+    SELECT
+        h.supervisedPositionId
+    FROM hierarchy AS h
+    JOIN PositionHierarchy AS ph
+        ON h.supervisorPositionId = ph.supervisedPositionId
+)
+
+SELECT DISTINCT
+    p.positionId,
+    p.positionName,
+    pr.skillId,
+    s.skillName,
+    s.skillGroupId,
+    sg.skillGroup, 
+    pr.requiredScore,
+    d.departmentId,
+    d.departmentName,
+    d.plantCode, 
+    ds.requiredPeople,
+    pl.country
+
+FROM PositionHierarchy AS ph
+
+JOIN positions AS p
+    ON p.positionId = ph.supervisedPositionId
+
+JOIN positionRequirements AS pr
+    ON p.positionId = pr.positionId
+
+JOIN skills AS s 
+    ON s.skillId = pr.skillId
+    
+JOIN skillGroups AS sg 
+    ON sg.skillGroupId = s.skillGroupId
+
+JOIN departments AS d
+    ON d.departmentId = p.departmentId
+    
+JOIN departmentSkills AS ds 
+    ON ds.departmentId = d.departmentId
+    AND ds.skillId = pr.skillId
+
+JOIN plants AS pl
+    ON d.plantCode = pl.plantCode
+   
+
+ORDER BY
+    d.plantCode ,
+    d.departmentName,
+    p.positionName;
+`;
+
+
+/**
+ * Query to get all the supervised positions along with the employees occupying them and their skill scores.
+ * Number of parameters: 1
+ * - employeeId: Id of the employee that is using the app.
+ */
+export const getSupervisedPositionAndEmployeesWithSkillsCurrentScoresQuery = `
+WITH RECURSIVE PositionHierarchy AS (
+
+    -- Directly supervised positions
+    SELECT
+        h.supervisedPositionId
+    FROM employeePositions AS supervisorEp
+
+    JOIN hierarchy AS h
+        ON h.supervisorPositionId = supervisorEp.positionId
+
+    WHERE supervisorEp.employeeId = ?
+
+    UNION
+
+    -- Indirectly supervised positions
+    SELECT
+        h.supervisedPositionId
+    FROM hierarchy AS h
+
+    JOIN PositionHierarchy AS ph
+        ON h.supervisorPositionId = ph.supervisedPositionId
+)
+
+SELECT DISTINCT
+    p.positionId,
+    p.positionName,
+    d.departmentName,
+    d.plantCode,
+    ep.employeeId,
+    e.FullName,
+    pr.skillId,
+    sk.skillName,
+    cs.scoreId,
+    s.score
+
+FROM PositionHierarchy AS ph
+
+JOIN positions AS p
+    ON p.positionId = ph.supervisedPositionId
+
+JOIN departments AS d
+    ON d.departmentId = p.departmentId
+
+JOIN employeePositions AS ep
+    ON ep.positionId = p.positionId
+    
+JOIN employees AS e 
+    ON e.employeeId = ep.employeeId
+
+-- Missing JOIN added here
+JOIN positionRequirements AS pr
+    ON pr.positionId = p.positionId
+
+-- Get skill name
+JOIN skills AS sk
+    ON sk.skillId = pr.skillId  
+
+LEFT JOIN currentScores AS cs
+    ON cs.employeeId = ep.employeeId
+    AND cs.skillId = pr.skillId
+
+LEFT JOIN scores AS s
+    ON s.scoreId = cs.scoreId
+    AND s.employeeId = cs.employeeId
+    AND s.skillId = cs.skillId
+
+ORDER BY
+    ep.employeeId;
+`;
+
+
+/**
+ * Query to get the all the scores registry for all supervised positions.
+ * Number of parameters: 1
+ * - employeeId: Id of the employee that is using the app.
+ */
+export const getSupervisedPositionsAndEmployeesWithSkillsAndAllScoresQuery = `
+WITH RECURSIVE PositionHierarchy AS (
+
+    -- Directly supervised positions
+    SELECT
+        h.supervisedPositionId
+    FROM employeePositions AS supervisorEp
+
+    JOIN hierarchy AS h
+        ON h.supervisorPositionId = supervisorEp.positionId
+
+    WHERE supervisorEp.employeeId = ?
+
+    UNION
+
+    -- Indirectly supervised positions
+    SELECT
+        h.supervisedPositionId
+    FROM hierarchy AS h
+
+    JOIN PositionHierarchy AS ph
+        ON h.supervisorPositionId = ph.supervisedPositionId
+)
+
+SELECT DISTINCT
+    p.positionId,
+    p.positionName,
+    ep.employeeId,
+    pr.skillId,
+    sk.skillName,
+    s.scoreId,
+    s.evaluationDate,
+    s.evaluatedBy,
+    s.comments
+    
+
+FROM PositionHierarchy AS ph
+
+JOIN positions AS p
+    ON p.positionId = ph.supervisedPositionId
+
+JOIN employeePositions AS ep
+    ON ep.positionId = p.positionId
+
+-- Missing JOIN added here
+JOIN positionRequirements AS pr
+    ON pr.positionId = p.positionId
+
+-- Get skill name
+JOIN skills AS sk
+    ON sk.skillId = pr.skillId
+
+JOIN scores AS s
+    ON s.employeeId = ep.employeeId
+    AND s.skillId = pr.skillId
+    
+ORDER BY
+    ep.employeeId;
+`; 
+
+
+
+/**
  * Query to get just the ids of all positions that are supervised by the user.
  * Number of parameters: 1
  * - employeeId: Id of the employee that is using the app.
@@ -518,6 +735,7 @@ SELECT DISTINCT
 
     d.departmentId,
     d.departmentName,
+    d.plantCode,
 
     e.employeeId,
     e.FullName,
@@ -529,7 +747,7 @@ SELECT DISTINCT
     ds.requiredPeople,
 
     cs.scoreId AS currentScoreId,
-    s.score AS currentScore,
+    s.score,
     s.evaluationDate,
     s.evaluatedBy,
     s.comments,
