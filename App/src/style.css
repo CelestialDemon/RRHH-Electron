@@ -2368,6 +2368,15 @@ h6.table--title{
   -webkit-backdrop-filter: blur(8px);
 }
 
+/* Matrix data remains vertically reachable; only its two summary rows stay
+   fixed at the bottom. The header controls scroll the skill names separately. */
+.tabulator-theme-like-table-host
+.competence-matrix__grid-host
+.tabulator-tableholder{
+  overflow-x: auto;
+  overflow-y: auto;
+}
+
 /* Table element stays transparent */
 .tabulator-theme-like-table-host .tabulator-table{
   background: transparent !important;
@@ -2642,10 +2651,17 @@ h6.table--title{
 .tabulator-header
 .tabulator-col.competence-matrix__skill-column
 > .tabulator-col-content{
-  min-height: 22rem;
+  /* Keep skill names from consuming most of the grid. On this full-screen
+     page, 30vh closely tracks 30% of the available matrix height. */
+  height: min(22rem, 30vh);
+  min-height: 0;
+  max-height: min(22rem, 30vh);
   width: 100%;
   padding: 0.6rem 0.25rem;
-  background: var(--competence-matrix-leaf-header-bg);
+  overflow: hidden;
+  /* The column itself paints the background. Keeping this layer transparent
+     avoids a darker overlap when the theme color has alpha. */
+  background: transparent;
   color: var(--competence-matrix-header-text);
 }
 
@@ -2654,10 +2670,38 @@ h6.table--title{
 .tabulator-col.competence-matrix__skill-column
 > .tabulator-col-content
 .tabulator-col-title-holder{
-  display: flex;
+  display: block;
   flex: 1;
   height: 100%;
-  justify-content: center;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.tabulator-theme-like-table-host
+.tabulator-header
+.competence-matrix__skill-group-scroll-control{
+  position: absolute;
+  z-index: 20;
+  width: 1px;
+  min-width: 1px;
+  overflow-x: hidden;
+  overflow-y: scroll;
+  pointer-events: none;
+  scrollbar-width: none;
+}
+
+.tabulator-theme-like-table-host
+.tabulator-header
+.competence-matrix__skill-group-scroll-control::-webkit-scrollbar{
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+.tabulator-theme-like-table-host
+.tabulator-header
+.competence-matrix__skill-group-scroll-control-spacer{
+  width: 1px;
 }
 
 .tabulator-theme-like-table-host
@@ -2665,9 +2709,12 @@ h6.table--title{
 .tabulator-col.competence-matrix__skill-column
 > .tabulator-col-content
 .tabulator-col-title{
+  min-height: 100%;
   overflow: visible;
+  justify-content: flex-start;
   line-height: 1.15;
   text-overflow: clip;
+  white-space: nowrap;
 }
 
 .tabulator-theme-like-table-host
@@ -2755,6 +2802,72 @@ h6.table--title{
   font-weight: 700;
 }
 
+/* Tabulator reserves this native footer below the vertical scrolling body. */
+.tabulator-theme-like-table-host
+.competence-matrix__grid-host
+.competence-matrix__summary-rows-footer{
+  position: sticky;
+  bottom: 0;
+  z-index: 12;
+  box-sizing: border-box;
+  /* Match the tableholder's usable width. Tabulator applies this same gutter
+     to the header when the body has a vertical scrollbar. */
+  width: calc(
+    100% - var(--competence-matrix-vertical-scrollbar-width, 0px)
+  );
+  max-width: calc(
+    100% - var(--competence-matrix-vertical-scrollbar-width, 0px)
+  );
+  margin-inline-end: var(
+    --competence-matrix-vertical-scrollbar-width,
+    0px
+  );
+  min-height: 0;
+  padding: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  box-shadow: 0 -1px 0 var(--competence-matrix-strong-line);
+  scrollbar-width: none;
+}
+
+.tabulator-theme-like-table-host
+.competence-matrix__grid-host
+.competence-matrix__summary-rows-footer::-webkit-scrollbar{
+  display: none;
+}
+
+.tabulator-theme-like-table-host
+.competence-matrix__grid-host
+.competence-matrix__summary-rows-footer
+> .tabulator-row.competence-matrix__summary-row{
+  /* A sticky cell cannot travel beyond its row's containing block. Keep that
+     block as wide as all columns so Name and Type remain frozen throughout
+     the footer's complete horizontal scroll range. */
+  width: max-content;
+  min-width: 100%;
+}
+
+.tabulator-theme-like-table-host
+.competence-matrix__grid-host
+.tabulator-row.competence-matrix__summary-row
+.tabulator-cell{
+  background: var(--competence-matrix-identity-cell-bg);
+}
+
+.tabulator-theme-like-table-host
+.competence-matrix__grid-host
+.tabulator-row.competence-matrix__flexibility-row
+.tabulator-cell.competence-flexibility--met{
+  background: var(--competence-matrix-flexibility-met-bg);
+}
+
+.tabulator-theme-like-table-host
+.competence-matrix__grid-host
+.tabulator-row.competence-matrix__flexibility-row
+.tabulator-cell.competence-flexibility--unmet{
+  background: var(--color-cell-price-change-LTA);
+}
+
 /* State priority: hover/selection must override semantic source/type colors. */
 .tabulator-theme-like-table-host .tabulator-row:hover .tabulator-cell{
   background: var(--tbl-bg-hover);
@@ -2804,6 +2917,38 @@ h6.table--title{
     var(--competence-matrix-identity-cell-bg) 15%,
     var(--color-strong-blue)
   );
+  color: var(--tbl-text-main);
+}
+
+/* Summary rows live outside the tableholder, so repeat the interaction-state
+   priority with enough specificity to override their semantic backgrounds. */
+.tabulator-theme-like-table-host
+.competence-matrix__grid-host
+.tabulator-row.competence-matrix__summary-row:hover
+.tabulator-cell{
+  background: var(--tbl-bg-hover);
+}
+
+.tabulator-theme-like-table-host
+.competence-matrix__grid-host
+.tabulator-row.competence-matrix__summary-row.tabulator-selected
+.tabulator-cell{
+  background: var(--tbl-bg-selected-row);
+}
+
+.tabulator-theme-like-table-host
+.competence-matrix__grid-host
+.tabulator-row.competence-matrix__summary-row.tabulator-selected
+.tabulator-cell.tabulator-selected,
+.tabulator-theme-like-table-host
+.competence-matrix__grid-host
+.tabulator-row.competence-matrix__summary-row
+.tabulator-cell.tabulator-active,
+.tabulator-theme-like-table-host
+.competence-matrix__grid-host
+.tabulator-row.competence-matrix__summary-row
+.tabulator-cell.tabulator-selected{
+  background: var(--tbl-bg-selected-cell);
   color: var(--tbl-text-main);
 }
 

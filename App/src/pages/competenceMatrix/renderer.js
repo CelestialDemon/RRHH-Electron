@@ -34,11 +34,11 @@ import {
 
 // get the queryWrappers for the supervised positions and employees with skills and scores.
 import {
-  getSupervisedPositionsWithSkillsAndRequiredScoreQueryParams,
-  getSupervisedEmployeeSkillMatrixWithoutEmployeeIdsQueryParams,
-  getSupervisedPositionAndEmployeesWithSkillsCurrentScoresQueryParams,
-  getSupervisedPositionsAndEmployeesWithSkillsAndAllScoresQueryParams
-} from "../../queries/SELECT/queryWrappers.js";
+  loadSupervisedPositionsWithSkillsAndRequiredScore,
+  loadSupervisedEmployeeSkillMatrixWithoutEmployeeIds, 
+  loadSupervisedPositionAndEmployeesWithSkillsCurrentScores,
+  loadSupervisedPositionsAndEmployeesWithSkillsAndAllScores
+} from "./helpers/loaders.js";
 
 // access to the arquero library.
 const aq = window.aq;
@@ -392,70 +392,29 @@ try{
   console.error(`Failed retrieving employeeId: ${err?.message ?? 'Unknown error'}`);
 };
 
+
+// Load the tables for the renderer
 try{
-  let i = 0;
-  console.log(`Employee id: ${employeeId}`);
   // fill the groupId
   const groupId = createOperationGroupId();
-  // load the budget table
-  const supervisedPositionsWithSkillsAndRequiredScoreQueryParams = utils.unwrapSync(
-    getSupervisedPositionsWithSkillsAndRequiredScoreQueryParams(employeeId)
-  );
-  console.log(`Loading supervised positions with skills and required score for employeeId: ${employeeId}...`); 
-  console.log(`Query params: ${JSON.stringify(supervisedPositionsWithSkillsAndRequiredScoreQueryParams)}`); 
-  await utils.unwrap(dataLoadCallbacks.manualDatabaseLoadFromQuery(
-    supervisedPositionsWithSkillsAndRequiredScoreQueryParams, 
+  console.log(`Generated groupId: ${groupId}`);
+
+  // load the supervised positions 
+  await utils.unwrap(loadSupervisedPositionsWithSkillsAndRequiredScore(
+    employeeId, 
     dtSupervisedPositionRequirementSkillsTableId,
-    tablesStates,
-    tableData,
-    tablesInformation,
+    tablesStates, 
+    tablesInformation, 
+    tableData, 
+    registry, 
     behaviors,
-    registry,
+    cssClasses, 
     groupId,
-    cssClasses,
     options
-  ));
-  console.log("Loaded...");
-  // load the flexibility check table (has a real lot of stuff)
-  const supervisedPositionAndEmployeesFlexibilityCheckQueryParams = utils.unwrapSync(
-    getSupervisedEmployeeSkillMatrixWithoutEmployeeIdsQueryParams(employeeId)
-  );
-  await utils.unwrap(dataLoadCallbacks.manualDatabaseLoadFromQuery(
-    supervisedPositionAndEmployeesFlexibilityCheckQueryParams,
-    dtSupervisedPositionEmployeesFlexibilityCheckTableId,
-    tablesStates,
-    tableData,
-    tablesInformation,
-    behaviors,
-    registry,
-    groupId,
-    cssClasses,
-    options
-  ));
-  
-      
-  console.log(`Table loaded successfully ${i}`);
-  i++;
-  // load the 
-  const supervisedPositionAndEmployeesWithSkillsCurrentScoresQueryParams = utils.unwrapSync(
-    getSupervisedPositionAndEmployeesWithSkillsCurrentScoresQueryParams(employeeId)
-  );
-  await utils.unwrap(dataLoadCallbacks.manualDatabaseLoadFromQuery(
-    supervisedPositionAndEmployeesWithSkillsCurrentScoresQueryParams,
-    dtSupervisedPositionEmployeesSkillCurrentScoresTableId,
-    tablesStates,
-    tableData,
-    tablesInformation,
-    behaviors,
-    registry,
-    groupId,
-    cssClasses,
-    options
-
   ));
 
-  console.log(`Table loaded successfully ${i}`);
-  i++;
+  // The selectors only depend on the requirements table, so render them
+  // before starting the heavier matrix queries.
   const selectorBindingContext = {
     tablesInformation,
     tableData,
@@ -504,40 +463,64 @@ try{
     departmentNameSelectorCfg
   ));
 
+  // load the rest of the tables in paralell for heavy exec
+  await Promise.all(
+    [  
+      utils.unwrap(loadSupervisedEmployeeSkillMatrixWithoutEmployeeIds(
+        employeeId, 
+        dtSupervisedPositionEmployeesFlexibilityCheckTableId,
+        tablesStates, 
+        tablesInformation, 
+        tableData, 
+        registry, 
+        behaviors,
+        cssClasses, 
+        groupId,
+        options
+      )),
+      utils.unwrap(loadSupervisedPositionAndEmployeesWithSkillsCurrentScores(
+        employeeId, 
+        dtSupervisedPositionEmployeesSkillCurrentScoresTableId,
+        tablesStates, 
+        tablesInformation, 
+        tableData, 
+        registry, 
+        behaviors,
+        cssClasses, 
+        groupId,
+        options
+      )),
+      utils.unwrap(loadSupervisedPositionsAndEmployeesWithSkillsAndAllScores(
+        employeeId, 
+        dtSupervisedPositionEmployeesAllScoresTableId,
+        tablesStates, 
+        tablesInformation, 
+        tableData, 
+        registry, 
+        behaviors,
+        cssClasses, 
+        groupId,
+        options
+      ))
+    ]
+  );
+  
   // The matrix is a derived grid: it is generated from the three source tables
   // above and registered independently under competenceMatrixGridName.
-  utils.unwrapSync(renderCompetenceMatrixToContainer(
-    dtSupervisedPositionRequirementSkillsTableId,
-    dtSupervisedPositionEmployeesSkillCurrentScoresTableId,
-    dtSupervisedPositionEmployeesFlexibilityCheckTableId,
-    `${competenceMatrixId}Container`,
-    competenceMatrixGridName,
-    tablesStates,
-    registry,
-    options
-  ));
-
-  // Load the complete score history used by the rest of the page.
-  const supervisedPositionsAndEmployeesWithSkillsAndAllScoresQueryParams = utils.unwrapSync(
-    getSupervisedPositionsAndEmployeesWithSkillsAndAllScoresQueryParams(employeeId)
-  ); 
-  await utils.unwrap(dataLoadCallbacks.manualDatabaseLoadFromQuery(
-    supervisedPositionsAndEmployeesWithSkillsAndAllScoresQueryParams,
-    dtSupervisedPositionEmployeesAllScoresTableId,
-    tablesStates,
-    tableData,
-    tablesInformation,
-    behaviors,
-    registry,
-    groupId,
-    cssClasses,
-    options
-  ));
+  // utils.unwrapSync(renderCompetenceMatrixToContainer(
+  //   dtSupervisedPositionRequirementSkillsTableId,
+  //   dtSupervisedPositionEmployeesSkillCurrentScoresTableId,
+  //   dtSupervisedPositionEmployeesFlexibilityCheckTableId,
+  //   `${competenceMatrixId}Container`,
+  //   competenceMatrixGridName,
+  //   tablesStates,
+  //   registry,
+  //   options
+  // ));
 
 }catch(err){
   console.error(`Failed loading the tables: ${err?.message ?? 'Unknown error'}`);
 }; 
-
 
 // bind the addBudgetQtyChangeButton to show the insert quantity change popUp.
 try{

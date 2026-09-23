@@ -28,12 +28,21 @@ export const gridBehaviorProfiles = {
         {
           key: "toggleRowSelection",
           when: "normal",
-          callback: gridCallbacks.toggleRowSelection, 
+          callback: gridCallbacks.toggleCellSelection, 
           ctxSpec: [
             { name: "sourceTableId", type: "string", nonEmpty: true },
             { name: "tablesStates", type: "object" }
           ]
-        }
+        },
+        // {
+        //   key: "hideShowScoreSelectionMenu",
+        //   when: "normal",
+        //   callback: ,
+        //   ctxSpec: [
+        //     {name: "sourceTableId", type: "string", nonEmpty: true},
+        //     {name: "tablesStates", type: "object"}
+        //   ]
+        // }
       ],
       cellDblClick: [
         {
@@ -72,4 +81,3 @@ export const gridBehaviorProfiles = {
     }
   })
 };
-

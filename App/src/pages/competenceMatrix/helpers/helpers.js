@@ -18,6 +18,7 @@
  * - resolveCompetenceMatrixOptions
  * - ensureCompetenceMatrixTabulatorTheme
  * - getOrCreateCompetenceMatrixGridHost
+ * - scheduleSkillGroupHeaderScrollers
  * - getTabulatorConstructor
  *
  * Main/public functions (exported):
@@ -868,6 +869,11 @@ export function buildSkillGroupSkillsColumns(skillGroupsWithSkills, options = {}
     const groupOverrides = isObject(options.skillGroups)
         ? options.skillGroups
         : {};
+    const skillGroupCharacterWidth = positivePixelValue(
+        options.characterPixelRatio,
+        9
+    );
+    const skillGroupHorizontalPadding = 20;
 
     return normalizedGroups.map(group => {
         if (
@@ -883,6 +889,41 @@ export function buildSkillGroupSkillsColumns(skillGroupsWithSkills, options = {}
         if (group.skillGroupId != null) seenGroupIds.add(group.skillGroupId);
         seenGroupNames.add(group.skillGroup);
 
+        const baseSkillWidths = group.skills.map(skill => {
+            const field = `skill_${skill.skillId}`;
+            const fieldOptions = isObject(columnOverrides[field])
+                ? columnOverrides[field]
+                : {};
+
+            return positivePixelValue(
+                fieldOptions.width,
+                positivePixelValue(sharedSkillOptions.width, defaultSkillWidth)
+            );
+        });
+        const currentGroupWidth = baseSkillWidths.reduce(
+            (total, width) => total + width,
+            0
+        );
+        const readableGroupWidth = (
+            Array.from(group.skillGroup).length * skillGroupCharacterWidth
+            + skillGroupHorizontalPadding
+        );
+        const missingGroupWidth = Math.max(
+            0,
+            readableGroupWidth - currentGroupWidth
+        );
+        const sharedExtraWidth = Math.floor(
+            missingGroupWidth / group.skills.length
+        );
+        const extraWidthRemainder = (
+            missingGroupWidth % group.skills.length
+        );
+        const skillWidths = baseSkillWidths.map((width, index) => (
+            width
+            + sharedExtraWidth
+            + (index < extraWidthRemainder ? 1 : 0)
+        ));
+
         const skillColumns = group.skills.map((skill, index) => {
             if (seenSkillIds.has(skill.skillId)) {
                 throw new TypeError(`Duplicate skillId ${skill.skillId}`);
@@ -894,10 +935,7 @@ export function buildSkillGroupSkillsColumns(skillGroupsWithSkills, options = {}
                 ? columnOverrides[field]
                 : {};
             const isLastSkill = index === group.skills.length - 1;
-            const skillWidth = positivePixelValue(
-                fieldOptions.width,
-                positivePixelValue(sharedSkillOptions.width, defaultSkillWidth)
-            );
+            const skillWidth = skillWidths[index];
             const editable = typeof fieldOptions.editable === 'boolean'
                 ? fieldOptions.editable
                 : typeof sharedSkillOptions.editable === 'boolean'
@@ -1162,7 +1200,291 @@ function getOrCreateCompetenceMatrixGridHost(container, competenceMatrixName) {
         container.appendChild(host);
     }
 
+    host.classList.add('competence-matrix__grid-host');
     return host;
+};
+
+
+const skillHeaderTitleHolderSelector = (
+    '.competence-matrix__skill-column .tabulator-col-title-holder'
+);
+const skillGroupHeaderSelector = (
+    '.tabulator-col-group.competence-matrix__skill-group'
+);
+const skillGroupScrollControlClass = (
+    'competence-matrix__skill-group-scroll-control'
+);
+const departmentRequiredRowId = 'department-required';
+const flexibilityCheckRowId = 'flexibility-check';
+const summaryRowsFooterClass = 'competence-matrix__summary-rows-footer';
+const verticalScrollbarWidthProperty = (
+    '--competence-matrix-vertical-scrollbar-width'
+);
+const summaryFooterBindings = new WeakSet();
+
+
+/**
+ * Add one hidden scroll control per skill group. Scrolling anywhere over a
+ * group's skill headers moves only the clipped, flipped titles in that group.
+ */
+function scheduleSkillGroupHeaderScrollers(host) {
+    const configureScroller = () => {
+        host.querySelectorAll(skillGroupHeaderSelector).forEach(groupHeader => {
+            const groupColumns = [...groupHeader.children].find(child => (
+                child.classList?.contains('tabulator-col-group-cols')
+            ));
+            if (!groupColumns) return;
+
+            const titleHolders = [
+                ...groupColumns.querySelectorAll(skillHeaderTitleHolderSelector)
+            ];
+            if (titleHolders.length === 0) return;
+
+            // A flipped vertical title can extend outside its holder only as
+            // visual overflow. Give it an explicit physical height so that
+            // each holder has a real, scrollable overflow range.
+            const titleHeights = new Map();
+            titleHolders.forEach(titleHolder => {
+                const title = titleHolder.querySelector('.tabulator-col-title');
+                if (!title) return;
+
+                title.style.height = '';
+                const titleHeight = Math.ceil(
+                    title.getBoundingClientRect().height
+                );
+                const holderHeight = titleHolder.clientHeight;
+                title.style.height = `${Math.max(holderHeight, titleHeight)}px`;
+                titleHeights.set(titleHolder, titleHeight);
+            });
+
+            let scrollControl = [...groupColumns.children].find(child => (
+                child.classList?.contains(skillGroupScrollControlClass)
+            ));
+            let spacer;
+
+            if (!scrollControl) {
+                scrollControl = document.createElement('div');
+                spacer = document.createElement('div');
+                scrollControl.className = skillGroupScrollControlClass;
+                spacer.className = `${skillGroupScrollControlClass}-spacer`;
+                scrollControl.setAttribute('aria-hidden', 'true');
+                scrollControl.appendChild(spacer);
+                groupColumns.appendChild(scrollControl);
+
+                scrollControl.addEventListener('scroll', () => {
+                    const scrollTop = scrollControl.scrollTop;
+                    groupColumns.querySelectorAll(skillHeaderTitleHolderSelector)
+                        .forEach(titleHolder => {
+                            titleHolder.scrollTop = scrollTop;
+                        });
+                });
+
+                groupColumns.addEventListener('wheel', event => {
+                    if (Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
+
+                    const deltaMultiplier = event.deltaMode === 1
+                        ? 16
+                        : event.deltaMode === 2
+                            ? scrollControl.clientHeight
+                            : 1;
+                    const previousScrollTop = scrollControl.scrollTop;
+                    const maximumScrollTop = Math.max(
+                        0,
+                        scrollControl.scrollHeight - scrollControl.clientHeight
+                    );
+                    const nextScrollTop = Math.min(
+                        maximumScrollTop,
+                        Math.max(
+                            0,
+                            previousScrollTop + event.deltaY * deltaMultiplier
+                        )
+                    );
+
+                    if (nextScrollTop === previousScrollTop) return;
+                    scrollControl.scrollTop = nextScrollTop;
+                    event.preventDefault();
+                }, {passive: false});
+            } else {
+                spacer = scrollControl.firstElementChild;
+            }
+
+            if (!spacer) return;
+
+            const maximumScroll = Math.max(
+                0,
+                ...titleHolders.map(titleHolder => (
+                    Math.max(
+                        titleHolder.scrollHeight - titleHolder.clientHeight,
+                        (titleHeights.get(titleHolder) ?? 0)
+                            - titleHolder.clientHeight
+                    )
+                ))
+            );
+
+            scrollControl.style.left = '0';
+            scrollControl.style.top = '0';
+            scrollControl.style.bottom = '0';
+            // Keep the hidden scroll surface available for wheel input even
+            // when all current titles fit within the header height.
+            scrollControl.style.display = 'block';
+            spacer.style.height = (
+                `${scrollControl.clientHeight + maximumScroll}px`
+            );
+
+            // A flipped title reads from the bottom upward, so initialise
+            // every group at the bottom to show the start of its skill names.
+            scrollControl.scrollTop = maximumScroll;
+            titleHolders.forEach(titleHolder => {
+                titleHolder.scrollTop = maximumScroll;
+            });
+        });
+    };
+
+    if (typeof requestAnimationFrame === 'function') {
+        // The first frame lets Tabulator finish the nested-header layout; the
+        // second gives the browser final text measurements for rotated titles.
+        requestAnimationFrame(() => requestAnimationFrame(configureScroller));
+    } else {
+        configureScroller();
+    }
+};
+
+
+/** Create Tabulator's native footer container for the two pinned summary rows. */
+function createSummaryRowsFooter() {
+    const footer = document.createElement('div');
+    footer.className = `tabulator-footer ${summaryRowsFooterClass}`;
+    footer.setAttribute('aria-label', 'Competence matrix summary');
+    return footer;
+};
+
+
+/**
+ * Move the complete summary rows into Tabulator's native footer. This makes
+ * the whole row fixed vertically (Name, skills, and Type), while retaining
+ * the table holder as the vertical scrolling region for people and positions.
+ */
+function scheduleSummaryRowsInFooter(host, grid) {
+    const configureFooter = () => {
+        const tableHolder = host.querySelector('.tabulator-tableholder');
+        const table = tableHolder?.querySelector('.tabulator-table');
+        const footer = host.querySelector(`.${summaryRowsFooterClass}`);
+        const departmentRequiredRow = table?.querySelector(
+            '.tabulator-row.competence-matrix__department-required-row'
+        );
+        const flexibilityRow = table?.querySelector(
+            '.tabulator-row.competence-matrix__flexibility-row'
+        );
+
+        if (!tableHolder || !table || !footer || !departmentRequiredRow || !flexibilityRow) {
+            return false;
+        }
+
+        // The original DOM rows move as a single footer block, so frozen Name
+        // and Type cells remain part of the fixed rows rather than score-only
+        // copies that can drift out of alignment.
+        footer.replaceChildren(departmentRequiredRow, flexibilityRow);
+
+        // The native footer participates in Tabulator's height calculation,
+        // reserving enough vertical space for the scrolling body.
+        grid?.rowManager?.adjustTableSize?.();
+
+        // Tabulator already reserves the body's vertical-scrollbar width in
+        // its header. Mirror that gutter in this custom footer as well. Without
+        // it, the footer has a wider scroll viewport, so its skill columns and
+        // right-frozen Type cell drift at the horizontal scroll limits.
+        const syncFooterViewport = () => {
+            const scrollbarWidth = Math.max(
+                0,
+                tableHolder.offsetWidth - tableHolder.clientWidth
+            );
+            host.style.setProperty(
+                verticalScrollbarWidthProperty,
+                `${scrollbarWidth}px`
+            );
+            footer.scrollLeft = tableHolder.scrollLeft;
+        };
+
+        syncFooterViewport();
+
+        if (!footer._competenceMatrixFooterBound) {
+            tableHolder.addEventListener('scroll', () => {
+                footer.scrollLeft = tableHolder.scrollLeft;
+            }, {passive: true});
+            footer.addEventListener('scroll', () => {
+                if (tableHolder.scrollLeft !== footer.scrollLeft) {
+                    tableHolder.scrollLeft = footer.scrollLeft;
+                }
+            }, {passive: true});
+
+            if (typeof ResizeObserver === 'function') {
+                const viewportObserver = new ResizeObserver(
+                    syncFooterViewport
+                );
+                viewportObserver.observe(tableHolder);
+                footer._competenceMatrixViewportObserver = viewportObserver;
+            }
+
+            footer._competenceMatrixFooterBound = true;
+        }
+
+        return true;
+    };
+
+    // renderComplete fires after the row DOM is ready, so re-pinning from that
+    // event can happen immediately without briefly exposing the rows inside
+    // the vertically scrolling body.
+    if (configureFooter()) return;
+
+    if (typeof requestAnimationFrame === 'function') {
+        requestAnimationFrame(() => requestAnimationFrame(configureFooter));
+    } else {
+        configureFooter();
+    }
+};
+
+
+/** Keep Tabulator redraws from moving the two summary rows back into the body. */
+function bindSummaryRowsFooter(host, grid) {
+    if (
+        grid
+        && typeof grid.on === 'function'
+        && !summaryFooterBindings.has(grid)
+    ) {
+        const repinSummaryRows = () => (
+            scheduleSummaryRowsInFooter(host, grid)
+        );
+
+        grid.on('renderComplete', repinSummaryRows);
+        grid.on('tableBuilt', repinSummaryRows);
+        summaryFooterBindings.add(grid);
+    }
+
+    scheduleSummaryRowsInFooter(host, grid);
+};
+
+
+/** Tag the two generated summary rows for the fixed bottom footer. */
+function formatCompetenceMatrixRow(row, inheritedFormatter) {
+    if (typeof inheritedFormatter === 'function') inheritedFormatter(row);
+
+    const data = row.getData();
+    const rowElement = row.getElement();
+    const isDepartmentRequired = data?._id === departmentRequiredRowId;
+    const isFlexibilityCheck = data?._id === flexibilityCheckRowId;
+
+    rowElement.classList.toggle(
+        'competence-matrix__summary-row',
+        isDepartmentRequired || isFlexibilityCheck
+    );
+    rowElement.classList.toggle(
+        'competence-matrix__department-required-row',
+        isDepartmentRequired
+    );
+    rowElement.classList.toggle(
+        'competence-matrix__flexibility-row',
+        isFlexibilityCheck
+    );
 };
 
 
@@ -1354,6 +1676,14 @@ export function renderCompetenceMatrixToContainer(
         minWidth: 38,
         tooltip: true
     };
+    const inheritedRowFormatter = typeof safeOptions.rowFormatter === 'function'
+        ? safeOptions.rowFormatter
+        : null;
+    const rowFormatter = row => formatCompetenceMatrixRow(
+        row,
+        inheritedRowFormatter
+    );
+    const summaryRowsFooter = createSummaryRowsFooter();
     const defaultConfig = {
         height: '100%',
         index: '_id',
@@ -1368,6 +1698,11 @@ export function renderCompetenceMatrixToContainer(
         columns,
         layout: 'fitDataTable',
         layoutColumnsOnNewData: true,
+        // The fixed footer uses the original row elements, so both summary
+        // rows must remain rendered instead of being virtualized out of view.
+        renderVertical: 'basic',
+        rowFormatter,
+        footerElement: summaryRowsFooter,
         data
     };
 
@@ -1377,6 +1712,9 @@ export function renderCompetenceMatrixToContainer(
         index: '_id',
         columnDefaults: defaultConfig.columnDefaults,
         columns,
+        renderVertical: 'basic',
+        rowFormatter,
+        footerElement: summaryRowsFooter,
         data
     };
 
@@ -1406,6 +1744,8 @@ export function renderCompetenceMatrixToContainer(
                 );
             }
 
+            scheduleSkillGroupHeaderScrollers(host);
+            bindSummaryRowsFooter(host, grid);
             return {ok: true, data: grid};
         }
 
@@ -1417,6 +1757,8 @@ export function renderCompetenceMatrixToContainer(
         // then replace the row data on every update.
         grid.setColumns(columns);
         grid.setData(data);
+        scheduleSkillGroupHeaderScrollers(host);
+        bindSummaryRowsFooter(host, grid);
 
         return {ok: true, data: grid};
     } catch (err) {
