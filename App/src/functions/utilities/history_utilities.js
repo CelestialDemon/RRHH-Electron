@@ -2,12 +2,12 @@
 import { reRenderTable, syncFilterInput, syncCheckboxColumnSelector } from "../callbacks/actions/render_callbacks.js";
 import { isNonEmptyString, isObject, resolveElementSpecificOptions } from "./type_utilities.js";
 import { collectBaseTableIdsFromOps } from "./operation_utilities.js";
-import { applyClassOperations, applyTextContentOperations, updateTableOnTablesStates } from "../operations/application/operation_application.js";
+import { applyClassOperations, applyTextContentOperations, updateTableOnTablesStates, applyGridCellValueMutations } from "../operations/application/operation_application.js";
 import * as gridRegistryHelpers from "../callbacks/ui/grid/grid_registry_helpers.js";
 import { initTableUI } from "../callbacks/ui/init_table_ui.js";
 import * as aq_pipelines from "../arquero_pipelines.js";
 
-import { allMutableOperationTypes } from "../operations/generation/all_operation_types.js";
+import { allMutableGridOperationTypes, allMutableOperationTypes } from "../operations/generation/all_operation_types.js";
 
 // import modules
 import * as utils from "../utils.js";
@@ -23,6 +23,7 @@ const VALID_LOAD_OPS = new Set(['load-table-from-name', 'load-table-from-cfg', '
 const VALID_CLASS_OPS = new Set(['toggle-class', 'add-class', 'remove-class']); 
 const VALID_TEXT_CONTENT_OPS = new Set(['set-text-content', 'remove-text-content']);
 const VALID_FILE_FORMATS = new Set(['csv', 'excel', 'xlsx']);
+const VALID_MUTABLE_GRID_OPS = allMutableGridOperationTypes;
 const VALID_RERENDER_SUPPORTED_OPS = new Set(['set-style', 'remove-style', 'set-filter', 'remove-filter', 'column-filter']);
 const VALID_DATA_SOURCES = new Set(['database', 'file', 'callback']);
 const VALID_FILTER_OPS = new Set(['set-filter', 'remove-filter']);
@@ -223,6 +224,8 @@ export async function historyReRenderingOrchestrator({
     const loadTableOps = nonUIOps.filter(op => VALID_LOAD_OPS.has(op?.kind));
     // get the reRender Supported ops
     const reRenderOps = nonUIOps.filter(op => VALID_RERENDER_SUPPORTED_OPS.has(op?.kind));
+    // get the operations that are direct grid operations
+    const mutableGridOps = nonUIOps.filter(op => VALID_MUTABLE_GRID_OPS.has(op?.kind));
 
     // handle the data load operations that are in the same group of operations.
     try{
@@ -264,6 +267,18 @@ export async function historyReRenderingOrchestrator({
                 message: `Error caught in [historyReRenderingOrchestrator]: ${err?.message ?? 'Error filtering the operations to analyze the casuistic.'}`
             }
         }
+    };
+
+    // handle direct grid operations
+    if (mutableGridOps.length > 0) {
+        try {
+            await utils.unwrap(handleOpsWithMutableGridOperations({operations: mutableGridOps, registry, how}));
+        } catch (err) {
+            return {
+                ok: false,
+                error: {message: `Error caught in [historyReRenderingOrchestrator]: ${err?.message ?? 'Error handling the mutable grid operations.'}`}
+            };
+        }
     }
 
     // handle the UIOps (class toggling and text content register and removal operations).
@@ -278,7 +293,7 @@ export async function historyReRenderingOrchestrator({
                 message: `Error caught in [historyReRenderingOrchestrator]: ${err?.message ?? 'Error applying the UI operations.'}`
             }
         }
-    }
+    };
 
     return {ok: true };
 }; 
@@ -286,7 +301,7 @@ export async function historyReRenderingOrchestrator({
 
 /**
  * Orchestrator to choose what to do with the syncElementInstructions depending on the operations performed.
- * 
+ *
  * operations has the exact order of execution [earliest -> latest].
  * 
  * @param {object} param0 object that contains all the variables required for the args.
@@ -1432,4 +1447,74 @@ export function handleOpsWithUIVisualOperations({
 
     return {ok: true};
 
+}
+
+
+/**
+ * Function to handle the operations related to mutable grid changes.
+ *
+ * Operations are grouped by grid and passed to the application layer in their
+ * original order. The computation layer folds repeated writes for redo and
+ * restores the earliest old value for undo.
+ *
+ * @param {object} param0
+ * @param {Array<object>} param0.operations Direct grid operations in chronological order.
+ * @param {object} param0.registry Grid registry exposing getGrid(gridId).
+ * @param {'undo'|'redo'} [param0.how='undo'] History direction.
+ * @returns {{ok: true} | {ok: false, error: {message: string}}}
+ */
+export function handleOpsWithMutableGridOperations({
+    operations,
+    registry,
+    how = 'undo'
+} = {}) {
+    const functionName = 'handleOpsWithMutableGridOperations';
+    const fail = utils.fail;
+    const failCatch = utils.failCatch;
+
+    if (!Array.isArray(operations)) return fail(functionName, `"operations" must be an array.`);
+    if (operations.length === 0) return {ok: true};
+
+    how = isNonEmptyString(how) ? how.trim().toLowerCase() : how;
+    if (!VALID_HISTORY_EVENTS.has(how)) {
+        return fail(
+            functionName,
+            `"how" must be one of the valid history events: ${[...VALID_HISTORY_EVENTS].join(', ')}.`
+        );
+    }
+    if (!isObject(registry) || typeof registry.getGrid !== 'function') {
+        return fail(functionName, `"registry.getGrid" must be a function.`);
+    }
+
+    const operationsByGridId = new Map();
+    for (const operation of operations) {
+        if (!isObject(operation)) {
+            return fail(functionName, `Every operation must be an object.`);
+        }
+        if (!VALID_MUTABLE_GRID_OPS.has(operation.kind)) {
+            return fail(functionName, `Invalid mutable grid operation: ${operation.kind}.`);
+        }
+        if (!isNonEmptyString(operation.gridId)) {
+            return fail(functionName, `Every operation must have a non-empty "gridId".`);
+        }
+
+        const gridId = operation.gridId.trim();
+        if (!operationsByGridId.has(gridId)) operationsByGridId.set(gridId, []);
+        operationsByGridId.get(gridId).push(operation);
+    }
+
+    for (const [gridId, gridOperations] of operationsByGridId) {
+        try {
+            utils.unwrapSync(
+                applyGridCellValueMutations(gridOperations, gridId, registry, how)
+            );
+        } catch (err) {
+            return failCatch(
+                functionName,
+                `Error while processing grid ID "${gridId}": ${err?.message ?? 'Unknown error.'}`
+            );
+        }
+    }
+
+    return {ok: true};
 }

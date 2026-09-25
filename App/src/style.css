@@ -2744,6 +2744,125 @@ h6.table--title{
     inset 1px 0 0 var(--competence-matrix-grid-line);
 }
 
+.competence-matrix__score-cell{
+  position: relative;
+  display: flex;
+  width: 100%;
+  min-height: 1.8rem;
+  align-items: center;
+  justify-content: center;
+}
+
+/* The selector is anchored to the cell's right edge and vertically centered,
+   so opening it later will not shift the matrix rows or columns. */
+.competence-matrix__score-selector.dropdown{
+  --competence-score-pointer-size: 0.8rem;
+  top: 50%;
+  left: calc(100% + 0.45rem);
+  z-index: 10002;
+  min-width: 0;
+  padding: 0.3rem;
+  overflow: visible;
+  background: var(--popup-dropdown-bg);
+  border: 1px solid var(--competence-matrix-strong-line);
+  border-radius: 0.35rem;
+  box-shadow:
+    0 12px 28px rgba(0, 0, 0, 0.3),
+    0 0 0 1px var(--competence-matrix-grid-line);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  isolation: isolate;
+  transform: translateY(-50%);
+}
+
+.competence-matrix__score-selector.dropdown.hidden{
+  display: none;
+}
+
+.competence-matrix__score-selector.dropdown:not(.hidden){
+  display: flex;
+  flex-direction: column;
+  gap: 0.18rem;
+}
+
+/* An open native popover lives in the top layer, outside Tabulator's clipped
+   scrolling viewport and above the sticky skill-title header. */
+.competence-matrix__score-selector.dropdown:popover-open{
+  position: fixed;
+  inset: auto;
+  top: var(--competence-score-selector-top);
+  left: var(--competence-score-selector-left);
+  margin: 0;
+}
+
+.competence-matrix__score-selector::before{
+  position: absolute;
+  top: 50%;
+  right: 100%;
+  width: 0;
+  height: 0;
+  border-block: var(--competence-score-pointer-size) solid transparent;
+  border-inline-end: var(--competence-score-pointer-size) solid
+    var(--competence-matrix-strong-line);
+  content: '';
+  transform: translateY(-50%);
+}
+
+/* The inner triangle covers the centre of the border triangle. Together they
+   form a bordered pointer aimed at the score cell that opened the menu. */
+.competence-matrix__score-selector::after{
+  position: absolute;
+  top: 50%;
+  right: calc(100% - 0.1rem);
+  width: 0;
+  height: 0;
+  border-block: calc(var(--competence-score-pointer-size) - 0.15rem) solid
+    transparent;
+  border-inline-end: calc(var(--competence-score-pointer-size) - 0.1rem) solid
+    var(--popup-dropdown-bg);
+  content: '';
+  transform: translateY(-50%);
+}
+
+.competence-matrix__score-selector-option{
+  box-sizing: content-box;
+  width: 2rem;
+  height: 2rem;
+  justify-content: center;
+  padding: 0.2rem;
+  color: inherit;
+  background: transparent;
+  border: 0;
+}
+
+.competence-matrix__score-selector-option:hover,
+.competence-matrix__score-selector-option:focus-visible{
+  background: var(--tbl-bg-hover);
+  outline: none;
+}
+
+.competence-matrix__score-selector-option .icon--skillScores{
+  width: 2rem;
+  height: 2rem;
+}
+
+/* A Tabulator row is positioned, so it must be raised along with the cell to
+   keep the selector above every neighbouring row, frozen cell, and gridline. */
+.tabulator-theme-like-table-host
+.tabulator-row:has(.competence-matrix__score-selector:not(.hidden)){
+  z-index: 10000;
+  overflow: visible;
+}
+
+.tabulator-theme-like-table-host
+.tabulator-row
+.tabulator-cell.competence-matrix__skill-column:has(
+  .competence-matrix__score-selector:not(.hidden)
+){
+  z-index: 10001;
+  overflow: visible;
+}
+
 .tabulator-theme-like-table-host
 .tabulator-row
 .tabulator-cell.competence-matrix__identity-column{
@@ -2868,9 +2987,50 @@ h6.table--title{
   background: var(--color-cell-price-change-LTA);
 }
 
-/* State priority: hover/selection must override semantic source/type colors. */
-.tabulator-theme-like-table-host .tabulator-row:hover .tabulator-cell{
+/* State priority: hover/selection must override semantic source/type colors.
+   Other grids keep their full-row hover treatment. */
+.tabulator-theme-like-table-host
+.tabulator-row:hover:not(:has(.competence-matrix__skill-column))
+.tabulator-cell{
   background: var(--tbl-bg-hover);
+}
+
+/* Cancel the shared row-level hover paint while retaining matrix zebra rows. */
+.tabulator-theme-like-table-host
+.competence-matrix__grid-host
+.tabulator-row:hover:not(.tabulator-selected){
+  background: transparent;
+}
+
+.tabulator-theme-like-table-host
+.competence-matrix__grid-host
+.tabulator-row.tabulator-row-even:hover:not(.tabulator-selected){
+  background: var(--tbl-bg-zebra);
+}
+
+/* In the competence matrix, hover the score beneath the pointer plus the
+   row's left-side Name value and right-side Type value. */
+.tabulator-theme-like-table-host
+.competence-matrix__grid-host
+.tabulator-row
+.tabulator-cell:hover{
+  background: var(--tbl-bg-hover);
+}
+
+/* The endpoint identity cells stay opaque while reflecting the hover state. */
+.tabulator-theme-like-table-host
+.competence-matrix__grid-host
+.tabulator-row:has(.tabulator-cell:hover)
+.tabulator-cell.competence-matrix__name-column,
+.tabulator-theme-like-table-host
+.competence-matrix__grid-host
+.tabulator-row:has(.tabulator-cell:hover)
+.tabulator-cell.competence-matrix__type-column{
+  background: color-mix(
+    in srgb,
+    var(--competence-matrix-identity-cell-bg) 55%,
+    var(--color-strong-blue)
+  );
 }
 
 .tabulator-theme-like-table-host .tabulator-row.tabulator-selected .tabulator-cell{
@@ -2882,17 +3042,6 @@ h6.table--title{
 .tabulator-theme-like-table-host .tabulator-cell.tabulator-selected{
   background: var(--tbl-bg-selected-cell);
   color: var(--tbl-text-main);
-}
-
-/* Keep frozen identity cells opaque while still reflecting interaction state. */
-.tabulator-theme-like-table-host
-.tabulator-row:hover
-.tabulator-cell.competence-matrix__identity-column{
-  background: color-mix(
-    in srgb,
-    var(--competence-matrix-identity-cell-bg) 55%,
-    var(--color-strong-blue)
-  );
 }
 
 .tabulator-theme-like-table-host
@@ -2920,15 +3069,8 @@ h6.table--title{
   color: var(--tbl-text-main);
 }
 
-/* Summary rows live outside the tableholder, so repeat the interaction-state
+/* Summary rows live outside the tableholder, so repeat selection-state
    priority with enough specificity to override their semantic backgrounds. */
-.tabulator-theme-like-table-host
-.competence-matrix__grid-host
-.tabulator-row.competence-matrix__summary-row:hover
-.tabulator-cell{
-  background: var(--tbl-bg-hover);
-}
-
 .tabulator-theme-like-table-host
 .competence-matrix__grid-host
 .tabulator-row.competence-matrix__summary-row.tabulator-selected

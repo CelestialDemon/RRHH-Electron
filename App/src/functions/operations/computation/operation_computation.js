@@ -2376,6 +2376,151 @@ export function computeStyles(operationBuffer, targetTableId) {
 }
 
 
+/**
+ * Compute the final direct cell mutations for a grid.
+ *
+ * Operations are processed in buffer order. When more than one operation
+ * targets the same row and column, the latest operation replaces the earlier
+ * value.
+ *
+ * @param {Array<object>} operationBuffer All logged operations.
+ * @param {string} targetGridId Id of the grid whose mutations we want.
+ * @returns {{ok: true, data: Object<string, Object<string, any>>}
+ *          | {ok: false, error: {message: string}}}
+ */
+export function computeGridCellValueSet(operationBuffer, targetGridId) {
+  const fail = (message) => ({
+    ok: false,
+    error: {
+      message: `Error in [computeGridCellValueSet]: ${message ?? 'Unknown error.'}`
+    }
+  });
+
+  if (!Array.isArray(operationBuffer)) {
+    return fail('operationBuffer must be an array of operations.');
+  }
+  if (typeof targetGridId !== 'string' || targetGridId.trim().length === 0) {
+    return fail('targetGridId must be a non-empty string.');
+  }
+
+  targetGridId = targetGridId.trim();
+  const mutationsByRow = new Map();
+
+  for (const operation of operationBuffer) {
+    if (!operation || typeof operation !== 'object' || Array.isArray(operation)) continue;
+    if (operation.kind !== 'set-grid-cell-value') continue;
+
+    if (typeof operation.gridId !== 'string' || operation.gridId.trim().length === 0) {
+      return fail('operation.gridId must be a non-empty string.');
+    }
+    if (operation.gridId.trim() !== targetGridId) continue;
+
+    const payload = operation.payload;
+    if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+      return fail('operation payload must be an object.');
+    }
+
+    const {rowKey, colKey, newValue} = payload;
+    if (typeof rowKey !== 'string' || rowKey.trim().length === 0) {
+      return fail('payload.rowKey must be a non-empty string.');
+    }
+    if (typeof colKey !== 'string' || colKey.trim().length === 0) {
+      return fail('payload.colKey must be a non-empty string.');
+    }
+    if (newValue === undefined) {
+      return fail('payload.newValue must be defined.');
+    }
+
+    const normalizedRowKey = rowKey.trim();
+    const normalizedColKey = colKey.trim();
+    if (!mutationsByRow.has(normalizedRowKey)) mutationsByRow.set(normalizedRowKey, new Map());
+    mutationsByRow.get(normalizedRowKey).set(normalizedColKey, newValue);
+  }
+
+  const mutations = Object.fromEntries(
+    [...mutationsByRow].map(([rowKey, columnMutations]) => [
+      rowKey,
+      Object.fromEntries(columnMutations)
+    ])
+  );
+
+  return {ok: true, data: mutations};
+};
+
+
+/**
+ * Compute the cell values needed to restore a grid.
+ *
+ * Operations are processed from the end of the buffer to the beginning and
+ * their old values are collected. When more than one operation targets the
+ * same row and column, the earliest operation's old value is the final value.
+ *
+ * @param {Array<object>} operationBuffer All logged operations.
+ * @param {string} targetGridId Id of the grid whose mutations we want to undo.
+ * @returns {{ok: true, data: Object<string, Object<string, any>>}
+ *          | {ok: false, error: {message: string}}}
+ */
+export function computeInverseGridCellValueSet(operationBuffer, targetGridId) {
+  const fail = (message) => ({
+    ok: false,
+    error: {
+      message: `Error in [computeInverseGridCellValueSet]: ${message ?? 'Unknown error.'}`
+    }
+  });
+
+  if (!Array.isArray(operationBuffer)) {
+    return fail('operationBuffer must be an array of operations.');
+  }
+  if (typeof targetGridId !== 'string' || targetGridId.trim().length === 0) {
+    return fail('targetGridId must be a non-empty string.');
+  }
+
+  targetGridId = targetGridId.trim();
+  const mutationsByRow = new Map();
+
+  for (let index = operationBuffer.length - 1; index >= 0; index -= 1) {
+    const operation = operationBuffer[index];
+    if (!operation || typeof operation !== 'object' || Array.isArray(operation)) continue;
+    if (operation.kind !== 'set-grid-cell-value') continue;
+
+    if (typeof operation.gridId !== 'string' || operation.gridId.trim().length === 0) {
+      return fail('operation.gridId must be a non-empty string.');
+    }
+    if (operation.gridId.trim() !== targetGridId) continue;
+
+    const payload = operation.payload;
+    if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+      return fail('operation payload must be an object.');
+    }
+
+    const {rowKey, colKey, oldValue} = payload;
+    if (typeof rowKey !== 'string' || rowKey.trim().length === 0) {
+      return fail('payload.rowKey must be a non-empty string.');
+    }
+    if (typeof colKey !== 'string' || colKey.trim().length === 0) {
+      return fail('payload.colKey must be a non-empty string.');
+    }
+    if (oldValue === undefined) {
+      return fail('payload.oldValue must be defined.');
+    }
+
+    const normalizedRowKey = rowKey.trim();
+    const normalizedColKey = colKey.trim();
+    if (!mutationsByRow.has(normalizedRowKey)) mutationsByRow.set(normalizedRowKey, new Map());
+    mutationsByRow.get(normalizedRowKey).set(normalizedColKey, oldValue);
+  }
+
+  const mutations = Object.fromEntries(
+    [...mutationsByRow].map(([rowKey, columnMutations]) => [
+      rowKey,
+      Object.fromEntries(columnMutations)
+    ])
+  );
+
+  return {ok: true, data: mutations};
+};
+
+
 /** 
  * Function to compute the filters, set-filter and remove-filter operations. 
  * Generates an object that will carry the columname and the value we will filter by. 

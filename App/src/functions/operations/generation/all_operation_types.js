@@ -20,7 +20,8 @@ export const allOperationTypes = new Set([
     'download-table',
     'toggle-class',
     'remove-class',
-    'add-class'
+    'add-class',
+    'set-grid-cell-value'
 ]);
 
 
@@ -28,8 +29,12 @@ export const allMutableOperationTypes = new Set([
     'set-cell', 
     'insert-row',
     'remove-row',
-    'callback-mutation',
-    
+    'callback-mutation'
+]);
+
+
+export const allMutableGridOperationTypes = new Set([
+    'set-grid-cell-value'
 ]);
 
 

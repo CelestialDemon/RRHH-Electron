@@ -485,6 +485,16 @@ test("competence-matrix selectors cascade plant changes and isolate department c
   assert.equal(grid.dataCalls, 1);
   assert.ok(grid.data.some(row => row.name === "Bob"));
   assert.ok(grid.data.every(row => row.name !== "Alice" && row.name !== "Cara"));
+  assert.equal(grid.data.find(row => row.name === "Role B")?._id, "role-b");
+  assert.equal(grid.data.find(row => row.name === "Bob")?._id, "bob");
+  assert.equal(
+    grid.data.find(row => row.name === "Department Required")?._id,
+    "department-required"
+  );
+  assert.equal(
+    grid.data.find(row => row.name === "Flexibility Check")?._id,
+    "flexibility-check"
+  );
   assert.equal(tablesStates.op.length, 9);
   assert.equal(
     tablesStates.op.filter(operation => (
@@ -532,6 +542,8 @@ test("competence-matrix selectors cascade plant changes and isolate department c
   assert.equal(grid.dataCalls, 2);
   assert.ok(grid.data.some(row => row.name === "Cara"));
   assert.ok(grid.data.every(row => row.name !== "Alice" && row.name !== "Bob"));
+  assert.equal(grid.data.find(row => row.name === "Role C")?._id, "role-c");
+  assert.equal(grid.data.find(row => row.name === "Cara")?._id, "cara");
   assert.equal(tablesStates.op.length - operationsBeforeDepartment, 5);
   assert.equal(
     new Set(

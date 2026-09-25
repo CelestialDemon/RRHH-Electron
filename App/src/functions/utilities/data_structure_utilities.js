@@ -60,4 +60,38 @@ export function haveTheSameContent(arr1, arr2) {
     if (arr1.length !== arr2.length) return false;
 
     return isSubsetOf(arr1, arr2)
-}; 
+};
+
+
+/**
+ * Function to get the repetition sequence of values in an array.
+ *
+ * from [1,1,1,1, 2,2,2, 3,3,3]
+ * would return [[1, 4], [2, 3], [3, 3]]
+ *
+ * @param {Array} arr
+ * @returns {Array} Returns an array of arrays, each containing a value and its repetition count.
+ */
+export function getArraySequence (arr){
+    if (!Array.isArray(arr)) throw new Error(`Input must be an array.`);
+
+    if (arr.length === 0) return [];
+
+    const sequence = [];
+    let value = arr[0];
+    let repetitions = 1;
+
+    for (let position = 1; position < arr.length; position++) {
+        if (arr[position] === value) {
+            repetitions++;
+        } else {
+            sequence.push([value, repetitions]);
+            value = arr[position];
+            repetitions = 1;
+        }
+    }
+
+    sequence.push([value, repetitions]);
+    return sequence;
+};
+

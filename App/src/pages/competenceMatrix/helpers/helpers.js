@@ -41,6 +41,7 @@ import {
     resolveElementSpecificOptions
 } from "../../../functions/utilities/type_utilities.js";
 import { getUniqueColumnValues } from "../../../functions/arquero_pipelines.js";
+import { formatToGridIndexString } from "../../../functions/utilities/data_formatting_utilities.js";
 import { isNoRenderKeyword } from "../../../functions/utilities/render_utilities.js";
 import { competenceMatrixFormatter } from "./formatters.js";
 
@@ -504,7 +505,6 @@ function generateRequiredPeopleData(deptTable) {
     return {
         ok: true,
         data: [{
-            _id: 'department-required',
             Type: 'PR',
             name: 'Department Required',
             ...normalizeSkillValues(skillValues)
@@ -550,7 +550,6 @@ function generateFlexibilityCheckData(flexibilityCheckTable){
         return {
             ok: true,
             data: [{
-                _id: 'flexibility-check',
                 Type: 'FC',
                 name: 'Flexibility Check',
                 ...normalizeSkillValues(skillValues)
@@ -580,19 +579,21 @@ function generateAllDataForCompetenceMatrix(deptTable, empTable, flexibilityChec
         const departmentRequiredSkillScoresData = unwrapSync(generateRequiredPeopleData(deptTable));
         const flexibilityCheckData = unwrapSync(generateFlexibilityCheckData(flexibilityCheckTable));
 
-        // Position and employee rows share one numeric Tabulator index.
-        const numericIndexedData = [
+        // Every derived row uses its normalized display name as the stable
+        // Tabulator index, making rows directly addressable by name.
+        const indexedData = [
             ...positionRequiredSkillScoresData,
-            ...employeeSkillScoresData
-        ].map((row, index) => ({_id: index, ...row}));
+            ...employeeSkillScoresData,
+            ...departmentRequiredSkillScoresData,
+            ...flexibilityCheckData
+        ].map(row => ({
+            _id: formatToGridIndexString(row.name),
+            ...row
+        }));
 
         return {
             ok: true,
-            data: [
-                ...numericIndexedData,
-                ...departmentRequiredSkillScoresData,
-                ...flexibilityCheckData
-            ]
+            data: indexedData
         };
     }catch(error){
         return failCatch(functionName, error?.message ?? 'Unknown error');
@@ -1214,8 +1215,12 @@ const skillGroupHeaderSelector = (
 const skillGroupScrollControlClass = (
     'competence-matrix__skill-group-scroll-control'
 );
-const departmentRequiredRowId = 'department-required';
-const flexibilityCheckRowId = 'flexibility-check';
+const departmentRequiredRowId = formatToGridIndexString(
+    'Department Required'
+);
+const flexibilityCheckRowId = formatToGridIndexString(
+    'Flexibility Check'
+);
 const summaryRowsFooterClass = 'competence-matrix__summary-rows-footer';
 const verticalScrollbarWidthProperty = (
     '--competence-matrix-vertical-scrollbar-width'

@@ -1,3 +1,6 @@
+import { formatToGridIndexString } from "../../../functions/utilities/data_formatting_utilities.js";
+
+
 const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
 const DEFAULT_SPRITE_PATH = '../../components/images/sprite1.svg';
 
@@ -10,6 +13,7 @@ const TYPE_ICON_IDS = Object.freeze({
 
 const FLEXIBILITY_MET_CLASS = 'competence-flexibility--met';
 const FLEXIBILITY_UNMET_CLASS = 'competence-flexibility--unmet';
+const COMPETENCE_SCORE_LEVELS = Object.freeze([0, 1, 2, 3, 4]);
 
 
 function createSpriteIcon(symbolId, classNames, label, spritePath = DEFAULT_SPRITE_PATH) {
@@ -35,6 +39,146 @@ function createSpriteIcon(symbolId, classNames, label, spritePath = DEFAULT_SPRI
 }
 
 
+function getCompetenceScoreLabel(score) {
+    return score === 0 ? 'Not applicable' : `Skill level ${score}`;
+}
+
+
+/**
+ * Promote an opened score selector to the browser's top layer.
+ *
+ * Keeping the menu in the cell preserves its ownership and lifecycle, while
+ * the Popover API lets it escape Tabulator's header and scroll clipping. The
+ * existing `hidden` class remains the single source of visibility state.
+ */
+function bindCompetenceScoreSelectorTopLayer(selector, anchor) {
+    if (
+        typeof selector.showPopover !== 'function'
+        || typeof selector.hidePopover !== 'function'
+        || typeof globalThis.MutationObserver !== 'function'
+    ) {
+        return;
+    }
+
+    selector.setAttribute('popover', 'manual');
+
+    let listenerController = null;
+
+    const isPopoverOpen = () => selector.matches(':popover-open');
+    const stopPositionTracking = () => {
+        listenerController?.abort();
+        listenerController = null;
+    };
+    const dismissSelector = () => {
+        if (isPopoverOpen()) selector.hidePopover();
+        selector.classList.add('hidden');
+        stopPositionTracking();
+    };
+    const positionSelector = () => {
+        if (!selector.isConnected || !anchor.isConnected) {
+            stopPositionTracking();
+            return;
+        }
+
+        const anchorRect = anchor.getBoundingClientRect();
+        selector.style.setProperty(
+            '--competence-score-selector-top',
+            `${anchorRect.top + (anchorRect.height / 2)}px`
+        );
+        selector.style.setProperty(
+            '--competence-score-selector-left',
+            `${anchorRect.right + 4.5}px`
+        );
+    };
+    const startPositionTracking = () => {
+        stopPositionTracking();
+        if (typeof window === 'undefined') return;
+
+        listenerController = new AbortController();
+        const listenerOptions = {
+            capture: true,
+            passive: true,
+            signal: listenerController.signal
+        };
+        // Native popovers always sit in the browser's top layer. Close this
+        // one on scroll so it cannot float over sticky matrix headers or the
+        // page toolbar after its source cell moves underneath them.
+        window.addEventListener('scroll', dismissSelector, listenerOptions);
+        window.addEventListener('resize', positionSelector, listenerOptions);
+    };
+    const syncVisibility = () => {
+        if (selector.classList.contains('hidden')) {
+            if (isPopoverOpen()) selector.hidePopover();
+            stopPositionTracking();
+            return;
+        }
+
+        if (!selector.isConnected || !anchor.isConnected) return;
+        positionSelector();
+        if (!isPopoverOpen()) selector.showPopover();
+        positionSelector();
+        startPositionTracking();
+    };
+
+    const visibilityObserver = new MutationObserver(syncVisibility);
+    visibilityObserver.observe(selector, {
+        attributes: true,
+        attributeFilter: ['class']
+    });
+    selector.addEventListener('toggle', event => {
+        if (event.newState === 'closed') stopPositionTracking();
+    });
+
+    if (typeof requestAnimationFrame === 'function') {
+        requestAnimationFrame(syncVisibility);
+    }
+}
+
+
+/**
+ * Build the score menu beside a competence-matrix cell.
+ *
+ * Interaction will be wired separately. For now the shared `hidden` class
+ * deliberately keeps the selector out of view and out of the tab order.
+ */
+function createCompetenceScoreSelector(currentScore, selectorId) {
+    const selector = document.createElement('div');
+    selector.id = selectorId;
+    selector.classList.add(
+        'dropdown',
+        'dropdown--menu',
+        'competence-matrix__score-selector',
+        'hidden'
+    );
+    selector.setAttribute('role', 'listbox');
+    selector.setAttribute('aria-label', 'Select skill level');
+
+    COMPETENCE_SCORE_LEVELS.forEach(score => {
+        const label = getCompetenceScoreLabel(score);
+        const option = document.createElement('button');
+        option.classList.add(
+            'cell-option',
+            'competence-matrix__score-selector-option'
+        );
+        option.type = 'button';
+        option.dataset.score = String(score);
+        option.setAttribute('role', 'option');
+        option.setAttribute('aria-label', label);
+        option.setAttribute('aria-selected', String(score === currentScore));
+        option.appendChild(
+            createSpriteIcon(
+                `score_${score}`,
+                ['icon--skillScores'],
+                label
+            )
+        );
+        selector.appendChild(option);
+    });
+
+    return selector;
+}
+
+
 /**
  * Formatter for the scores, the value should be from 0-4, and it generates an SVG icon representing the skill level.
  * @param {Tabulator.cell} cell Tabulator cell that we are about to format
@@ -42,7 +186,8 @@ function createSpriteIcon(symbolId, classNames, label, spritePath = DEFAULT_SPRI
  */
 function competenceScoreFormatter(cell) {
     const value = cell.getValue();
-    const {Type} = cell.getRow().getData();
+    const row = cell.getRow();
+    const {Type} = row.getData();
 
     if (Type !== 'P' && Type !== 'E') {
         return value ?? '';
@@ -54,8 +199,31 @@ function competenceScoreFormatter(cell) {
         return '';
     }
 
-    const label = score === 0 ? 'Not applicable' : `Skill level ${score}`;
-    return createSpriteIcon(`score_${score}`, ['icon--skillScores'], label);
+    const wrapper = document.createElement('div');
+    const columnDefinition = cell.getColumn().getDefinition();
+    const columnName = columnDefinition.title ?? cell.getField();
+    const selectorId = [
+        'score-selector',
+        row.getIndex(),
+        formatToGridIndexString(columnName)
+    ].join('-');
+
+    wrapper.classList.add('competence-matrix__score-cell');
+    wrapper.appendChild(
+        createSpriteIcon(
+            `score_${score}`,
+            ['icon--skillScores'],
+            getCompetenceScoreLabel(score)
+        )
+    );
+    wrapper.appendChild(createCompetenceScoreSelector(score, selectorId));
+
+    const selector = wrapper.querySelector(
+        '.competence-matrix__score-selector'
+    );
+    bindCompetenceScoreSelectorTopLayer(selector, wrapper);
+
+    return wrapper;
 }
 
 

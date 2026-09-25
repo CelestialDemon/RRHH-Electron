@@ -6,7 +6,7 @@ import * as aq_pipelines from '../../arquero_pipelines.js';
 import * as opComputation from '../computation/operation_computation.js'; 
 import * as renderCallbacks from '../../callbacks/actions/render_callbacks.js';
 import {normalizeExtension, normalizeText, isValidExtension, isValidSource, isNonEmptyString} from "../../utilities/type_utilities.js";
-import {isObject, isNumeric} from "../../utilities/type_utilities.js";
+import {isObject, isNumeric, isTabulatorGrid} from "../../utilities/type_utilities.js";
 import { allClassOperationTypes, allMutableOperationTypes } from '../generation/all_operation_types.js';
 
 
@@ -287,6 +287,107 @@ export function applyTableMutations(operationBuffer, tableId, initTable){
     
     // if all good and no errors, then we return the computed table.
     return {ok: true, data: computedTable};
+};
+
+
+/**
+ * Apply the final direct cell mutations recorded for a Tabulator grid.
+ *
+ * Historical operations whose row or column is not present in the current
+ * grid are ignored. This can legitimately happen when a derived grid has
+ * been rebuilt with a different set of rows or columns.
+ *
+ * @param {Array<object>} operationBuffer All logged operations.
+ * @param {string} gridId Id of the target grid in the registry.
+ * @param {object} registry Grid registry exposing getGrid(gridId).
+ * @param {'undo'|'redo'} [how='redo'] History direction to apply.
+ * @returns {{ok: true, data: object} | {ok: false, error: {message: string}}}
+ */
+export function applyGridCellValueMutations(operationBuffer, gridId, registry, how = 'redo') {
+    const functionName = 'applyGridCellValueMutations';
+    const fail = (message) => utils.fail(functionName, message);
+    const failCatch = (error) => utils.failCatch(
+        functionName,
+        error?.message ?? 'Unknown error.'
+    );
+
+    if (!Array.isArray(operationBuffer)) {
+        return fail('operationBuffer must be an array.');
+    }
+    if (!isNonEmptyString(gridId)) {
+        return fail('gridId must be a non-empty string.');
+    }
+    if (!isObject(registry) || typeof registry.getGrid !== 'function') {
+        return fail('registry must provide getGrid(gridId).');
+    }
+
+    how = typeof how === 'string' ? how.trim().toLowerCase() : how;
+
+    // guard the how parameter
+    if (how !== 'undo' && how !== 'redo') {
+        return fail('how parameter must be either "undo" or "redo".');
+    };
+
+    gridId = gridId.trim();
+
+    let grid;
+    try {
+        grid = utils.unwrapSync(registry.getGrid(gridId));
+    } catch (err) {
+        return failCatch(err);
+    }
+
+    if (!isTabulatorGrid(grid)) {
+        return fail(
+            `Failed to get a valid Tabulator grid from the registry for gridId "${gridId}".`
+        );
+    }
+    if (typeof grid.getRow !== 'function') {
+        return fail('The target grid must provide getRow(rowKey).');
+    }
+
+    // The computation functions validate matching operations and fold repeated
+    // writes to the same cell according to the requested history direction.
+    let mutationsByRow;
+    try {
+        if (how === 'undo'){
+            mutationsByRow = utils.unwrapSync(
+                opComputation.computeInverseGridCellValueSet(operationBuffer, gridId)
+            );
+        } else {
+            mutationsByRow = utils.unwrapSync(
+                opComputation.computeGridCellValueSet(operationBuffer, gridId)
+            );
+        }
+    } catch (err) {
+        return failCatch(err);
+    }
+
+    if (!isObject(mutationsByRow)) {
+        return fail('The grid-cell computation must return an object.');
+    }
+
+    try {
+        for (const [rowKey, columnMutations] of Object.entries(mutationsByRow)) {
+            if (!isObject(columnMutations)) {
+                return fail(`Mutations for row "${rowKey}" must be an object.`);
+            }
+
+            const row = grid.getRow(rowKey);
+            if (!row || typeof row.getCell !== 'function') continue;
+
+            for (const [colKey, value] of Object.entries(columnMutations)) {
+                const cell = row.getCell(colKey);
+                if (!cell || typeof cell.setValue !== 'function') continue;
+
+                cell.setValue(value);
+            }
+        }
+    } catch (err) {
+        return failCatch(err);
+    }
+
+    return {ok: true, data: grid};
 };
 
 
