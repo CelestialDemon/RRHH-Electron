@@ -1146,3 +1146,57 @@ export function getUniqueColumnValues(aqTable, colName, tableNameLabel = ""){
     return failCatch(functionName, `Error while getting unique values for column "${colName}" in table "${tableNameLabel}". Original error: ${err?.message ?? 'Unknown error'}`);
   }
 };
+
+
+/**
+ * Function to get what we expect as a unique value.
+ * @param {aq.Table} aqTable arquero table that we are going to use to get the unique value.
+ * @param {String} colName name of the column from which we are going to pick the unique value.
+ * @param {Object} filterInstructions column/value pairs used to filter the table.
+ * @param {String} tableNameLabel optional label for the table name to include in error messages.
+ * @returns {{ok: true, data: *} || {ok: false, error: {message: String}}} standard response for sync functions.
+ */
+export function getUniqueColumnValueAfterFiltering(aqTable, colName, filterInstructions, tableNameLabel = ""){
+  const functionName = 'getUniqueColumnValueAfterFiltering';
+  // helper function for the validation of the inputs
+  const fail = (msg) => ({ok: false, error: {message: `Error in [${functionName}]: ${msg ?? 'Unknown error'}`}});
+  const failCatch = (msg) => ({ok: false, error: {message: `Error caught in [${functionName}]: ${msg ?? 'Unknown error'}`}});
+
+  if (!isArqueroTable(aqTable)) return fail(`Invalid Arquero table.`);
+  if (!isNonEmptyString(colName)) return fail(`Invalid column name: "${colName}"`);
+  if (!isObject(filterInstructions)) return fail(`Invalid filter instructions: "${filterInstructions}"`);
+
+  colName = colName.trim();
+  tableNameLabel = isNonEmptyString(tableNameLabel) ? tableNameLabel.trim() : "";
+
+  const tableCols = aqTable.columnNames();
+  if (!tableCols.includes(colName)) return fail(`Invalid column name: "${colName}"`);
+
+  const normalizedFilterInstructions = {};
+  for (const [filteringCol, filterValue] of Object.entries(filterInstructions)) {
+    if (!isNonEmptyString(filteringCol)) return fail(`Invalid column name in filter instructions: "${filteringCol}"`);
+
+    const normalizedCol = filteringCol.trim();
+    if (!tableCols.includes(normalizedCol)) return fail(`Invalid column name in filter instructions: "${filteringCol}"`);
+    normalizedFilterInstructions[normalizedCol] = filterValue;
+  }
+
+  // filter the table
+  let filteredTable;
+  try{
+    filteredTable = filterTableByColumns(aqTable, normalizedFilterInstructions);
+  }catch(err){
+    return failCatch(err?.message ?? "Unknown error");
+  }
+
+  // get the unique value after filtering
+  try{
+    const uniqueValues = unwrapSync(getUniqueColumnValues(filteredTable, colName, tableNameLabel));
+    if (uniqueValues.length === 0) return fail(`No unique values found for column "${colName}" in table "${tableNameLabel}"`);
+    if (uniqueValues.length > 1) return fail(`Multiple unique values found for column "${colName}" in table "${tableNameLabel}"`);
+    return {ok: true, data: uniqueValues[0]};
+  }catch(err){
+    return failCatch(err?.message ?? "Unknown error");
+  }
+
+};

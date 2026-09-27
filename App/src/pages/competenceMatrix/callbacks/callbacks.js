@@ -15,6 +15,7 @@ import {
 import * as utils from "../../../functions/utils.js";
 import * as aqPipelines from "../../../functions/arquero_pipelines.js";
 import * as renderCallbacks from "../../../functions/callbacks/actions/render_callbacks.js";
+import { bindGridBehaviors } from "../../../functions/callbacks/tables/grid_binder.js";
 import { bindFieldInput } from "../../../functions/binders/field_input_binders.js";
 import { applyFilterOperations } from "../../../functions/operations/application/operation_application.js";
 import { makeSetCellFilterToTargetTableOp } from "../../../functions/operations/generation/filter_ops.js";
@@ -27,6 +28,7 @@ import { renderCompetenceMatrixToContainer } from "../helpers/helpers.js";
 
 const PLANT_CODE_FIELD = "plantCode";
 const DEPARTMENT_NAME_FIELD = "departmentName";
+const behaviorBoundGrids = new WeakSet();
 
 
 const failFor = (functionName, message) => ({
@@ -465,11 +467,55 @@ function buildFilteredMatrixState(context) {
 }
 
 
-function renderFilteredCompetenceMatrix(context) {
+async function bindRenderedCompetenceMatrix(context, grid) {
+    const functionName = "bindRenderedCompetenceMatrix";
+    if (!grid || (typeof grid !== "object" && typeof grid !== "function")) {
+        return failFor(functionName, "grid must be a Tabulator instance.");
+    }
+    if (behaviorBoundGrids.has(grid)) return {ok: true};
+
+    const behaviorConfig = context.bindingContext?.behaviors?.[
+        context.competenceMatrixGridName
+    ];
+    if (!isObject(behaviorConfig) || behaviorConfig.enabled === false) {
+        return {ok: true};
+    }
+    if (!isObject(behaviorConfig.profiles)) {
+        return failFor(functionName, "the competence-matrix behavior profiles are missing.");
+    }
+    if (!Array.isArray(behaviorConfig.bindings) || behaviorConfig.bindings.length === 0) {
+        return failFor(functionName, "the competence-matrix behavior bindings are missing.");
+    }
+
+    try {
+        await utils.unwrap(bindGridBehaviors({
+            profiles: behaviorConfig.profiles,
+            bindings: behaviorConfig.bindings,
+            registry: context.registry,
+            env: {
+                tableId: context.competenceMatrixGridName,
+                sourceTableId: context.competenceMatrixGridName,
+                tablesStates: context.tablesStates,
+                tablesInformation: context.bindingContext.tablesInformation,
+                tableData: context.bindingContext.tableData,
+                registry: context.registry,
+                options: context.options
+            },
+            context: `table:${context.competenceMatrixGridName}`
+        }));
+        behaviorBoundGrids.add(grid);
+        return {ok: true};
+    } catch (err) {
+        return failFor(functionName, err?.message ?? "Could not bind the matrix behaviors.");
+    }
+}
+
+
+async function renderFilteredCompetenceMatrix(context) {
     const functionName = "renderFilteredCompetenceMatrix";
     try {
         const filteredState = utils.unwrapSync(buildFilteredMatrixState(context));
-        return renderCompetenceMatrixToContainer(
+        const grid = utils.unwrapSync(renderCompetenceMatrixToContainer(
             context.depTableName,
             context.empTableName,
             context.flexibilityCheckTableName,
@@ -478,7 +524,9 @@ function renderFilteredCompetenceMatrix(context) {
             filteredState,
             context.registry,
             context.options
-        );
+        ));
+        await utils.unwrap(bindRenderedCompetenceMatrix(context, grid));
+        return {ok: true, data: grid};
     } catch (err) {
         return failFor(functionName, err?.message ?? "Could not render the filtered matrix.");
     }
@@ -587,7 +635,7 @@ export async function onClickPlantCodeFieldInputSelectorsSubMenu(e, context, gro
             )));
         }
 
-        utils.unwrapSync(renderFilteredCompetenceMatrix(ctx));
+        await utils.unwrap(renderFilteredCompetenceMatrix(ctx));
         return {ok: true};
     } catch (err) {
         ctx.tablesStates.op.splice(operationStart);
@@ -623,7 +671,7 @@ export async function onClickDepartmentNameFieldInputSelectorsSubMenu(e, context
         ctx.tablesStates.op.push(...utils.unwrapSync(makeExactFilterOperations(
             ctx, DEPARTMENT_NAME_FIELD, newDepartmentName, groupId
         )));
-        utils.unwrapSync(renderFilteredCompetenceMatrix(ctx));
+        await utils.unwrap(renderFilteredCompetenceMatrix(ctx));
         return {ok: true};
     } catch (err) {
         ctx.tablesStates.op.splice(operationStart);

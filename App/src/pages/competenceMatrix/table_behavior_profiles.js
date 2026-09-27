@@ -5,10 +5,7 @@
 // behavior profile of the table would be the value of the tableBehavior exported .typeOfTable (sourceTable, targetTable... whatever).
 
 // table_behavior_profiles.js
-import { onlyCtrlClick, onlyNormalClick, delayClickUnlessDblclick, cancelClickThen } from "../../functions/utilities/callback_utilities.js";
-import * as gridCallbacks from "../../functions/callbacks/tables/grid_callbacks.js";
-import { unwrapSync } from "../../functions/utils.js";
-import { onDoubleClickBudgetQtyChangesModificationValueColumn } from "./callbacks/callbacks.js";
+import { onGridScoreCellClick } from "./callbacks/score_menu_callbacks.js";
 
 // filter instructions should be declared from there to not make the init_table_UI function too narrow.
 // Format: { targetTableId: { sourceColName: targetColName } }.
@@ -24,57 +21,21 @@ export const gridBehaviorProfiles = {
   sourceTable: (ctx) => ({
     id: ctx.tableId,
     events: {
-      rowClick: [
+      cellClick: [
         {
-          key: "toggleRowSelection",
+          key: "hideShowScoreSelectionMenu",
           when: "normal",
-          callback: gridCallbacks.toggleCellSelection, 
+          callback: onGridScoreCellClick,
           ctxSpec: [
-            { name: "sourceTableId", type: "string", nonEmpty: true },
-            { name: "tablesStates", type: "object" }
-          ]
-        },
-        // {
-        //   key: "hideShowScoreSelectionMenu",
-        //   when: "normal",
-        //   callback: ,
-        //   ctxSpec: [
-        //     {name: "sourceTableId", type: "string", nonEmpty: true},
-        //     {name: "tablesStates", type: "object"}
-        //   ]
-        // }
-      ],
-      cellDblClick: [
-        {
-          key: "doubleClick_updateValue",
-          when: "normal",
-          callback: onDoubleClickBudgetQtyChangesModificationValueColumn,
-          ctxSpec: [
-            { name: "sourceTableId", type: "string", nonEmpty: true },
-            { name: "budgetScenariosTableId", type: "string", nonEmpty: true },
-            { name: "tablesStates", type: "object", requiredKeys: ["op"] },
-            { name: "registry", type: "object" },
-            { name: "tablesInformation", type: "object", requiredKeys: ["tables"] },
-            { name: "tableData", type: "object", requiredKeys: ["bases", "views"] },
-            { name: "blockedCols", type: "array", optional: true },
-            { name: "enforcedTypes", type: "object", optional: true },
-            { name: "options", type: "object", optional: true }
-          ]
-        }
-      ], 
-      // event on the cell click for the filtering
-      cellContext: [
-        {
-          key: "rightClick_filter",
-          when: "normal",
-          callback: gridCallbacks.onClickCellTableFiltering,
-          ctxSpec: [
-            {name: "sourceTableId", type: "string", nonEmpty: true},
-            {name: "tablesStates", type: "object", requiredKeys: ['op']},
-            {name: "tableData", type: "object", requiredKeys: ['bases', 'views']},
-            {name: "registry", type: "object"},
-            {name: "options", type: "object", optional: true},
-            {name: "onlyOnRightClick", type: "boolean", optional: true}
+            {name: "tablesStates", type: "object", requiredKeys: ["op", "getOpCounter"]},
+            {name: "registry", type: "object", requiredKeys: ["getGrid"]},
+            {name: "gridId", type: "string", nonEmpty: true},
+            {name: "dtSupervisedPositionRequirementSkillsTableId", type: "string", nonEmpty: true},
+            {name: "dtSupervisedPositionEmployeesFlexibilityCheckTableId", type: "string", nonEmpty: true},
+            {name: "dtSupervisedPositionEmployeesSkillCurrentScoresTableId", type: "string", nonEmpty: true},
+            {name: "dtSupervisedPositionEmployeesAllScoresTableId", type: "string", nonEmpty: true},
+            {name: "plantCodeSelectorInputId", type: "string", nonEmpty: true},
+            {name: "departmentNameSelectorInputId", type: "string", nonEmpty: true}
           ]
         }
       ]

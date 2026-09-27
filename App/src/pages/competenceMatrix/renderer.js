@@ -21,10 +21,10 @@ import { bindShowPopupOnClick, bindThemeElement } from '../../functions/binders/
 import { bindClosePopupOnClick } from "./popUp/binders.js";
 import { loadTheme } from '../../functions/utilities/theme_utilities.js';
 import { iconsTheme } from "../theme.js"; 
+import { gridBehaviorProfiles } from "./table_behavior_profiles.js";
 
 import { bindRefreshAction, bindCommitAllPendingOps } from "../../functions/binders/history_binder.js";
-import { onClickRenderHeader } from "./popUp/hooks.js";
-import { renderCompetenceMatrixToContainer } from "./helpers/helpers.js";
+
 import {
   onClickDepartmentNameFieldInputSelectorsSubMenu,
   onClickPlantCodeFieldInputSelectorsSubMenu,
@@ -135,28 +135,25 @@ export const tableData = {
 };
 
 
-// table behaviors 
-// for the mainTable
-// let behaviorsMainTable = {
-//   enabled: true,
-//   profiles: gridBehaviorProfiles,
-//   bindings: [
-//     { role: "sourceTable", 
-//       ctx: { 
-//         tableId: budgetQtyChangesTableId,
-//         sourceTableId: budgetQtyChangesTableId,
-//         sourceBaseTableId: budgetQtyChangesTableId,
-//         budgetScenariosTableId: budgetScenariosTableId,
-//         filterInstructions,
-//         tablesStates,
-//         tableData,
-//         blockedCols : [],
-//         enforcedTypes: { Value: ["numeric"] },
-//         tableClasses: {}
-//       }
-//     }
-//   ]
-// }; 
+const competenceMatrixBehaviors = {
+  enabled: true,
+  profiles: gridBehaviorProfiles,
+  bindings: [
+    {
+      role: "sourceTable",
+      ctx: {
+        tableId: competenceMatrixGridName,
+        gridId: competenceMatrixGridName,
+        dtSupervisedPositionRequirementSkillsTableId,
+        dtSupervisedPositionEmployeesFlexibilityCheckTableId,
+        dtSupervisedPositionEmployeesSkillCurrentScoresTableId,
+        dtSupervisedPositionEmployeesAllScoresTableId,
+        plantCodeSelectorInputId,
+        departmentNameSelectorInputId
+      }
+    }
+  ]
+};
 
 
 // we also generate the options 
@@ -180,8 +177,8 @@ const options = {
 
 
 // all behaviors in one object
-let behaviors = {
-  // [budgetQtyChangesTableId]: behaviorsMainTable
+const behaviors = {
+  [competenceMatrixId]: competenceMatrixBehaviors
 };
 
 /**

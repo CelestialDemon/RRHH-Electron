@@ -209,6 +209,8 @@ function competenceScoreFormatter(cell) {
     ].join('-');
 
     wrapper.classList.add('competence-matrix__score-cell');
+    wrapper.dataset.rowId = String(row.getIndex());
+    wrapper.dataset.field = cell.getField();
     wrapper.appendChild(
         createSpriteIcon(
             `score_${score}`,

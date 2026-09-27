@@ -275,13 +275,13 @@ export function updateDepartmentsQueryParams(departmentId, departmentName, plant
  * @param {String | Number} categoryId existing employeeCategories.categoryId value. Numeric strings are converted to integers.
  * @returns {{ok: true, data: {sql: string, params: [String, String, String, String, Number]}} | {ok: false, error: {message: string}}} standard response with REPLACE SQL and params ordered as [employeeId, name, surname, fullName, categoryId].
  */
-export function replaceIntoEmployeesQueryParams(employeeId, name, surname, fullName, categoryId) {
-    const functionName = 'replaceIntoEmployeesQueryParams';
+export function getReplaceIntoEmployeesQueryParams(employeeId, name, surname, fullName, categoryId) {
+    const functionName = 'getReplaceIntoEmployeesQueryParams';
 
     if (!isNonEmptyString(employeeId) && !isNumeric(employeeId)) return fail(functionName, 'employeeId must be a non-empty string or numeric value.');
     if (!isNonEmptyString(name)) return fail(functionName, 'name must be a non-empty string.');
     if (!isNonEmptyString(surname)) return fail(functionName, 'surname must be a non-empty string.');
-    if (!isNonEmptyString(fullName)) return fail(functionName, 'fullName must be a non-empty string.');
+    if (!isNonEmptyString(fullName)) return     fail(functionName, 'fullName must be a non-empty string.');
     if (!isNumericLike(categoryId)) return fail(functionName, 'categoryId must be a numeric variable or a string convertible to a number.');
 
     try {
@@ -555,8 +555,8 @@ export function updateScoresQueryParams(scoreId, employeeId, skillId, score, eva
  * @param {String | Number} skillId existing skills.skillId value. Numeric strings are converted to integers.
  * @returns {{ok: true, data: {sql: string, params: [Number, String, Number]}} | {ok: false, error: {message: string}}} standard response with UPDATE SQL and params ordered as [scoreId, employeeId, skillId].
  */
-export function updateCurrentScoresQueryParams(scoreId, employeeId, skillId) {
-    const functionName = 'updateCurrentScoresQueryParams';
+export function getUpdateCurrentScoresQueryParams(scoreId, employeeId, skillId) {
+    const functionName = 'getUpdateCurrentScoresQueryParams';
 
     if (!isNumericLike(scoreId)) return fail(functionName, 'scoreId must be a numeric variable or a string convertible to a number.');
     if (!isNonEmptyString(employeeId) && !isNumeric(employeeId)) return fail(functionName, 'employeeId must be a non-empty string or numeric value.');

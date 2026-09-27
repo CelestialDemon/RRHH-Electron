@@ -444,6 +444,7 @@ function generateEmployeeSkillScoresData(empTable) {
 
     if (!isArqueroTable(pivotedTable)) return {ok: false, error: {message: `${functionName}: Pivoted table is not a valid Arquero table`}};
     const rows = pivotedTable.objects().map(({employeeId, FullName, ...skillValues}) => ({
+        employeeId,
         Type: 'E',
         name: FullName,
         ...normalizeSkillValues(skillValues)
@@ -579,17 +580,30 @@ function generateAllDataForCompetenceMatrix(deptTable, empTable, flexibilityChec
         const departmentRequiredSkillScoresData = unwrapSync(generateRequiredPeopleData(deptTable));
         const flexibilityCheckData = unwrapSync(generateFlexibilityCheckData(flexibilityCheckTable));
 
-        // Every derived row uses its normalized display name as the stable
-        // Tabulator index, making rows directly addressable by name.
+        // Editable rows use their source-table identifiers so duplicate names
+        // cannot resolve to the wrong Tabulator row. Summary rows retain their
+        // normalized semantic names.
         const indexedData = [
             ...positionRequiredSkillScoresData,
             ...employeeSkillScoresData,
             ...departmentRequiredSkillScoresData,
             ...flexibilityCheckData
-        ].map(row => ({
-            _id: formatToGridIndexString(row.name),
-            ...row
-        }));
+        ].map(row => {
+            let rowIndex;
+
+            if (row.Type === 'P') {
+                rowIndex = `position-${formatToGridIndexString(row.positionId)}`;
+            } else if (row.Type === 'E') {
+                rowIndex = `employee-${formatToGridIndexString(row.employeeId)}`;
+            } else {
+                rowIndex = formatToGridIndexString(row.name);
+            }
+
+            return {
+                _id: rowIndex,
+                ...row
+            };
+        });
 
         return {
             ok: true,

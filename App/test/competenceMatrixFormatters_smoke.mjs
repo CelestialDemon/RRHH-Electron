@@ -66,4 +66,6 @@ test("score selector id combines the row index and formatted skill name", () => 
     selector.id,
     "score-selector-alice-example-problem-solving"
   );
+  assert.equal(scoreCell.dataset.rowId, "alice-example");
+  assert.equal(scoreCell.dataset.field, "skill_101");
 });

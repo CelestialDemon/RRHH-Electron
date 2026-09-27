@@ -320,9 +320,9 @@ export function insertEmployeePositionQueryParams(employeeId, positionId, specif
  * @param {String} [comments] optional scores.comments value. Blank, null, or undefined values are sent as NULL.
  * @returns {{ok: true, data: {sql: String, params: [String, String, Number, String, String | null]}} | {ok: false, error: {message: String}}} standard response with INSERT SQL and params ordered as [employeeId, skillId, score, evaluatedBy, comments].
  */
-export function insertScoreQueryParams(employeeId, skillId, score, evaluatedBy, comments) {
+export function getInsertScoreQueryParams(employeeId, skillId, score, evaluatedBy, comments) {
     // define the functionName
-    const functionName = `insertScoreQueryParams`;
+    const functionName = `getInsertScoreQueryParams`;
 
     // validate the employeeId, skillId, score and evaluatedBy parameters
     if (!isNonEmptyString(employeeId) && !isNumeric(employeeId)) {
