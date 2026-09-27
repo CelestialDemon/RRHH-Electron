@@ -8,12 +8,45 @@
 import { onlyCtrlClick, onlyNormalClick, delayClickUnlessDblclick, cancelClickThen } from "../../functions/utilities/callback_utilities.js";
 import * as gridCallbacks from "../../functions/callbacks/tables/grid_callbacks.js";
 import { unwrapSync } from "../../functions/utils.js";
+import { onDoubleClickEmployeePositionsViewTable } from "./callbacks/callbacks.js";
 
 // filter instructions should be declared from there to not make the init_table_UI function too narrow.
 // Format: { targetTableId: { sourceColName: targetColName } }.
 export const filterInstructionsTableEmployees = {
   employeePositionsView: { employeeId: 'employeeId' }
 };
+
+const createSourceTableProfile = (ctx) => ({
+  id: ctx.tableId,
+  events: {
+    rowClick: [
+      {
+        key: "toggleRowSelection",
+        when: "normal",
+        callback: gridCallbacks.toggleRowSelection,
+        ctxSpec: [
+          { name: "sourceTableId", type: "string", nonEmpty: true },
+          { name: "tablesStates", type: "object" }
+        ]
+      }
+    ],
+    cellContext: [
+      {
+        key: "rightClick_filter",
+        when: "normal",
+        callback: gridCallbacks.onClickCellTableFiltering,
+        ctxSpec: [
+          {name: "sourceTableId", type: "string", nonEmpty: true},
+          {name: "tablesStates", type: "object", requiredKeys: ['op']},
+          {name: "tableData", type: "object", requiredKeys: ['bases', 'views']},
+          {name: "registry", type: "object"},
+          {name: "options", type: "object", optional: true},
+          {name: "onlyOnRightClick", type: "boolean", optional: true}
+        ]
+      }
+    ]
+  }
+});
 
 // NOTA importante, filterInstructions are going to have to be imported from the renderer (100%)
 // can be passed via the context of the tableInstructions.
@@ -87,38 +120,34 @@ export const gridBehaviorProfiles = {
     }
   }),
 
-  sourceTable: (ctx) => ({  
-    id: ctx.tableId,
-    events: {
-        rowClick: [
+  sourceTable: createSourceTableProfile,
+
+  employeePositionsViewTable: (ctx) => {
+    const profile = createSourceTableProfile(ctx);
+
+    return {
+      ...profile,
+      events: {
+        ...profile.events,
+        cellDblClick: [
           {
-            key: "toggleRowSelection",
+            key: "doubleClick_editSpecifications",
             when: "normal",
-            callback: gridCallbacks.toggleRowSelection, 
-            ctxSpec: [
-              { name: "sourceTableId", type: "string", nonEmpty: true },
-              { name: "tablesStates", type: "object" }
-            ]
-          }
-        ], 
-        // event on the cell click for the filtering
-        cellContext: [
-          {
-            key: "rightClick_filter",
-            when: "normal",
-            callback: gridCallbacks.onClickCellTableFiltering,
+            callback: onDoubleClickEmployeePositionsViewTable,
             ctxSpec: [
               {name: "sourceTableId", type: "string", nonEmpty: true},
-              {name: "tablesStates", type: "object", requiredKeys: ['op']},
+              {name: "sourceBaseTableId", type: "string", nonEmpty: true},
+              {name: "tablesStates", type: "object", requiredKeys: ['op', 'getOpCounter']},
+              {name: "registry", type: "object", requiredKeys: ['getGrid']},
               {name: "tableData", type: "object", requiredKeys: ['bases', 'views']},
-              {name: "registry", type: "object"},
-              {name: "options", type: "object", optional: true},
-              {name: "onlyOnRightClick", type: "boolean", optional: true}
+              {name: "blockedCols", type: "array", optional: true},
+              {name: "options", type: "object", optional: true}
             ]
           }
         ]
-    }
-  })
+      }
+    };
+  }
 };
 
 

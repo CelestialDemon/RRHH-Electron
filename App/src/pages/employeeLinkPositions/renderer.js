@@ -210,10 +210,11 @@ let behaviorsEmployeePositionsViewTable = {
   enabled: true,
   profiles: gridBehaviorProfiles,
   bindings: [
-    { role: "sourceTable", 
+    { role: "employeePositionsViewTable",
       ctx: { 
         tableId: employeePositionsViewTableId, 
         sourceTableId: employeePositionsViewTableId,
+        sourceBaseTableId: employeePositionsTableId,
         tablesStates,
         tableData,
         blockedCols : [],
@@ -229,6 +230,13 @@ const optionsEmployeePositionsViewTable = {
   headerSort: false,
   resizable: true,
   hozAlign: "center",
+
+  columns: {
+    specifications: {
+      editable: true,
+      editor: "input"
+    }
+  },
 
   // This table is rendered without toolbar header/search/column selector in this page.
   header: { enabled: false },

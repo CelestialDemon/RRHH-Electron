@@ -7,6 +7,7 @@
 
 import { insertEmployeePositionQueryParams } from "../../../queries/INSERT/queryWrappers.js";
 import { deleteEmployeePositionsForEmployeeIdAndPositionIdQueryParams } from "../../../queries/DELETE/queryWrappers.js";
+import { replaceIntoEmployeePositionsQueryParams } from "../../../queries/UPDATE/queryWrapper.js";
 import {
     isObject,
     isNonEmptyString,
@@ -14,6 +15,8 @@ import {
     isArqueroTable,
     isValidQueryParams,
     valuesMatch,
+    normalizeValue,
+    resolveElementSpecificOptions,
     normalizePositiveInteger,
     requireNonEmptyString,
     trimString
@@ -21,9 +24,11 @@ import {
 import {unwrap, unwrapSync} from "../../../functions/utils.js";
 import { checkRecordExistsByColumns } from "../../../functions/arquero_pipelines.js";
 import { updateTableOnTablesStates } from "../../../functions/operations/application/operation_application.js";
+import { reRenderTable } from "../../../functions/callbacks/actions/render_callbacks.js";
 import {
     makeInsertRowOpForComposedTable,
-    makeRemoveRowOpForComposedTable
+    makeRemoveRowOpForComposedTable,
+    makeSetCellValueOpForComposedTable
 } from "../../../functions/operations/generation/mutable_ops.js";
 import { createOperationGroupId } from "../../../functions/utilities/operation_utilities.js";
 import {
@@ -770,4 +775,345 @@ export async function unlinkEmployeeToPosition(
             skippedEmployeePositionLinks: missingEmployeePositionLinks.length
         }
     };
+}
+
+
+/**
+ * Wait until Tabulator has finished the edit interaction before replacing the
+ * view data during the base-table re-render.
+ *
+ * @returns {Promise<void>}
+ */
+function waitForGridInteractionToSettle() {
+    return new Promise(resolve => {
+        if (typeof requestAnimationFrame === "function") {
+            requestAnimationFrame(() => requestAnimationFrame(resolve));
+        } else {
+            setTimeout(resolve, 0);
+        }
+    });
+}
+
+
+/**
+ * Edit `employeePositions.specifications` from the `employeePositionsView` grid.
+ *
+ * The callback is bound directly as a Tabulator `cellDblClick` handler. Only the
+ * specifications column enters edit mode. Enter records a composed set-cell
+ * operation carrying the page-specific REPLACE INTO query; Escape or blur
+ * restores the previous value.
+ *
+ * @param {Array} eventArgs Tabulator callback arguments: [MouseEvent, CellComponent].
+ * @param {Object} ctx Grid behavior context.
+ * @returns {Promise<{ok: boolean, error?: {message: String}}>} Standard callback response.
+ */
+export async function onDoubleClickEmployeePositionsViewTable(eventArgs, ctx) {
+    const functionName = "onDoubleClickEmployeePositionsViewTable";
+    const viewTableId = "employeePositionsView";
+    const baseTableId = "employeePositions";
+    const editableColumn = "specifications";
+    const sessionKey = "__editingEmployeePositionSpecifications__";
+
+    const [event, cell] = Array.isArray(eventArgs) ? eventArgs : [];
+    if (!cell || event?.target?.closest?.("input, textarea, select, [contenteditable='true']")) {
+        return {ok: true};
+    }
+
+    event?.preventDefault?.();
+    event?.stopPropagation?.();
+
+    let {
+        sourceTableId,
+        sourceBaseTableId,
+        tablesStates,
+        registry,
+        tableData,
+        blockedCols = [],
+        options = {}
+    } = isObject(ctx) ? ctx : {};
+
+    if (!isNonEmptyString(sourceTableId)) return fail(functionName, "sourceTableId must be a non-empty string.");
+    if (!isNonEmptyString(sourceBaseTableId)) return fail(functionName, "sourceBaseTableId must be a non-empty string.");
+    if (!isObject(tablesStates) || !Array.isArray(tablesStates.op) || typeof tablesStates.getOpCounter !== "function") {
+        return fail(functionName, "tablesStates must contain an op array and getOpCounter() function.");
+    }
+    if (!isObject(tableData) || !isObject(tableData.bases) || !isObject(tableData.views)) {
+        return fail(functionName, "tableData must contain bases and views objects.");
+    }
+    if (!isObject(registry) || typeof registry.getGrid !== "function") {
+        return fail(functionName, "registry must provide getGrid().");
+    }
+
+    sourceTableId = sourceTableId.trim();
+    sourceBaseTableId = sourceBaseTableId.trim();
+    blockedCols = Array.isArray(blockedCols) ? blockedCols : [];
+    options = isObject(options) ? options : {};
+
+    if (sourceTableId !== viewTableId) {
+        return fail(functionName, `This callback must be bound to the "${viewTableId}" grid.`);
+    }
+    if (sourceBaseTableId !== baseTableId) {
+        return fail(functionName, `The source base table must be "${baseTableId}".`);
+    }
+
+    const viewConfig = tableData.views[viewTableId];
+    if (!isObject(viewConfig) || viewConfig.sourceTableId !== baseTableId) {
+        return fail(functionName, `tableData.views.${viewTableId} must derive from "${baseTableId}".`);
+    }
+    if (!isObject(tableData.bases[baseTableId])) {
+        return fail(functionName, `tableData.bases must contain "${baseTableId}".`);
+    }
+
+    const sourceTable = tablesStates[baseTableId];
+    if (!isArqueroTable(sourceTable)) {
+        return fail(functionName, `tablesStates.${baseTableId} must be an Arquero table.`);
+    }
+
+    const sourceColumns = new Set(sourceTable.columnNames());
+    for (const requiredColumn of ["_id", "employeeId", "positionId", editableColumn]) {
+        if (!sourceColumns.has(requiredColumn)) {
+            return fail(functionName, `The ${baseTableId} table is missing column "${requiredColumn}".`);
+        }
+    }
+
+    const grid = cell.getTable?.();
+    const clickedGridId = grid?.element?.id;
+    if (!clickedGridId) return fail(functionName, "The clicked cell does not belong to an identified grid.");
+    if (clickedGridId !== viewTableId) {
+        return fail(functionName, `The clicked cell must belong to the "${viewTableId}" grid.`);
+    }
+
+    const row = cell.getRow?.();
+    const rowKey = row?.getIndex?.();
+    const columnName = cell.getField?.();
+    if (rowKey == null || !isNonEmptyString(columnName)) return {ok: true};
+    if (!isNumeric(rowKey)) return fail(functionName, "The selected row must have a numeric _id index.");
+
+    const blockedColumnSet = new Set(blockedCols.map(value => String(value).trim()));
+    if (columnName.trim() !== editableColumn || blockedColumnSet.has(editableColumn)) {
+        return {ok: true};
+    }
+
+    const rowData = row?.getData?.();
+    if (!isObject(rowData)) return fail(functionName, "The selected row must expose row data.");
+    for (const requiredColumn of ["employeeId", "positionId", editableColumn]) {
+        if (!Object.prototype.hasOwnProperty.call(rowData, requiredColumn)) {
+            return fail(functionName, `The selected row is missing column "${requiredColumn}".`);
+        }
+    }
+
+    let employeeId;
+    let positionId;
+    try {
+        employeeId = normalizeEmployeeId(rowData.employeeId);
+        positionId = normalizePositiveInteger(rowData.positionId, "positionId");
+    } catch (err) {
+        return fail(functionName, err?.message ?? "The selected employee-position key is invalid.");
+    }
+
+    if (grid[sessionKey]) return {ok: true};
+
+    const oldValue = cell.getValue?.();
+    const tableOptions = resolveElementSpecificOptions(options, viewTableId);
+    const showChangeDialogs = typeof tableOptions.showChangeDialogs === "boolean"
+        ? tableOptions.showChangeDialogs
+        : true;
+
+    let committed = false;
+    let enterPressed = false;
+    let reverting = false;
+    let editorElement = null;
+    grid[sessionKey] = true;
+
+    const cleanup = () => {
+        try { grid.off("cellEdited", onCellEdited); } catch (_) {}
+        try { grid.off("cellEditCancelled", onCellEditCancelled); } catch (_) {}
+        try { globalThis.window?.removeEventListener?.("keydown", onGlobalKeyDown, true); } catch (_) {}
+        try { editorElement?.removeEventListener?.("keydown", onEditorKeyDown, true); } catch (_) {}
+        editorElement = null;
+        try { delete grid[sessionKey]; } catch (_) { grid[sessionKey] = false; }
+    };
+
+    const revertUI = () => {
+        if (reverting) return;
+        reverting = true;
+        try { cell.setValue?.(oldValue); } catch (_) {}
+        setTimeout(() => { reverting = false; }, 0);
+    };
+
+    const rollbackAndFail = (message) => {
+        revertUI();
+        cleanup();
+        return fail(functionName, message);
+    };
+
+    const reportAsyncFailure = async (resultOrError) => {
+        const message = resultOrError?.error?.message
+            ?? resultOrError?.message
+            ?? "Unknown specifications edit error.";
+        console.error(message, resultOrError);
+
+        if (showChangeDialogs && globalThis.window?.api?.showErrorDialog) {
+            try { await unwrap(window.api.showErrorDialog(message)); } catch (_) {}
+        }
+    };
+
+    const cancelEdit = () => {
+        if (committed) return {ok: true};
+        committed = true;
+        try { cell.cancelEdit?.(); } catch (_) {}
+        revertUI();
+        cleanup();
+        return {ok: true};
+    };
+
+    const didChange = (left, right) => normalizeValue(left) !== normalizeValue(right);
+
+    async function commitEdit(newValueRaw) {
+        if (committed) return {ok: true};
+
+        const newValue = String(newValueRaw ?? "").trim();
+        if (!didChange(oldValue, newValue)) {
+            committed = true;
+            revertUI();
+            cleanup();
+            return {ok: true};
+        }
+        committed = true;
+
+        let queryParams;
+        try {
+            queryParams = unwrapAndValidateQueryParams(
+                replaceIntoEmployeePositionsQueryParams(employeeId, positionId, newValue),
+                `${baseTableId} specifications replacement`
+            );
+        } catch (err) {
+            return rollbackAndFail(err?.message ?? `Could not build the ${baseTableId} REPLACE query.`);
+        }
+
+        const groupId = createOperationGroupId();
+        let opId;
+        try {
+            opId = tablesStates.getOpCounter();
+        } catch (err) {
+            return rollbackAndFail(err?.message ?? "Could not generate the edit operation identifier.");
+        }
+        if (!isNonEmptyString(groupId) || !isNumeric(opId)) {
+            return rollbackAndFail("Could not generate valid operation identifiers.");
+        }
+
+        const operation = makeSetCellValueOpForComposedTable(
+            groupId,
+            opId,
+            baseTableId,
+            rowKey,
+            editableColumn,
+            oldValue,
+            newValue,
+            {...rowData},
+            [queryParams]
+        );
+        if (!isObject(operation)) return rollbackAndFail("Could not create the specifications edit operation.");
+
+        tablesStates.op.push(operation);
+        try {
+            unwrapSync(updateTableOnTablesStates(baseTableId, tablesStates));
+        } catch (err) {
+            const operationIndex = tablesStates.op.indexOf(operation);
+            if (operationIndex >= 0) tablesStates.op.splice(operationIndex, 1);
+            try { unwrapSync(updateTableOnTablesStates(baseTableId, tablesStates)); } catch (_) {}
+            return rollbackAndFail(err?.message ?? `Could not update the ${baseTableId} table state.`);
+        }
+
+        cleanup();
+        await waitForGridInteractionToSettle();
+
+        try {
+            unwrapSync(reRenderTable(
+                tablesStates[baseTableId],
+                baseTableId,
+                tablesStates,
+                tableData,
+                registry,
+                options
+            ));
+        } catch (err) {
+            return fail(functionName, err?.message ?? `Could not re-render the ${baseTableId} table.`);
+        }
+
+        return {ok: true};
+    }
+
+    function onCellEdited(editedCell) {
+        if (editedCell !== cell || reverting) return;
+        if (!enterPressed) {
+            committed = true;
+            revertUI();
+            cleanup();
+            return;
+        }
+
+        enterPressed = false;
+        void commitEdit(editedCell.getValue?.())
+            .then(result => {
+                if (result?.ok === false) return reportAsyncFailure(result);
+            })
+            .catch(reportAsyncFailure);
+    }
+
+    function onCellEditCancelled(cancelledCell) {
+        if (cancelledCell === cell) cancelEdit();
+    }
+
+    function onEditorKeyDown(editorEvent) {
+        if (committed) return;
+        if (editorEvent.key === "Enter") enterPressed = true;
+        if (editorEvent.key === "Escape") {
+            editorEvent.stopPropagation?.();
+            cancelEdit();
+        }
+    }
+
+    function onGlobalKeyDown(keyboardEvent) {
+        if (committed) return;
+        if (keyboardEvent.key === "Enter") enterPressed = true;
+        if (keyboardEvent.key === "Escape") {
+            keyboardEvent.stopPropagation?.();
+            cancelEdit();
+        }
+    }
+
+    const bindEditorKeydown = () => {
+        const cellElement = cell.getElement?.();
+        editorElement = cellElement?.querySelector?.("input, textarea, select, [contenteditable='true']") ?? null;
+        if (!editorElement) return false;
+        editorElement.addEventListener?.("keydown", onEditorKeyDown, true);
+        editorElement.focus?.();
+        editorElement.select?.();
+        return true;
+    };
+
+    try { grid.on("cellEdited", onCellEdited); }
+    catch (_) { cleanup(); return fail(functionName, "Could not bind the cellEdited listener."); }
+
+    try { grid.on("cellEditCancelled", onCellEditCancelled); }
+    catch (_) { cleanup(); return fail(functionName, "Could not bind the cellEditCancelled listener."); }
+
+    try { globalThis.window?.addEventListener?.("keydown", onGlobalKeyDown, true); }
+    catch (_) { cleanup(); return fail(functionName, "Could not bind the editor keyboard listener."); }
+
+    setTimeout(() => {
+        if (committed) return;
+        try {
+            cell.edit?.();
+            setTimeout(() => {
+                if (!committed && !bindEditorKeydown()) cleanup();
+            }, 0);
+        } catch (err) {
+            cleanup();
+            void reportAsyncFailure(err);
+        }
+    }, 0);
+
+    return {ok: true};
 }
