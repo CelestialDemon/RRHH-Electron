@@ -20,12 +20,12 @@ export const navigationInfo = [
     
     // sidebar element that shows contentId and hiddes previous content.
     // current page, so we don't need to add the sidebar element to the navigationInfo array.
-    // {
-    //     sidebarElementId: "home--button",
-    //     sidebarContainerId: "sidebarContainer",
-    //     contentContainerId: "contentContainer",
-    //     targetURL: "../../pages/menu/index.html"    
-    // }, 
+    {
+        sidebarElementId: "competences-manager--button",
+        sidebarContainerId: "sidebarContainer",
+        contentContainerId: "contentContainer",
+        targetURL: "../../pages/competenceMatrix/index.html"    
+    }, 
     
     // sidebar element and card menu element that show a contentId and hides previous content. 
     {
@@ -53,6 +53,10 @@ export const navigationInfo = [
         targetURL: "../../pages/menuDepartments/index.html"
     },
     {
+        cardId: "competences-manager--card",
+        targetURL: "../../pages/competenceMatrix/index.html"
+    },
+        {
         cardId: "management-manager--card",
         targetURL: "../../pages/menuDBTableManagement/index.html"
     }
