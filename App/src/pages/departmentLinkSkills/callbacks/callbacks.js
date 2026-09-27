@@ -9,7 +9,7 @@
 import {
     insertCurrentScoreQueryParams,
     insertDepartmentSkillQueryParams,
-    insertScoreQueryParams
+    getInsertScoreQueryParams
 } from "../../../queries/INSERT/queryWrappers.js";
 import { deleteDepartmentSkillByDepartmentAndSkillQueryParams } from "../../../queries/DELETE/queryWrappers.js";
 import {
@@ -654,7 +654,7 @@ export async function linkSkillToDepartment(
                 console.log(scoreRow); // log the score row for debugging purposes  
                 // Bypass evaluator lookup for now with an existing employee FK.
                 const queryParamsScore = unwrapAndValidateQueryParams(
-                    insertScoreQueryParams(employeeId, skillId, DEFAULT_INITIAL_SCORE, normalizeEmployeeId(employeeId), SCORE_INSERT_COMMENT),
+                    getInsertScoreQueryParams(employeeId, skillId, DEFAULT_INITIAL_SCORE, normalizeEmployeeId(employeeId), SCORE_INSERT_COMMENT),
                     `score employeeId=${employeeId}, skillId=${skillId}`
                 );
                 const opScore = makeComposedInsertOperation(

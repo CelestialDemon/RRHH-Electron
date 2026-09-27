@@ -144,6 +144,9 @@ const competenceMatrixBehaviors = {
       ctx: {
         tableId: competenceMatrixGridName,
         gridId: competenceMatrixGridName,
+        requirementsTableId: dtSupervisedPositionRequirementSkillsTableId,
+        flexibilityTableId: dtSupervisedPositionEmployeesFlexibilityCheckTableId,
+        currentScoresTableId: dtSupervisedPositionEmployeesSkillCurrentScoresTableId,
         dtSupervisedPositionRequirementSkillsTableId,
         dtSupervisedPositionEmployeesFlexibilityCheckTableId,
         dtSupervisedPositionEmployeesSkillCurrentScoresTableId,
@@ -160,6 +163,15 @@ const competenceMatrixBehaviors = {
 const options = {
   showLoadDialogs : false,
   showChangeDialogs: true,
+
+  // Editing remains programmatic because the matrix sets
+  // editTriggerEvent: "none". The double-click behavior only calls edit() for
+  // the Department Required (PR) summary row.
+  skillColumn: {
+    editable: true,
+    editor: "number",
+    editorParams: {min: 0, step: 1}
+  },
 
   header: { enabled: false},
   columnSelector: {enabled: false}, 

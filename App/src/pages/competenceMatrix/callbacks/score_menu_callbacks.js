@@ -9,7 +9,8 @@ import {
     isObject,
     isNumeric,
     isTabulatorGrid,
-    isArqueroTable
+    isArqueroTable,
+    resolveElementSpecificOptions
 } from "../../../functions/utilities/type_utilities.js";
 import {
     makeRemoveClassOp,
@@ -27,13 +28,16 @@ import {
 }from "../../../functions/arquero_pipelines.js";
 import {getMaxIntegerColumnValue} from "../../../functions/utilities/arquero_utilities.js";
 import {getNextAutoIncrementValue} from "../../../functions/utilities/database_utilities.js";
-import {updateTableOnTablesStates} from "../../../functions/operations/application/operation_application.js";
+import {
+    applyGridCellValueMutations,
+    updateTableOnTablesStates
+} from "../../../functions/operations/application/operation_application.js";
 import {generateCompetenceMatrixGridConfig} from "../helpers/helpers.js";
-
 
 import { 
     getUpdateCurrentScoresQueryParams,
-    replaceIntoPositionRequirementsQueryParams
+    replaceIntoPositionRequirementsQueryParams,
+    replaceIntoDepartmentSkillsQueryParams
 } from "../../../queries/UPDATE/queryWrapper.js";
 
 import {
@@ -46,6 +50,17 @@ const DEFAULT_HIDDEN_CLASS = "hidden";
 const SCORE_MENU_SELECTOR = ".competence-matrix__score-selector, .score-menu";
 const SCORE_MENU_OPTION_SELECTOR =
     "button.competence-matrix__score-selector-option[data-score]";
+
+// helper to wait for the grid interaction to settle
+function waitForGridInteractionToSettle() {
+    return new Promise(resolve => {
+        if (typeof requestAnimationFrame === "function") {
+            requestAnimationFrame(() => requestAnimationFrame(resolve));
+        } else {
+            setTimeout(resolve, 0);
+        }
+    });
+}
 
 // helper to convert to numeric 
 function ensureNumeric(value) {
@@ -967,6 +982,14 @@ async function updatePositionRequirements({
 }
 
 
+/**
+ * Function that will be assigned as a callback the the selector menu of the score options.
+ * Function has to keep the updated data, and then the rest may come.
+ *
+ * @param {MouseEvent} event mouse event.
+ * @param {Object} ctx The context object containing various table IDs, selectors, and state information.
+ * @returns {Object} An object indicating the success or failure of the operation.
+ */
 export async function onMenuScoreClick(event, ctx) {
     // define the function name for logging and error handling purposes
     const functionName = "onMenuScoreClick";
@@ -1290,3 +1313,638 @@ export async function onMenuScoreClick(event, ctx) {
             return fail(functionName, `Unknown row type: "${rowType}"`);
     }
 }; 
+
+
+/**
+ * Callback that will be assigned to the double-click event of a cell in the department required grid.
+ * @param {MouseEvent} event The mouse event triggered by the double-click.
+ * @param {*} ctx The context of the grid cell.
+ * @returns {{ok: true} | {ok: false, error: string }} An object indicating the success or failure of the operation.
+ */
+export function onGridDepartmentRequiredCellDoubleClick(eventArgs, ctx){
+    const functionName = "onGridDepartmentRequiredCellDoubleClick";
+    const sessionKey = "__editing__";
+
+    const [e, cell] = Array.isArray(eventArgs) ? eventArgs : [];
+    if (!cell || e?.target?.closest?.("input, textarea, select, [contenteditable='true']")) return {ok: true};
+
+    e?.preventDefault?.();
+    e?.stopPropagation?.();
+
+    let {
+        gridId,
+        plantCodeSelectorInputId,
+        departmentNameSelectorInputId,
+        requirementsTableId,
+        flexibilityTableId,
+        currentScoresTableId,
+        tablesStates,
+        registry,
+        tableData,
+        blockedCols = [],
+        options = {}
+    } = ctx ?? {};
+
+    if (!isNonEmptyString(gridId)) return fail(functionName, "gridId must be a non-empty string.");
+    if (!isNonEmptyString(plantCodeSelectorInputId)) return fail(functionName, "plantCodeSelectorInputId must be a non-empty string.");
+    if (!isNonEmptyString(departmentNameSelectorInputId)) return fail(functionName, "departmentNameSelectorInputId must be a non-empty string.");
+    if (!isNonEmptyString(requirementsTableId)) return fail(functionName, "requirementsTableId must be a non-empty string.");
+    if (!isNonEmptyString(flexibilityTableId)) return fail(functionName, "flexibilityTableId must be a non-empty string.");
+    if (!isNonEmptyString(currentScoresTableId)) return fail(functionName, "currentScoresTableId must be a non-empty string.");
+    if (!isObject(tablesStates) || !Array.isArray(tablesStates.op) || typeof tablesStates.getOpCounter !== "function") {
+        return fail(functionName, "tablesStates must contain an op array and getOpCounter() function.");
+    }
+    if (!isObject(tableData) || !isObject(tableData.bases) || !isObject(tableData.views)) {
+        return fail(functionName, "tableData must contain bases and views objects.");
+    }
+    if (!isObject(registry) || typeof registry.getGrid !== "function") {
+        return fail(functionName, "registry must provide getGrid().");
+    }
+
+    gridId = gridId.trim();
+    plantCodeSelectorInputId = plantCodeSelectorInputId.trim();
+    departmentNameSelectorInputId = departmentNameSelectorInputId.trim();
+    requirementsTableId = requirementsTableId.trim();
+    flexibilityTableId = flexibilityTableId.trim();
+    currentScoresTableId = currentScoresTableId.trim();
+    blockedCols = Array.isArray(blockedCols) ? blockedCols : [];
+    options = isObject(options) ? options : {};
+
+    const requirementsTable = tablesStates[requirementsTableId];
+    const flexibilityTable = tablesStates[flexibilityTableId];
+    const currentScoresTable = tablesStates[currentScoresTableId];
+    const initialRequirementsTable = tablesStates[`Init${requirementsTableId}`];
+    const initialFlexibilityTable = tablesStates[`Init${flexibilityTableId}`];
+    if (!isArqueroTable(requirementsTable)) {
+        return fail(functionName, `tablesStates.${requirementsTableId} must be an Arquero table.`);
+    }
+    if (!isArqueroTable(initialRequirementsTable)) {
+        return fail(functionName, `tablesStates.Init${requirementsTableId} must be an Arquero table.`);
+    }
+    if (!isArqueroTable(flexibilityTable)) {
+        return fail(functionName, `tablesStates.${flexibilityTableId} must be an Arquero table.`);
+    }
+    if (!isArqueroTable(initialFlexibilityTable)) {
+        return fail(functionName, `tablesStates.Init${flexibilityTableId} must be an Arquero table.`);
+    }
+    if (!isArqueroTable(currentScoresTable)) {
+        return fail(functionName, `tablesStates.${currentScoresTableId} must be an Arquero table.`);
+    }
+
+    const requiredSourceColumns = [
+        "_id",
+        "departmentId",
+        "departmentName",
+        "plantCode",
+        "skillId",
+        "requiredPeople"
+    ];
+    const missingSourceColumns = requiredSourceColumns.filter(
+        columnName => !requirementsTable.columnNames().includes(columnName)
+    );
+    if (missingSourceColumns.length > 0) {
+        return fail(
+            functionName,
+            `Requirements table is missing columns: ${missingSourceColumns.join(", ")}.`
+        );
+    }
+
+    const requiredFlexibilityColumns = [
+        "_id",
+        "departmentId",
+        "departmentName",
+        "plantCode",
+        "employeeId",
+        "positionId",
+        "skillId",
+        "requiredScore",
+        "requiredPeople",
+        "score"
+    ];
+    const missingFlexibilityColumns = requiredFlexibilityColumns.filter(
+        columnName => !flexibilityTable.columnNames().includes(columnName)
+    );
+    if (missingFlexibilityColumns.length > 0) {
+        return fail(
+            functionName,
+            `Flexibility table is missing columns: ${missingFlexibilityColumns.join(", ")}.`
+        );
+    }
+
+    const table = cell.getTable?.();
+    const tableId = table?.element?.id;
+    if (!tableId) return {ok: true};
+    if (tableId !== gridId) {
+        return fail(functionName, "gridId does not match the clicked grid table id.");
+    }
+
+    const row = cell.getRow?.();
+    const rowKey = row?.getIndex?.();
+    const colKey = cell.getField?.();
+    if (rowKey == null || !isNonEmptyString(colKey)) return {ok: true};
+    const normalizedRowKey = String(rowKey).trim();
+    if (!isNonEmptyString(normalizedRowKey)) {
+        return fail(functionName, "The selected row must have a non-empty row index.");
+    }
+
+    const normalizedColKey = colKey.trim();
+    const blockedColsSet = new Set(blockedCols.map(columnName => String(columnName).trim()));
+    const skillFieldMatch = /^skill_(\d+)$/.exec(normalizedColKey);
+    if (!skillFieldMatch || blockedColsSet.has(normalizedColKey)) return {ok: true};
+
+    const skillId = Number(skillFieldMatch[1]);
+    if (!Number.isSafeInteger(skillId) || skillId <= 0) {
+        return fail(functionName, `Invalid skill field "${normalizedColKey}".`);
+    }
+
+    const rowData = {...(row.getData?.() ?? {})};
+    if (!isObject(rowData) || Object.keys(rowData).length === 0) {
+        return fail(functionName, "Could not read the selected row data.");
+    }
+
+    // This editor only applies to the derived "Department Required" summary row.
+    const rowType = rowData.Type;
+    if (!isNonEmptyString(rowType) || rowType.trim().toLowerCase() !== "pr") {
+        return {ok: true};
+    }
+
+    const rowId = rowData._id;
+    if (!isNonEmptyString(rowId) || rowId.trim() !== normalizedRowKey) {
+        return fail(functionName, "The selected row has an invalid or inconsistent _id.");
+    }
+
+    const oldValue = cell.getValue?.();
+    if (table[sessionKey]) return {ok: true};
+
+    const tableOptions = resolveElementSpecificOptions(options, gridId);
+    const showChangeDialogs = isObject(tableOptions) && typeof tableOptions.showChangeDialogs === "boolean"
+        ? tableOptions.showChangeDialogs
+        : true;
+
+    // Read the active filters before locking an edit session so a validation
+    // failure cannot leave the grid permanently marked as editing.
+    let plantCode, departmentName;
+    try{
+        plantCode = getSelectorValue(plantCodeSelectorInputId, "Plant code");
+        departmentName = getSelectorValue(departmentNameSelectorInputId, "Department name");
+
+        if (!isNonEmptyString(plantCode)) throw new Error("Plant code is required.");
+        if (!isNonEmptyString(departmentName)) throw new Error("Department name is required.");
+    }catch(err){
+        return failCatch(
+            functionName,
+            err?.message ?? "Could not read the active plant and department selectors."
+        );
+    }
+
+    let committed = false;
+    let enterPressed = false;
+    let reverting = false;
+    let editorEl = null;
+    table[sessionKey] = true;
+
+    const cleanup = () => {
+        try { table.off("cellEdited", onCellEdited); } catch (_) {}
+        try { table.off("cellEditCancelled", onCellEditCancelled); } catch (_) {}
+        try { window.removeEventListener("keydown", onGlobalKeyDown, true); } catch (_) {}
+        try { editorEl?.removeEventListener?.("keydown", onEditorKeyDown, true); } catch (_) {}
+        editorEl = null;
+        try { delete table[sessionKey]; } catch (_) { table[sessionKey] = false; }
+    };
+
+    const revertUI = () => {
+        if (reverting) return;
+        reverting = true;
+        try { cell.setValue?.(oldValue); } catch (_) {}
+        setTimeout(() => { reverting = false; }, 0);
+    };
+
+    const rollbackAndFail = (msg) => {
+        revertUI();
+        cleanup();
+        return fail(functionName, msg);
+    };
+
+    const reportAsyncFailure = async (resultOrError) => {
+        const message = resultOrError?.error?.message
+            ?? resultOrError?.message
+            ?? "Unknown department requirement edit error.";
+        console.error(message, resultOrError);
+        if (showChangeDialogs && globalThis.window?.api?.showErrorDialog) {
+            try { await utils.unwrap(globalThis.window.api.showErrorDialog(message)); } catch (_) {}
+        }
+    };
+
+    const cancelEdit = () => {
+        if (committed) return {ok: true};
+        committed = true;
+        try { cell.cancelEdit?.(); } catch (_) {}
+        revertUI();
+        cleanup();
+        return {ok: true};
+    };
+
+    async function commitEdit(newValueRaw) {
+        if (committed) return {ok: true};
+
+        const normalizedRawValue = typeof newValueRaw === "string"
+            ? newValueRaw.trim()
+            : newValueRaw;
+        if (normalizedRawValue == null || normalizedRawValue === "") {
+            return rollbackAndFail("Required people cannot be empty.");
+        }
+
+        const newValue = Number(normalizedRawValue);
+        if (!Number.isSafeInteger(newValue) || newValue < 0) {
+            return rollbackAndFail("Required people must be a non-negative integer.");
+        }
+
+        if (oldValue == null || (typeof oldValue === "string" && oldValue.trim() === "")) {
+            return rollbackAndFail("The current required-people value is invalid.");
+        }
+        const oldValueNumber = Number(oldValue);
+        if (!Number.isSafeInteger(oldValueNumber) || oldValueNumber < 0) {
+            return rollbackAndFail("The current required-people value is invalid.");
+        }
+        if (oldValueNumber === newValue) {
+            committed = true;
+            revertUI();
+            cleanup();
+            return {ok: true};
+        }
+
+        let matchingRows;
+        let matchingFlexibilityRows;
+        let departmentId;
+        try{
+            const requirementsTableFiltered = filterTableByColumns(
+                requirementsTable,
+                {departmentName, plantCode, skillId}
+            );
+            if (!isArqueroTable(requirementsTableFiltered)) {
+                throw new Error("Filtered requirements table is not a valid Arquero table.");
+            }
+
+            matchingRows = requirementsTableFiltered.objects();
+            if (!Array.isArray(matchingRows) || matchingRows.length === 0) {
+                throw new Error("No requirement rows match the selected department and skill.");
+            }
+
+            const departmentIds = new Set();
+            for (const sourceRow of matchingRows) {
+                if (!isNumeric(sourceRow?._id)) {
+                    throw new Error("A matching requirement row has an invalid _id.");
+                }
+
+                const normalizedDepartmentId = Number(sourceRow.departmentId);
+                if (!Number.isSafeInteger(normalizedDepartmentId) || normalizedDepartmentId <= 0) {
+                    throw new Error("A matching requirement row has an invalid departmentId.");
+                }
+                departmentIds.add(normalizedDepartmentId);
+
+                const sourceOldValue = Number(sourceRow.requiredPeople);
+                if (!Number.isSafeInteger(sourceOldValue) || sourceOldValue < 0) {
+                    throw new Error("A matching requirement row has an invalid requiredPeople value.");
+                }
+                if (sourceOldValue !== oldValueNumber) {
+                    throw new Error("The grid value is out of sync with the requirements table.");
+                }
+            }
+
+            if (departmentIds.size !== 1) {
+                throw new Error("The selected department name resolves to multiple department IDs.");
+            }
+            [departmentId] = departmentIds;
+
+            const filteredFlexibilityTable = filterTableByColumns(
+                flexibilityTable,
+                {departmentName, plantCode, skillId}
+            );
+            if (!isArqueroTable(filteredFlexibilityTable)) {
+                throw new Error("Filtered flexibility table is not a valid Arquero table.");
+            }
+            matchingFlexibilityRows = filteredFlexibilityTable.objects();
+            if (!Array.isArray(matchingFlexibilityRows)) {
+                throw new Error("Filtered flexibility table does not contain valid rows.");
+            }
+            for (const flexibilityRow of matchingFlexibilityRows) {
+                if (!isNumeric(flexibilityRow?._id)) {
+                    throw new Error("A matching flexibility row has an invalid _id.");
+                }
+                if (Number(flexibilityRow.departmentId) !== departmentId) {
+                    throw new Error("A matching flexibility row has an inconsistent departmentId.");
+                }
+                if (Number(flexibilityRow.requiredPeople) !== oldValueNumber) {
+                    throw new Error("The flexibility table is out of sync with the requirements table.");
+                }
+            }
+        }catch(err){
+            return rollbackAndFail(
+                err?.message ?? "Failed to resolve the selected department and skill."
+            );
+        }
+
+        const groupId = createOperationGroupId();
+        if (!isNonEmptyString(groupId)) {
+            return rollbackAndFail("Could not generate a valid operation group ID.");
+        }
+
+        let tableOperations;
+        let gridOperations;
+        let stagedTablesStates;
+        let flexibilityGridRow;
+        let flexibilityGridCell;
+        let previousFlexibilityValue;
+        let recalculatedFlexibilityValue;
+        try {
+            const queryParams = unwrapSync(
+               replaceIntoDepartmentSkillsQueryParams(
+                    departmentId,
+                    skillId,
+                    newValue
+               )
+            );
+
+            // The joined requirements query can repeat one department/skill
+            // once per position. Update each local row, but commit the single
+            // departmentSkills REPLACE query only on the first operation.
+            tableOperations = matchingRows.map((sourceRow, index) => (
+                requireGeneratedOperation(
+                    makeSetCellValueOpForComposedTable(
+                        groupId,
+                        tablesStates.getOpCounter(),
+                        requirementsTableId,
+                        sourceRow._id,
+                        "requiredPeople",
+                        sourceRow.requiredPeople,
+                        newValue,
+                        sourceRow,
+                        index === 0 ? [queryParams] : [],
+                        index === 0
+                    ),
+                    `the required-people table operation for row ${sourceRow._id}`
+                )
+            ));
+
+            // requiredPeople is repeated in the joined flexibility source as
+            // well. Keep those rows synchronized locally without generating
+            // additional database writes.
+            for (const flexibilityRow of matchingFlexibilityRows) {
+                addSetCellOperation({
+                    operations: tableOperations,
+                    groupId,
+                    tablesStates,
+                    tableId: flexibilityTableId,
+                    row: flexibilityRow,
+                    column: "requiredPeople",
+                    newValue,
+                    commitable: false
+                });
+            }
+
+            stagedTablesStates = {
+                ...tablesStates,
+                op: [...tablesStates.op, ...tableOperations]
+            };
+            for (const affectedTableId of [requirementsTableId, flexibilityTableId]) {
+                unwrapSync(updateTableOnTablesStates(
+                    affectedTableId,
+                    stagedTablesStates
+                ));
+            }
+
+            // Recalculate through the same matrix pipeline used by the other
+            // score callbacks. Although changing requiredPeople normally
+            // leaves the qualified-person count unchanged, the FC formatter
+            // compares that count against the PR value and must be refreshed.
+            const selectedDepartmentFilters = {plantCode, departmentName};
+            const selectedRequirementTable = filterTableByColumns(
+                stagedTablesStates[requirementsTableId],
+                selectedDepartmentFilters
+            );
+            const selectedCurrentScoresTable = filterTableByColumns(
+                currentScoresTable,
+                selectedDepartmentFilters
+            );
+            const selectedFlexibilityTable = filterTableByColumns(
+                stagedTablesStates[flexibilityTableId],
+                selectedDepartmentFilters
+            );
+            const {data: recalculatedGridData} = unwrapSync(
+                generateCompetenceMatrixGridConfig(
+                    selectedRequirementTable,
+                    selectedCurrentScoresTable,
+                    selectedFlexibilityTable,
+                    options
+                )
+            );
+
+            const recalculatedRequiredRow = recalculatedGridData.find(
+                dataRow => dataRow._id === normalizedRowKey && dataRow.Type === "PR"
+            );
+            if (
+                !isObject(recalculatedRequiredRow)
+                || Number(recalculatedRequiredRow[normalizedColKey]) !== newValue
+            ) {
+                throw new Error(
+                    `Could not recalculate the department requirement for "${normalizedColKey}".`
+                );
+            }
+
+            const recalculatedFlexibilityRow = recalculatedGridData.find(
+                dataRow => dataRow.Type === "FC"
+            );
+            if (!isObject(recalculatedFlexibilityRow)) {
+                throw new Error("Could not recalculate the flexibility-check row.");
+            }
+            recalculatedFlexibilityValue = recalculatedFlexibilityRow[normalizedColKey];
+            if (!isNumeric(recalculatedFlexibilityValue)) {
+                throw new Error(
+                    `Could not recalculate flexibility for "${normalizedColKey}".`
+                );
+            }
+
+            flexibilityGridRow = table.getRow?.(recalculatedFlexibilityRow._id);
+            if (!flexibilityGridRow || typeof flexibilityGridRow.getCell !== "function") {
+                throw new Error("Flexibility-check grid row was not found.");
+            }
+            flexibilityGridCell = flexibilityGridRow.getCell(normalizedColKey);
+            if (
+                !flexibilityGridCell
+                || typeof flexibilityGridCell.getValue !== "function"
+                || typeof flexibilityGridCell.setValue !== "function"
+            ) {
+                throw new Error(
+                    `Flexibility-check cell "${normalizedColKey}" was not found.`
+                );
+            }
+            const flexibilityGridRowData = flexibilityGridRow.getData?.();
+            if (!isObject(flexibilityGridRowData)) {
+                throw new Error("Could not read flexibility-check grid row data.");
+            }
+
+            previousFlexibilityValue = flexibilityGridCell.getValue();
+            gridOperations = [requireGeneratedOperation(
+                makeSetGridCellValueOp(
+                    groupId,
+                    tablesStates.getOpCounter(),
+                    gridId,
+                    normalizedRowKey,
+                    normalizedColKey,
+                    oldValue,
+                    newValue,
+                    rowData,
+                    false
+                ),
+                "the department-required grid operation"
+            )];
+            if (previousFlexibilityValue !== recalculatedFlexibilityValue) {
+                gridOperations.push(requireGeneratedOperation(
+                    makeSetGridCellValueOp(
+                        groupId,
+                        tablesStates.getOpCounter(),
+                        gridId,
+                        recalculatedFlexibilityRow._id,
+                        normalizedColKey,
+                        previousFlexibilityValue,
+                        recalculatedFlexibilityValue,
+                        flexibilityGridRowData,
+                        false
+                    ),
+                    "the flexibility-check grid operation"
+                ));
+            }
+        } catch (err) {
+            return rollbackAndFail(
+                err?.message ?? "Could not build the department requirement operations."
+            );
+        }
+
+        committed = true;
+        const operationStart = tablesStates.op.length;
+        const previousTables = new Map([
+            [requirementsTableId, tablesStates[requirementsTableId]],
+            [flexibilityTableId, tablesStates[flexibilityTableId]]
+        ]);
+
+        try {
+            tablesStates.op.push(...tableOperations, ...gridOperations);
+            tablesStates[requirementsTableId] = stagedTablesStates[requirementsTableId];
+            tablesStates[flexibilityTableId] = stagedTablesStates[flexibilityTableId];
+
+            // Let Tabulator finish closing its editor before replaying the
+            // normalized values through the grid-operation layer.
+            await waitForGridInteractionToSettle();
+            unwrapSync(applyGridCellValueMutations(
+                gridOperations,
+                gridId,
+                registry,
+                "redo"
+            ));
+
+            // The FC numeric count can remain equal while its met/unmet state
+            // changes because the PR threshold changed. Force its formatter to
+            // run even when no FC value operation was necessary.
+            if (typeof flexibilityGridCell.reformat === "function") {
+                flexibilityGridCell.reformat();
+            } else {
+                flexibilityGridRow.reformat?.();
+            }
+        } catch (err) {
+            tablesStates.op.splice(operationStart);
+            for (const [affectedTableId, previousTable] of previousTables) {
+                tablesStates[affectedTableId] = previousTable;
+            }
+            const failure = rollbackAndFail(
+                err?.message ?? "Could not apply the department requirement edit."
+            );
+            try {
+                if (previousFlexibilityValue !== recalculatedFlexibilityValue) {
+                    flexibilityGridCell.setValue(previousFlexibilityValue);
+                }
+                if (typeof flexibilityGridCell.reformat === "function") {
+                    flexibilityGridCell.reformat();
+                } else {
+                    flexibilityGridRow.reformat?.();
+                }
+            } catch (_) {}
+            return failure;
+        }
+
+        cleanup();
+        return {ok: true};
+    }
+
+    function onCellEdited(editedCell) {
+        if (editedCell !== cell || reverting) return;
+        if (!enterPressed) {
+            committed = true;
+            revertUI();
+            cleanup();
+            return;
+        }
+
+        enterPressed = false;
+        void commitEdit(editedCell.getValue?.())
+            .then((result) => {
+                if (result?.ok === false) return reportAsyncFailure(result);
+            })
+            .catch(reportAsyncFailure);
+    }
+
+    function onCellEditCancelled(cancelledCell) {
+        if (cancelledCell === cell) cancelEdit();
+    }
+
+    function onEditorKeyDown(evt) {
+        if (committed) return;
+        if (evt.key === "Enter") enterPressed = true;
+        if (evt.key === "Escape") {
+            evt.stopPropagation();
+            cancelEdit();
+        }
+    }
+
+    function onGlobalKeyDown(evt) {
+        if (committed) return;
+        if (evt.key === "Enter") enterPressed = true;
+        if (evt.key === "Escape") {
+            evt.stopPropagation();
+            cancelEdit();
+        }
+    }
+
+    const bindEditorKeydown = () => {
+        const cellEl = cell.getElement?.();
+        editorEl = cellEl?.querySelector?.("input, textarea, select, [contenteditable='true']") ?? null;
+        if (!editorEl) return false;
+        editorEl.addEventListener("keydown", onEditorKeyDown, true);
+        editorEl.focus?.();
+        editorEl.select?.();
+        return true;
+    };
+
+    try { table.on("cellEdited", onCellEdited); }
+    catch (_) { cleanup(); return fail(functionName, "Could not bind the cellEdited listener."); }
+
+    try { table.on("cellEditCancelled", onCellEditCancelled); }
+    catch (_) { cleanup(); return fail(functionName, "Could not bind the cellEditCancelled listener."); }
+
+    try { window.addEventListener("keydown", onGlobalKeyDown, true); }
+    catch (_) { cleanup(); return fail(functionName, "Could not bind the editor keyboard listener."); }
+
+    setTimeout(() => {
+        if (committed) return;
+        try {
+            cell.edit?.();
+            setTimeout(() => {
+                if (!committed && !bindEditorKeydown()) cleanup();
+            }, 0);
+        } catch (err) {
+            cleanup();
+            void reportAsyncFailure(err);
+        }
+    }, 0);
+
+    return {ok: true};
+};

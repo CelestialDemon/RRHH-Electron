@@ -5,7 +5,10 @@
 // behavior profile of the table would be the value of the tableBehavior exported .typeOfTable (sourceTable, targetTable... whatever).
 
 // table_behavior_profiles.js
-import { onGridScoreCellClick } from "./callbacks/score_menu_callbacks.js";
+import {
+  onGridDepartmentRequiredCellDoubleClick,
+  onGridScoreCellClick
+} from "./callbacks/score_menu_callbacks.js";
 
 // filter instructions should be declared from there to not make the init_table_UI function too narrow.
 // Format: { targetTableId: { sourceColName: targetColName } }.
@@ -36,6 +39,26 @@ export const gridBehaviorProfiles = {
             {name: "dtSupervisedPositionEmployeesAllScoresTableId", type: "string", nonEmpty: true},
             {name: "plantCodeSelectorInputId", type: "string", nonEmpty: true},
             {name: "departmentNameSelectorInputId", type: "string", nonEmpty: true}
+          ]
+        }
+      ],
+      cellDblClick: [
+        {
+          key: "editDepartmentRequired",
+          when: "normal",
+          callback: onGridDepartmentRequiredCellDoubleClick,
+          ctxSpec: [
+            {name: "gridId", type: "string", nonEmpty: true},
+            {name: "requirementsTableId", type: "string", nonEmpty: true},
+            {name: "flexibilityTableId", type: "string", nonEmpty: true},
+            {name: "currentScoresTableId", type: "string", nonEmpty: true},
+            {name: "plantCodeSelectorInputId", type: "string", nonEmpty: true},
+            {name: "departmentNameSelectorInputId", type: "string", nonEmpty: true},
+            {name: "tablesStates", type: "object", requiredKeys: ["op", "getOpCounter"]},
+            {name: "tableData", type: "object", requiredKeys: ["bases", "views"]},
+            {name: "registry", type: "object", requiredKeys: ["getGrid"]},
+            {name: "blockedCols", type: "array", optional: true},
+            {name: "options", type: "object", optional: true}
           ]
         }
       ]
