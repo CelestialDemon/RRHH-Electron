@@ -19,6 +19,8 @@ import { bindGridBehaviors } from "../../../functions/callbacks/tables/grid_bind
 import { bindFieldInput } from "../../../functions/binders/field_input_binders.js";
 import { applyFilterOperations } from "../../../functions/operations/application/operation_application.js";
 import { makeSetCellFilterToTargetTableOp } from "../../../functions/operations/generation/filter_ops.js";
+import { getCommitableOperations } from "../../../functions/utilities/operation_utilities.js";
+import { onClickCommitAllOps } from "../../../functions/callbacks/actions/commit_callbacks.js";
 import {
     makeLogTextContentOp,
     makeRemoveTextContentOp
@@ -549,6 +551,43 @@ function restoreDepartmentSelector(context, previousSelector) {
 }
 
 
+async function commitPendingOperationsBeforeSelection(e, context, functionName) {
+    let commitableOperations;
+    try {
+        commitableOperations = utils.unwrapSync(getCommitableOperations(context.tablesStates.op));
+    } catch (err) {
+        return failFor(functionName, `Could not read pending operations: ${err?.message ?? "Unknown error"}`);
+    }
+
+    if (commitableOperations.length === 0) return {ok: true, data: true};
+
+    const commitResult = await onClickCommitAllOps(
+        e,
+        context.tablesStates,
+        context.bindingContext.tablesInformation,
+        context.bindingContext.tableData
+    );
+    if (!commitResult?.ok) return commitResult;
+
+    try {
+        const remainingOperations = utils.unwrapSync(getCommitableOperations(context.tablesStates.op));
+        return {ok: true, data: remainingOperations.length === 0};
+    } catch (err) {
+        return failFor(functionName, `Could not verify pending operations: ${err?.message ?? "Unknown error"}`);
+    }
+}
+
+
+function restoreCancelledSelection(input, previousValue, tablesStates, operationStart) {
+    setTimeout(() => {
+        input.value = previousValue;
+        input.dataset.value = previousValue;
+        input.dataset.displayValue = previousValue;
+        tablesStates.op.splice(operationStart);
+    }, 0);
+}
+
+
 /**
  * Handle a plant-code dropdown selection. The shared binder writes the clicked
  * plant into its input and closes the dropdown after this callback completes.
@@ -576,6 +615,14 @@ export async function onClickPlantCodeFieldInputSelectorsSubMenu(e, context, gro
 
     const previousPlantCode = plantInput.value.trim();
     if (newPlantCode === previousPlantCode) return {ok: true};
+
+    const selectionOperationStart = ctx.tablesStates.op.length;
+    const canChangeSelection = await commitPendingOperationsBeforeSelection(e, ctx, functionName);
+    if (!canChangeSelection.ok) return canChangeSelection;
+    if (!canChangeSelection.data) {
+        restoreCancelledSelection(plantInput, previousPlantCode, ctx.tablesStates, selectionOperationStart);
+        return {ok: true};
+    }
 
     const plantDepartmentTable = aqPipelines.filterTableByColumns(
         ctx.tablesStates[ctx.depTableName],
@@ -664,7 +711,21 @@ export async function onClickDepartmentNameFieldInputSelectorsSubMenu(e, context
         return failFor(functionName, err?.message);
     }
 
-    if (newDepartmentName === departmentInput.value.trim()) return {ok: true};
+    const previousDepartmentName = departmentInput.value.trim();
+    if (newDepartmentName === previousDepartmentName) return {ok: true};
+
+    const selectionOperationStart = ctx.tablesStates.op.length;
+    const canChangeSelection = await commitPendingOperationsBeforeSelection(e, ctx, functionName);
+    if (!canChangeSelection.ok) return canChangeSelection;
+    if (!canChangeSelection.data) {
+        restoreCancelledSelection(
+            departmentInput,
+            previousDepartmentName,
+            ctx.tablesStates,
+            selectionOperationStart
+        );
+        return {ok: true};
+    }
 
     const operationStart = ctx.tablesStates.op.length;
     try {

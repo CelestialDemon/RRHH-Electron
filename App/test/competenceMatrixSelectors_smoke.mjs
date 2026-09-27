@@ -564,3 +564,27 @@ test("competence-matrix selectors cascade plant changes and isolate department c
   assert.equal(typeof tablesStates.op.at(-1).groupId, "string");
   assert.ok(tablesStates.op.at(-1).groupId.length > 0);
 });
+
+
+test("competence-matrix selectors keep their selection when pending changes are not committed", async () => {
+  const {tablesStates} = makeFixture();
+  let dialogCalls = 0;
+  window.api = {
+    async showCommitValidationDialog() {
+      dialogCalls += 1;
+      return {ok: true, data: false};
+    }
+  };
+  tablesStates.op.push({kind: "set-cell", tableId: DEP_TABLE});
+
+  document.getElementById("department-input").value = "Alpha";
+  document.getElementById("department-dropdown").classList.remove("hidden");
+  const departmentEvent = optionEvent("department-dropdown", "Beta");
+  await departmentEvent.currentTarget.dispatch("click", departmentEvent.target);
+  await new Promise(resolve => setTimeout(resolve, 0));
+
+  assert.equal(dialogCalls, 1);
+  assert.equal(document.getElementById("department-input").value, "Alpha");
+  assert.equal(tablesStates.op.length, 1);
+  assert.equal(tablesStates.op[0].kind, "set-cell");
+});
