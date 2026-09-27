@@ -2607,6 +2607,7 @@ h6.table--title{
 .tabulator-col.tabulator-col-group.competence-matrix__skill-group{
   background: var(--competence-matrix-group-header-bg);
   box-shadow: none;
+  border-inline-end: 2px solid var(--competence-matrix-strong-line);
 }
 
 .tabulator-theme-like-table-host
@@ -2617,7 +2618,6 @@ h6.table--title{
   padding: 0.7rem 0.8rem;
   background: var(--competence-matrix-group-header-bg);
   color: var(--competence-matrix-header-text);
-  border-inline-end: 2px solid var(--competence-matrix-strong-line);
   white-space: normal;
 }
 
@@ -2866,6 +2866,7 @@ h6.table--title{
 .tabulator-theme-like-table-host
 .tabulator-row
 .tabulator-cell.competence-matrix__identity-column{
+  padding-block: 0.35rem;
   background: var(--competence-matrix-identity-cell-bg);
   box-shadow:
     inset 0 1px 0 var(--competence-matrix-grid-line),
@@ -2888,8 +2889,13 @@ h6.table--title{
 }
 
 .tabulator-theme-like-table-host
-.tabulator-header
-.tabulator-col.competence-matrix__skill-column--group-end,
+.tabulator-row
+.tabulator-cell.competence-matrix__total-column{
+  padding-inline: 0.35rem;
+  text-align: center;
+  font-weight: 700;
+}
+
 .tabulator-theme-like-table-host
 .tabulator-row
 .tabulator-cell.competence-matrix__skill-column--group-end{
@@ -3025,7 +3031,11 @@ h6.table--title{
 .tabulator-theme-like-table-host
 .competence-matrix__grid-host
 .tabulator-row:has(.tabulator-cell:hover)
-.tabulator-cell.competence-matrix__type-column{
+.tabulator-cell.competence-matrix__type-column,
+.tabulator-theme-like-table-host
+.competence-matrix__grid-host
+.tabulator-row:has(.tabulator-cell:hover)
+.tabulator-cell.competence-matrix__total-column{
   background: color-mix(
     in srgb,
     var(--competence-matrix-identity-cell-bg) 55%,

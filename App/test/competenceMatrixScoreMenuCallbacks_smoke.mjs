@@ -178,6 +178,8 @@ function makeScoreMenuScenario({
         Type: "E",
         name: "Employee One",
         skill_101: cellScore,
+        totalScore: cellScore ?? 0,
+        totalRequiredScore: 3,
       };
   const flexibilityRowData = {
     _id: "flexibility-check",
@@ -186,11 +188,80 @@ function makeScoreMenuScenario({
     skill_101: 1,
   };
   const employeeCell = makeCell(tabulatorCellElement, cellScore);
+  const employeeTotalScoreCell = makeCell(
+    new FakeDivElement(["tabulator-cell"]),
+    cellScore ?? 0
+  );
+  const employeeRequiredScoreCell = makeCell(
+    new FakeDivElement(["tabulator-cell"]),
+    3
+  );
   const flexibilityCell = makeCell(new FakeDivElement(["tabulator-cell"]), 1);
   const selectedRow = {
     getData: () => selectedRowData,
-    getCell: selectedField => selectedField === "skill_101" ? employeeCell : null,
+    getCell: selectedField => {
+      if (selectedField === "skill_101") return employeeCell;
+      if (!isPositionRow && selectedField === "totalScore") {
+        return employeeTotalScoreCell;
+      }
+      if (!isPositionRow && selectedField === "totalRequiredScore") {
+        return employeeRequiredScoreCell;
+      }
+      return null;
+    },
   };
+  const employeeOneData = {
+    _id: "employee-e1",
+    employeeId: "e1",
+    Type: "E",
+    name: "Employee One",
+    skill_101: employeeScore,
+    totalScore: employeeScore ?? 0,
+    totalRequiredScore: 3,
+  };
+  const employeeTwoData = {
+    _id: "employee-e2",
+    employeeId: "e2",
+    Type: "E",
+    name: "Employee Two",
+    skill_101: 4,
+    totalScore: 4,
+    totalRequiredScore: 3,
+  };
+  const employeeOneTotalScoreCell = isPositionRow
+    ? makeCell(new FakeDivElement(["tabulator-cell"]), employeeScore ?? 0)
+    : employeeTotalScoreCell;
+  const employeeOneRequiredScoreCell = isPositionRow
+    ? makeCell(new FakeDivElement(["tabulator-cell"]), 3)
+    : employeeRequiredScoreCell;
+  const employeeTwoTotalScoreCell = makeCell(
+    new FakeDivElement(["tabulator-cell"]),
+    4
+  );
+  const employeeTwoRequiredScoreCell = makeCell(
+    new FakeDivElement(["tabulator-cell"]),
+    3
+  );
+  const makeEmployeeRow = (data, totalScoreCell, requiredScoreCell) => ({
+    getData: () => data,
+    getCell: selectedField => {
+      if (selectedField === "totalScore") return totalScoreCell;
+      if (selectedField === "totalRequiredScore") return requiredScoreCell;
+      return null;
+    },
+  });
+  const employeeOneRow = isPositionRow
+    ? makeEmployeeRow(
+        employeeOneData,
+        employeeOneTotalScoreCell,
+        employeeOneRequiredScoreCell
+      )
+    : selectedRow;
+  const employeeTwoRow = makeEmployeeRow(
+    employeeTwoData,
+    employeeTwoTotalScoreCell,
+    employeeTwoRequiredScoreCell
+  );
   const flexibilityRow = {
     getData: () => flexibilityRowData,
     getCell: selectedField => selectedField === "skill_101" ? flexibilityCell : null,
@@ -202,6 +273,8 @@ function makeScoreMenuScenario({
     getRow(id) {
       if (id === selectedRowId) return selectedRow;
       if (id === "flexibility-check") return flexibilityRow;
+      if (id === "employee-e1") return employeeOneRow;
+      if (id === "employee-e2") return employeeTwoRow;
       return null;
     },
   };
@@ -284,6 +357,8 @@ function makeScoreMenuScenario({
     context,
     ids,
     employeeCell,
+    employeeTotalScoreCell: employeeOneTotalScoreCell,
+    employeeRequiredScoreCell: employeeOneRequiredScoreCell,
     flexibilityCell,
     scoreMenuElement,
     tablesStates,
@@ -308,6 +383,7 @@ test("employee score change updates every source table and recalculates flexibil
 
   assert.equal(result.ok, true);
   assert.equal(scenario.employeeCell.getValue(), 4);
+  assert.equal(scenario.employeeTotalScoreCell.getValue(), 4);
   assert.equal(scenario.flexibilityCell.getValue(), 2);
   assert.equal(scenario.scoreMenuElement.classList.contains("hidden"), true);
 
@@ -330,6 +406,11 @@ test("employee score change updates every source table and recalculates flexibil
   assert.ok(groupedOperations.length > 5);
   assert.equal(new Set(groupedOperations.map(operation => operation.groupId)).size, 1);
   assert.ok(groupedOperations.some(operation => operation.kind === "set-grid-cell-value" && operation.payload.rowKey === "flexibility-check"));
+  assert.ok(groupedOperations.some(operation => (
+    operation.kind === "set-grid-cell-value"
+    && operation.payload.rowKey === "employee-e1"
+    && operation.payload.colKey === "totalScore"
+  )));
   assert.ok(groupedOperations.some(operation => operation.kind === "insert-row" && operation.tableId === scenario.ids.allScores));
   const sqlStatements = groupedOperations.flatMap(operation => (
     operation.payload?.queryParamsArray ?? []
@@ -350,6 +431,7 @@ test("position requirement change updates its sources and recalculates flexibili
 
   assert.equal(result.ok, true);
   assert.equal(scenario.employeeCell.getValue(), 1);
+  assert.equal(scenario.employeeRequiredScoreCell.getValue(), 1);
   assert.equal(scenario.flexibilityCell.getValue(), 2);
   assert.equal(scenario.scoreMenuElement.classList.contains("hidden"), true);
 
@@ -372,6 +454,11 @@ test("position requirement change updates its sources and recalculates flexibili
   assert.ok(groupedOperations.some(operation => (
     operation.kind === "set-grid-cell-value"
     && operation.payload.rowKey === "flexibility-check"
+  )));
+  assert.ok(groupedOperations.some(operation => (
+    operation.kind === "set-grid-cell-value"
+    && operation.payload.rowKey === "employee-e1"
+    && operation.payload.colKey === "totalRequiredScore"
   )));
   const sqlStatements = groupedOperations.flatMap(operation => (
     operation.payload?.queryParamsArray ?? []

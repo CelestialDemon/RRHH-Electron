@@ -585,6 +585,31 @@ async function updateEmployeeScore({
         selectedFlexibilityTable,
         options
     ));
+    const recalculatedEmployeeRow = recalculatedGridData.find(dataRow => (
+        dataRow._id === rowId && dataRow.Type === "E"
+    ));
+    if (!isObject(recalculatedEmployeeRow)) {
+        throw new Error("Could not recalculate the employee row");
+    }
+    const recalculatedTotalScore = recalculatedEmployeeRow.totalScore;
+    if (!isNumeric(recalculatedTotalScore)) {
+        throw new Error("Could not recalculate the employee total score");
+    }
+
+    const employeeGridRow = grid.getRow(rowId);
+    if (!employeeGridRow || typeof employeeGridRow.getCell !== "function") {
+        throw new Error("Employee grid row was not found");
+    }
+    const employeeTotalScoreCell = employeeGridRow.getCell("totalScore");
+    if (
+        !employeeTotalScoreCell
+        || typeof employeeTotalScoreCell.getValue !== "function"
+        || typeof employeeTotalScoreCell.setValue !== "function"
+    ) {
+        throw new Error("Employee total-score cell was not found");
+    }
+    const previousTotalScore = employeeTotalScoreCell.getValue();
+
     const recalculatedFlexibilityRow = recalculatedGridData.find(dataRow => dataRow.Type === "FC");
     if (!isObject(recalculatedFlexibilityRow)) {
         throw new Error("Could not recalculate the flexibility-check row");
@@ -625,6 +650,22 @@ async function updateEmployeeScore({
         ),
         "the employee grid-cell operation"
     )];
+    if (previousTotalScore !== recalculatedTotalScore) {
+        gridOperations.push(requireGeneratedOperation(
+            makeSetGridCellValueOp(
+                groupId,
+                tablesStates.getOpCounter(),
+                gridId,
+                rowId,
+                "totalScore",
+                previousTotalScore,
+                recalculatedTotalScore,
+                rowData,
+                false
+            ),
+            "the employee total-score grid operation"
+        ));
+    }
     const previousFlexibilityValue = flexibilityGridCell.getValue();
     if (previousFlexibilityValue !== recalculatedFlexibilityValue) {
         gridOperations.push(requireGeneratedOperation(
@@ -671,6 +712,9 @@ async function updateEmployeeScore({
         }
 
         cell.setValue(buttonScore);
+        if (previousTotalScore !== recalculatedTotalScore) {
+            employeeTotalScoreCell.setValue(recalculatedTotalScore);
+        }
         if (previousFlexibilityValue !== recalculatedFlexibilityValue) {
             flexibilityGridCell.setValue(recalculatedFlexibilityValue);
         }
@@ -681,6 +725,11 @@ async function updateEmployeeScore({
             tablesStates[tableId] = previousTable;
         }
         try { cell.setValue(cellScore); } catch (_) {}
+        try {
+            if (previousTotalScore !== recalculatedTotalScore) {
+                employeeTotalScoreCell.setValue(previousTotalScore);
+            }
+        } catch (_) {}
         try { flexibilityGridCell.setValue(previousFlexibilityValue); } catch (_) {}
         if (!menuWasHidden) scoreMenuElement.classList.remove?.(DEFAULT_HIDDEN_CLASS);
         throw err;
@@ -905,6 +954,50 @@ async function updatePositionRequirements({
         throw new Error("Could not read flexibility-check grid row data");
     }
 
+    const employeeRequiredScoreUpdates = [];
+    for (const recalculatedEmployeeRow of recalculatedGridData.filter(
+        dataRow => dataRow.Type === "E"
+    )) {
+        const employeeGridRow = grid.getRow(recalculatedEmployeeRow._id);
+        if (!employeeGridRow || typeof employeeGridRow.getCell !== "function") {
+            throw new Error(
+                `Employee grid row "${recalculatedEmployeeRow._id}" was not found`
+            );
+        }
+
+        const requiredScoreCell = employeeGridRow.getCell("totalRequiredScore");
+        const totalScoreCell = employeeGridRow.getCell("totalScore");
+        if (
+            !requiredScoreCell
+            || typeof requiredScoreCell.getValue !== "function"
+            || typeof requiredScoreCell.setValue !== "function"
+            || !totalScoreCell
+        ) {
+            throw new Error(
+                `Employee total cells for "${recalculatedEmployeeRow._id}" were not found`
+            );
+        }
+
+        const previousValue = requiredScoreCell.getValue();
+        const recalculatedValue = recalculatedEmployeeRow.totalRequiredScore;
+        if (!isNumeric(recalculatedValue)) {
+            throw new Error(
+                `Could not recalculate the required-score total for "${recalculatedEmployeeRow._id}"`
+            );
+        }
+        if (previousValue === recalculatedValue) continue;
+
+        employeeRequiredScoreUpdates.push({
+            row: employeeGridRow,
+            rowData: employeeGridRow.getData?.() ?? recalculatedEmployeeRow,
+            requiredScoreCell,
+            totalScoreCell,
+            previousValue,
+            recalculatedValue,
+            recalculatedEmployeeRow
+        });
+    }
+
     const gridOperations = [requireGeneratedOperation(
         makeSetGridCellValueOp(
             groupId,
@@ -919,6 +1012,22 @@ async function updatePositionRequirements({
         ),
         "the position grid-cell operation"
     )];
+    for (const update of employeeRequiredScoreUpdates) {
+        gridOperations.push(requireGeneratedOperation(
+            makeSetGridCellValueOp(
+                groupId,
+                tablesStates.getOpCounter(),
+                gridId,
+                update.recalculatedEmployeeRow._id,
+                "totalRequiredScore",
+                update.previousValue,
+                update.recalculatedValue,
+                update.rowData,
+                false
+            ),
+            "the employee required-score total grid operation"
+        ));
+    }
     const previousFlexibilityValue = flexibilityGridCell.getValue();
     if (previousFlexibilityValue !== recalculatedFlexibilityValue) {
         gridOperations.push(requireGeneratedOperation(
@@ -963,6 +1072,14 @@ async function updatePositionRequirements({
         tablesStates[flexibilityTableId] = stagedTablesStates[flexibilityTableId];
 
         cell.setValue(buttonScore);
+        for (const update of employeeRequiredScoreUpdates) {
+            update.requiredScoreCell.setValue(update.recalculatedValue);
+            if (typeof update.totalScoreCell.reformat === "function") {
+                update.totalScoreCell.reformat();
+            } else {
+                update.row.reformat?.();
+            }
+        }
         if (previousFlexibilityValue !== recalculatedFlexibilityValue) {
             flexibilityGridCell.setValue(recalculatedFlexibilityValue);
         }
@@ -973,6 +1090,16 @@ async function updatePositionRequirements({
             tablesStates[tableId] = previousTable;
         }
         try { cell.setValue(cellScore); } catch (_) {}
+        for (const update of employeeRequiredScoreUpdates) {
+            try {
+                update.requiredScoreCell.setValue(update.previousValue);
+                if (typeof update.totalScoreCell.reformat === "function") {
+                    update.totalScoreCell.reformat();
+                } else {
+                    update.row.reformat?.();
+                }
+            } catch (_) {}
+        }
         try { flexibilityGridCell.setValue(previousFlexibilityValue); } catch (_) {}
         if (!menuWasHidden) scoreMenuElement.classList.remove?.(DEFAULT_HIDDEN_CLASS);
         throw err;

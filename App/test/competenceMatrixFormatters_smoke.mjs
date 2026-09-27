@@ -16,6 +16,7 @@ class FakeElement {
     this.classList = {
       values: new Set(),
       add: (...names) => names.forEach(name => this.classList.values.add(name)),
+      remove: (...names) => names.forEach(name => this.classList.values.delete(name)),
       contains: name => this.classList.values.has(name),
     };
   }
@@ -68,4 +69,69 @@ test("score selector id combines the row index and formatted skill name", () => 
   );
   assert.equal(scoreCell.dataset.rowId, "alice-example");
   assert.equal(scoreCell.dataset.field, "skill_101");
+});
+
+
+function makeTotalCell(totalScore, totalRequiredScore) {
+  const element = new FakeElement("div");
+  return {
+    element,
+    cell: {
+      getValue: () => totalScore,
+      getField: () => "totalScore",
+      getElement: () => element,
+      getRow: () => ({
+        getData: () => ({Type: "E", totalScore, totalRequiredScore}),
+      }),
+    },
+  };
+}
+
+
+test("employee total formatter uses the flexibility met and unmet colors", () => {
+  const met = makeTotalCell(7, 7);
+  assert.equal(competenceMatrixFormatter(met.cell), 7);
+  assert.equal(
+    met.element.classList.contains("competence-flexibility--met"),
+    true
+  );
+
+  const unmet = makeTotalCell(6, 7);
+  assert.equal(competenceMatrixFormatter(unmet.cell), 6);
+  assert.equal(
+    unmet.element.classList.contains("competence-flexibility--unmet"),
+    true
+  );
+});
+
+
+test("required-total refresh recolors its employee total-score cell", () => {
+  const scoreElement = new FakeElement("div");
+  const requiredElement = new FakeElement("div");
+  const rowData = {Type: "E", totalScore: 6, totalRequiredScore: 7};
+  const scoreCell = {getElement: () => scoreElement};
+  const row = {
+    getData: () => rowData,
+    getCell: field => field === "totalScore" ? scoreCell : null,
+  };
+  const requiredCell = {
+    getValue: () => rowData.totalRequiredScore,
+    getField: () => "totalRequiredScore",
+    getElement: () => requiredElement,
+    getRow: () => row,
+  };
+
+  competenceMatrixFormatter(requiredCell);
+  assert.equal(
+    scoreElement.classList.contains("competence-flexibility--unmet"),
+    true
+  );
+
+  rowData.totalRequiredScore = 5;
+  competenceMatrixFormatter(requiredCell);
+  assert.equal(scoreElement.classList.contains("competence-flexibility--met"), true);
+  assert.equal(
+    scoreElement.classList.contains("competence-flexibility--unmet"),
+    false
+  );
 });

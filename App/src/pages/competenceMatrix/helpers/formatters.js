@@ -311,6 +311,49 @@ function flexibilityCheckFormatter(cell) {
 }
 
 
+/** Color an employee total by the required-score total of its first position. */
+function employeeTotalScoreFormatter(cell) {
+    const value = cell.getValue();
+    const row = cell.getRow();
+    const rowData = row.getData();
+    const scoreCellElement = cell.getField() === 'totalScore'
+        ? cell.getElement()
+        : row.getCell?.('totalScore')?.getElement?.();
+
+    if (!scoreCellElement) return value ?? '';
+
+    scoreCellElement.classList.remove(
+        FLEXIBILITY_MET_CLASS,
+        FLEXIBILITY_UNMET_CLASS
+    );
+
+    if (rowData?.Type !== 'E') return value ?? '';
+
+    const normalizedValue = rowData.totalScore == null || rowData.totalScore === ''
+        ? null
+        : Number(rowData.totalScore);
+    const normalizedRequiredValue = (
+        rowData.totalRequiredScore == null
+        || rowData.totalRequiredScore === ''
+    )
+        ? null
+        : Number(rowData.totalRequiredScore);
+
+    if (
+        Number.isFinite(normalizedValue)
+        && Number.isFinite(normalizedRequiredValue)
+    ) {
+        scoreCellElement.classList.add(
+            normalizedValue >= normalizedRequiredValue
+                ? FLEXIBILITY_MET_CLASS
+                : FLEXIBILITY_UNMET_CLASS
+        );
+    }
+
+    return value ?? '';
+}
+
+
 /**
  * Main row-driven formatter used by generated skill columns.
  *
@@ -323,6 +366,10 @@ export function competenceMatrixFormatter(cell, formatterParams = {}) {
 
     if (field === 'Type') {
         return competenceTypeFormatter(cell, formatterParams);
+    }
+
+    if (field === 'totalScore' || field === 'totalRequiredScore') {
+        return employeeTotalScoreFormatter(cell);
     }
 
     const {Type} = cell.getRow().getData();

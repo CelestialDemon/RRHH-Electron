@@ -360,7 +360,7 @@ function generateFlexibilityCheckTable(flexibilityCheckTable) {
  * skill_2: requiredScore,
  * ...
  * }], 
- * @param {import("arquero").Table} deptTable 
+ * @param {import("arquero").Table} deptTable position skill requirements.
  * @returns {{ok: true, data: Object[]} || {ok: false, error: {message: String}}} return standard response for the function
  */     
 function generatePositionRequiredSkillScoresData(deptTable) {
@@ -418,19 +418,69 @@ function generatePositionRequiredSkillScoresData(deptTable) {
  * skill_2: score,
  * ...
  * }], 
- * @param {import("arquero").Table} deptTable 
+ * @param {import("arquero").Table} empTable employee skill-score rows.
+ * @param {import("arquero").Table} deptTable position skill requirements.
  * @returns {{ok: true, data: Object[]} || {ok: false, error: {message: String}}} return standard response for the function
  */     
-function generateEmployeeSkillScoresData(empTable) {
+function generateEmployeeSkillScoresData(empTable, deptTable) {
     // define the functionName 
     const functionName = 'generateEmployeeSkillScoresData';
 
     // check that the table contains the necessary columns
-    const requiredColumns = ['employeeId', 'FullName', 'skillId', 'score'];
+    const requiredColumns = [
+        'positionId',
+        'employeeId',
+        'FullName',
+        'skillId',
+        'score'
+    ];
     const missingColumns = requiredColumns.filter(col => !empTable.columnNames().includes(col));
     if (missingColumns.length > 0) {
         throw new Error(`${functionName}: Missing required columns in empTable: ${missingColumns.join(', ')}`);
     };
+
+    const requiredDepartmentColumns = [
+        'positionId',
+        'skillId',
+        'requiredScore'
+    ];
+    const missingDepartmentColumns = requiredDepartmentColumns.filter(
+        col => !deptTable.columnNames().includes(col)
+    );
+    if (missingDepartmentColumns.length > 0) {
+        throw new Error(
+            `${functionName}: Missing required columns in deptTable: ${missingDepartmentColumns.join(', ')}`
+        );
+    }
+
+    const firstPositionByEmployee = new Map();
+    empTable.objects().forEach(row => {
+        const employeeKey = String(row.employeeId);
+        if (!firstPositionByEmployee.has(employeeKey)) {
+            firstPositionByEmployee.set(employeeKey, row.positionId);
+        }
+    });
+
+    // A joined source may repeat a position/skill row. Match the matrix pivot
+    // by counting each skill once, using its greatest requirement.
+    const requirementsByPosition = new Map();
+    deptTable.objects().forEach(row => {
+        const positionKey = String(row.positionId);
+        if (!requirementsByPosition.has(positionKey)) {
+            requirementsByPosition.set(positionKey, new Map());
+        }
+
+        const requirementsBySkill = requirementsByPosition.get(positionKey);
+        const score = row.requiredScore == null
+            ? 0
+            : Number(row.requiredScore);
+        if (!Number.isFinite(score)) return;
+
+        const previousScore = requirementsBySkill.get(row.skillId);
+        if (previousScore == null || score > previousScore) {
+            requirementsBySkill.set(row.skillId, score);
+        }
+    });
     // pivot over the skills to get the scores
     const pivotedTable = empTable
         .select('employeeId', 'FullName', 'skillId', 'score')
@@ -443,12 +493,28 @@ function generateEmployeeSkillScoresData(empTable) {
         });
 
     if (!isArqueroTable(pivotedTable)) return {ok: false, error: {message: `${functionName}: Pivoted table is not a valid Arquero table`}};
-    const rows = pivotedTable.objects().map(({employeeId, FullName, ...skillValues}) => ({
-        employeeId,
-        Type: 'E',
-        name: FullName,
-        ...normalizeSkillValues(skillValues)
-    }));
+    const rows = pivotedTable.objects().map(({employeeId, FullName, ...skillValues}) => {
+        const normalizedSkillValues = normalizeSkillValues(skillValues);
+        const totalScore = Object.values(normalizedSkillValues).reduce(
+            (total, score) => total + (
+                Number.isFinite(Number(score)) ? Number(score) : 0
+            ),
+            0
+        );
+        const firstPositionId = firstPositionByEmployee.get(String(employeeId));
+        const totalRequiredScore = [
+            ...(requirementsByPosition.get(String(firstPositionId))?.values() ?? [])
+        ].reduce((total, score) => total + score, 0);
+
+        return {
+            employeeId,
+            Type: 'E',
+            name: FullName,
+            ...normalizedSkillValues,
+            totalScore,
+            totalRequiredScore
+        };
+    });
 
     return {ok: true, data: rows};
 };
@@ -576,7 +642,9 @@ function generateAllDataForCompetenceMatrix(deptTable, empTable, flexibilityChec
     
     try{
         const positionRequiredSkillScoresData = unwrapSync(generatePositionRequiredSkillScoresData(deptTable));
-        const employeeSkillScoresData = unwrapSync(generateEmployeeSkillScoresData(empTable));
+        const employeeSkillScoresData = unwrapSync(
+            generateEmployeeSkillScoresData(empTable, deptTable)
+        );
         const departmentRequiredSkillScoresData = unwrapSync(generateRequiredPeopleData(deptTable));
         const flexibilityCheckData = unwrapSync(generateFlexibilityCheckData(flexibilityCheckTable));
 
@@ -643,14 +711,13 @@ const columnOverrideWithout = (override, immutableProperties = []) => {
 
 
 /**
- * Build the two identity columns that frame the skill matrix.
+ * Build the identity and total columns that frame the skill matrix.
  *
  * Keeping these columns separate lets buildCompetenceMatrixColumns place the
- * Name column on the left and the Type column on the right of all skill groups.
- * The row fields remain exactly `name` and `Type`.
+ * Name column on the left and Type plus employee totals on the right.
  *
  * @param {Object} options competence-matrix column options.
- * @returns {{nameColumn: Object, typeColumn: Object}} Tabulator column definitions.
+ * @returns {{nameColumn: Object, typeColumn: Object, totalScoreColumn: Object, totalRequiredScoreColumn: Object}} Tabulator column definitions.
  */
 export function buildTypeAndNameColumns(options = {}) {
     options = isObject(options) ? options : {};
@@ -693,9 +760,10 @@ export function buildTypeAndNameColumns(options = {}) {
         typeFieldOptions.width,
         positivePixelValue(
             typeColumnOptions.width,
-            positivePixelValue(options.typeWidth, 48)
+            positivePixelValue(options.typeWidth, 40)
         )
     );
+    const totalWidth = typeWidth;
     const headerSort = typeof options.headerSort === 'boolean'
         ? options.headerSort
         : false;
@@ -789,7 +857,56 @@ export function buildTypeAndNameColumns(options = {}) {
         )
     };
 
-    return {nameColumn, typeColumn};
+    const totalScoreColumn = {
+        title: 'TS',
+        frozen: true,
+        headerSort: false,
+        resizable: false,
+        hozAlign: 'center',
+        vertAlign: 'middle',
+        width: totalWidth,
+        minWidth: totalWidth,
+        maxWidth: totalWidth,
+        widthShrink: 0,
+        field: 'totalScore',
+        editable: false,
+        editor: false,
+        formatter: competenceMatrixFormatter,
+        cssClass: mergeColumnCssClasses(
+            'competence-matrix__identity-column',
+            'competence-matrix__total-column',
+            'competence-matrix__total-score-column'
+        )
+    };
+
+    const totalRequiredScoreColumn = {
+        title: 'RS',
+        frozen: true,
+        headerSort: false,
+        resizable: false,
+        hozAlign: 'center',
+        vertAlign: 'middle',
+        width: totalWidth,
+        minWidth: totalWidth,
+        maxWidth: totalWidth,
+        widthShrink: 0,
+        field: 'totalRequiredScore',
+        editable: false,
+        editor: false,
+        formatter: competenceMatrixFormatter,
+        cssClass: mergeColumnCssClasses(
+            'competence-matrix__identity-column',
+            'competence-matrix__total-column',
+            'competence-matrix__total-required-score-column'
+        )
+    };
+
+    return {
+        nameColumn,
+        typeColumn,
+        totalScoreColumn,
+        totalRequiredScoreColumn
+    };
 };
 
 
@@ -1040,20 +1157,30 @@ export function buildSkillGroupSkillsColumns(skillGroupsWithSkills, options = {}
 
 
 /**
- * Compose the complete matrix as Name + grouped skill columns + Type.
+ * Compose the complete matrix as Name + grouped skills + TS + RS + Type.
  *
  * @param {Array<Object>|Object<string, Array<Object>>} skillGroupsWithSkills skill groups and skills.
  * @param {Object} options competence-matrix column options.
  * @returns {Array<Object>} complete Tabulator columns configuration.
  */
 export function buildCompetenceMatrixColumns(skillGroupsWithSkills, options = {}) {
-    const {nameColumn, typeColumn} = buildTypeAndNameColumns(options);
+    const {
+        nameColumn,
+        typeColumn,
+        totalScoreColumn,
+        totalRequiredScoreColumn
+    } = buildTypeAndNameColumns(options);
     const skillGroupColumns = buildSkillGroupSkillsColumns(
         skillGroupsWithSkills,
         options
     );
-
-    return [nameColumn, ...skillGroupColumns, typeColumn];
+    return [
+        nameColumn,
+        ...skillGroupColumns,
+        totalScoreColumn,
+        totalRequiredScoreColumn,
+        typeColumn
+    ];
 };
 
 

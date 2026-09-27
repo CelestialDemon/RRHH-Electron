@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import {
+  buildCompetenceMatrixColumns,
   buildSkillGroupSkillsColumns,
 } from "../src/pages/competenceMatrix/helpers/helpers.js";
 
@@ -60,4 +61,28 @@ test("group-title sizing never shrinks configured skill widths", () => {
     groupColumn.columns.map(column => column.width),
     [64, 64]
   );
+});
+
+
+test("employee totals use TS and RS headers immediately left of Type", () => {
+  const columns = buildCompetenceMatrixColumns([{
+    skillGroupId: 1,
+    skillGroup: "Core",
+    skills: [{skillId: 1, skillName: "Skill"}],
+  }]);
+
+  const [totalScoreColumn, requiredScoreColumn, typeColumn] = columns.slice(-3);
+
+  assert.deepEqual(
+    [totalScoreColumn.field, requiredScoreColumn.field, typeColumn.field],
+    ["totalScore", "totalRequiredScore", "Type"]
+  );
+  assert.deepEqual(
+    [totalScoreColumn.title, requiredScoreColumn.title, typeColumn.title],
+    ["TS", "RS", "Type"]
+  );
+  assert.equal(typeColumn.width, 40);
+  assert.ok(columns.slice(-3).every(column => column.frozen === true));
+  assert.ok(columns.slice(-3).every(column => column.headerVertical == null));
+  assert.ok(columns.slice(-3).every(column => column.width === typeColumn.width));
 });
