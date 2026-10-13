@@ -990,6 +990,68 @@ ipcMain.handle(IPC.SHOW_ERROR_DIALOG, async (_event, args) => {
 
 
 /**
+ * Shows a dialog in which the user chooses one of the supplied options.
+ * Electron displays `header` as the main heading and `message` as its detail.
+ * @params {MouseEvent} _event The mouse event that triggered the dialog.
+ * @params {object} args The arguments containing header, title, message, and options.
+ * @params {String[]} options The array of options the user can choose from.
+ * @returns {Promise<{ok: true, data: {selectedIndex: number, selectedOption: string}} | {ok: false, error: {message: string}}>} The selected option and its array index.
+ */
+ipcMain.handle(IPC.SHOW_CHOICE_DIALOG, async (_event, args) => {
+  const functionName = "IPC:SHOW_CHOICE_DIALOG";
+  const {
+    header,
+    title,
+    message,
+    options,
+  } = args || {};
+
+  if (typeof header !== "string" || header.trim().length === 0) {
+    return fail(functionName, "header must be a non-empty string.");
+  }
+
+  if (typeof title !== "string" || title.trim().length === 0) {
+    return fail(functionName, "title must be a non-empty string.");
+  }
+
+  if (typeof message !== "string") {
+    return fail(functionName, "message must be a string.");
+  }
+
+  if (
+    !Array.isArray(options)
+    || options.length === 0
+    || options.some((option) => typeof option !== "string" || option.trim().length === 0)
+  ) {
+    return fail(functionName, "options must be a non-empty array of non-empty strings.");
+  }
+
+  const normalizedOptions = options.map((option) => option.trim());
+
+  try {
+    const result = await dialog.showMessageBox({
+      type: "question",
+      buttons: normalizedOptions,
+      defaultId: 0,
+      title: title.trim(),
+      message: header.trim(),
+      detail: message.trim(),
+    });
+
+    return {
+      ok: true,
+      data: {
+        selectedIndex: result.response,
+        selectedOption: normalizedOptions[result.response],
+      },
+    };
+  } catch (err) {
+    return failCatch(functionName, err?.message);
+  }
+});
+
+
+/**
  * Function to show a success dialog. 
  * This will be launched when data is loaded successfully.
  */

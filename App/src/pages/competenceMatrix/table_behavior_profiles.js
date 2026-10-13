@@ -9,6 +9,7 @@ import {
   onGridDepartmentRequiredCellDoubleClick,
   onGridScoreCellClick
 } from "./callbacks/score_menu_callbacks.js";
+import { onDoubleClickEmployeeRenderGraphPopUp } from "./graphs/callbacks.js";
 
 // filter instructions should be declared from there to not make the init_table_UI function too narrow.
 // Format: { targetTableId: { sourceColName: targetColName } }.
@@ -59,6 +60,23 @@ export const gridBehaviorProfiles = {
             {name: "registry", type: "object", requiredKeys: ["getGrid"]},
             {name: "blockedCols", type: "array", optional: true},
             {name: "options", type: "object", optional: true}
+          ]
+        },
+        {
+          key: "renderEmployeeRadarGraph",
+          when: "normal",
+          callback: onDoubleClickEmployeeRenderGraphPopUp,
+          ctxSpec: [
+            {name: "gridId", type: "string", nonEmpty: true},
+            {name: "dtSupervisedPositionEmployeesFlexibilityCheckTableId", type: "string", nonEmpty: true},
+            {name: "departmentNameSelectorInputId", type: "string", nonEmpty: true},
+            {name: "graphPopupContainerId", type: "string", nonEmpty: true},
+            {name: "graphContainerId", type: "string", nonEmpty: true},
+            {name: "graphSkillMapId", type: "string", nonEmpty: true},
+            {name: "graphPopupTitleId", type: "string", nonEmpty: true},
+            {name: "tablesStates", type: "object", requiredKeys: ["op", "getOpCounter"]},
+            {name: "registry", type: "object", requiredKeys: ["getGrid"]},
+            {name: "graphRegistry", type: "object", requiredKeys: ["getGraph", "setGraph", "destroyGraph", "destroyAllGraphs"]}
           ]
         }
       ]

@@ -331,9 +331,12 @@ test("competence-matrix behavior profile binds the handler to cellDblClick", () 
   const handlers = profile.events.cellDblClick;
 
   assert.ok(Array.isArray(handlers));
-  assert.equal(handlers.length, 1);
+  assert.equal(handlers.length, 2);
   assert.equal(handlers[0].callback, onGridDepartmentRequiredCellDoubleClick);
   assert.ok(handlers[0].ctxSpec.some(spec => spec.name === "requirementsTableId"));
   assert.ok(handlers[0].ctxSpec.some(spec => spec.name === "flexibilityTableId"));
   assert.ok(handlers[0].ctxSpec.some(spec => spec.name === "currentScoresTableId"));
+  assert.equal(handlers[1].key, "renderEmployeeRadarGraph");
+  assert.ok(handlers[1].ctxSpec.some(spec => spec.name === "graphRegistry"));
+  assert.ok(handlers[1].ctxSpec.some(spec => spec.name === "graphPopupContainerId"));
 });

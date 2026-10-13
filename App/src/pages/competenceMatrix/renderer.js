@@ -22,6 +22,11 @@ import { bindClosePopupOnClick } from "./popUp/binders.js";
 import { loadTheme } from '../../functions/utilities/theme_utilities.js';
 import { iconsTheme } from "../theme.js"; 
 import { gridBehaviorProfiles } from "./table_behavior_profiles.js";
+import { graphRegistry } from "./graph_registry.js";
+import {
+  onClickCloseRadarGraphPopup,
+  recreateActiveRadarGraphForTheme
+} from "./graphs/callbacks.js";
 
 import { bindRefreshAction, bindCommitAllPendingOps } from "../../functions/binders/history_binder.js";
 
@@ -95,6 +100,13 @@ const infoButtonId = 'info';
 const popupCloseButtonId = 'infoPopupCloseButton';
 const popUpContainerId = 'infoPopup'
 
+// define the constants for the graph popup elements
+const graphPopupContainerId = 'graphPopupContainer';
+const graphContainerId = 'graphContainer';
+const graphSkillMapId = 'graphSkillMap';
+const graphPopupTitleId = 'infoGraphPopupTitle';
+const graphPopupCloseButtonId = 'infoGraphPopupCloseButton';
+
 // define the contants for the buttons in the top toolbar
 const uploadChangesToDatabaseButtonId = 'databaseUploadButton';
 
@@ -152,7 +164,13 @@ const competenceMatrixBehaviors = {
         dtSupervisedPositionEmployeesSkillCurrentScoresTableId,
         dtSupervisedPositionEmployeesAllScoresTableId,
         plantCodeSelectorInputId,
-        departmentNameSelectorInputId
+        departmentNameSelectorInputId,
+        departmentNameSelectorContainerId,
+        graphPopupContainerId,
+        graphContainerId,
+        graphSkillMapId,
+        graphPopupTitleId,
+        graphRegistry
       }
     }
   ]
@@ -320,6 +338,29 @@ const lightIconId = "sun";
 try{
   utils.unwrapSync(bindThemeElement(darkIconId, lightIconId, iconsTheme, 'hidden', 50)); 
   utils.unwrapSync(bindThemeElement(lightIconId, darkIconId, iconsTheme, 'hidden', 50)); 
+
+  // bindThemeElement changes document.documentElement.dataset.theme first. The
+  // second listener then recreates (or invalidates, while hidden) the ECharts
+  // instance using the new theme, as on the budget-management page.
+  for (const themeIconId of [darkIconId, lightIconId]) {
+    await utils.unwrap(utils.applyFunctionalities({
+      id: themeIconId,
+      events: {
+        click: {
+          key: "recreateCompetenceRadarGraph",
+          callback: recreateActiveRadarGraphForTheme,
+          args: [graphRegistry],
+          argsSpec: [
+            {
+              name: "graphRegistry",
+              type: "object",
+              requiredKeys: ["getGraph", "setGraph", "destroyGraph", "destroyAllGraphs"]
+            }
+          ]
+        }
+      }
+    }));
+  }
 
   console.log("Theme icons are binded");
 
@@ -542,6 +583,26 @@ try{
   utils.unwrapSync(bindClosePopupOnClick(popupCloseButtonId, popUpContainerId, popupCfg));
 }catch(err){
   console.error(`Failed binding the popup close button: ${err?.message ?? 'Unknown error'}`);
+}
+
+try{
+  await utils.unwrap(utils.applyFunctionalities({
+    id: graphPopupCloseButtonId,
+    events: {
+      click: {
+        key: "closeCompetenceRadarGraphPopup",
+        callback: onClickCloseRadarGraphPopup,
+        args: [graphPopupContainerId, tablesStates, 'hidden'],
+        argsSpec: [
+          {name: "graphPopupContainerId", type: "string", nonEmpty: true},
+          {name: "tablesStates", type: "object", requiredKeys: ["op", "getOpCounter"]},
+          {name: "hiddenClass", type: "string", nonEmpty: true}
+        ]
+      }
+    }
+  }));
+}catch(err){
+  console.error(`Failed binding the radar graph popup close button: ${err?.message ?? 'Unknown error'}`);
 }
 
 // I will probably have to make a specific function for this rn to be honest.

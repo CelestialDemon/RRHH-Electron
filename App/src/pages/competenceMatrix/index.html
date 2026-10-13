@@ -135,9 +135,42 @@
     </div>
   </div>
 
+  <div id="graphPopupContainer" class="popup-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="infoGraphPopupTitle">
+    <div class="popup competence-matrix__radar-popup">
+      <div class="popup__header">
+        <h3 id="infoGraphPopupTitle" class="popup__title">Position Name - Employee Name - EmployeeId</h3>
+        <span id="infoGraphPopupDownloadButton" class="menu--wrapper" role="button" tabindex="0" aria-label="Download competency matrix radar graph">
+          <svg class="icon icon--download-arrow icon--white--filter" aria-hidden="true">
+            <use href="../../components/images/sprite.svg#download-arrow"></use>
+          </svg>
+        </span>
+        <span id="infoGraphPopupCloseButton" class="menu--wrapper" role="button" tabindex="0" aria-label="Close competency matrix radar graph">
+          <svg class="icon icon--close icon--white--filter" aria-hidden="true">
+            <use href="../../components/images/sprite.svg#plus_1"></use>
+          </svg>
+        </span>
+      </div>
+
+      <div class="popup__body">
+        <div class="competence-matrix__radar-layout">
+          <div id="graphContainer" class="competence-matrix__radar-graph" role="img" aria-label="Employee and position skill radar graph"></div>
+
+          <aside class="competence-matrix__radar-key" aria-label="Radar graph skill key">
+            <header class="competence-matrix__radar-key-header">
+              <h4 class="competence-matrix__radar-key-title">Skill key</h4>
+              <p class="competence-matrix__radar-key-hint">Hover or focus a skill to highlight it on the graph.</p>
+            </header>
+            <ol id="graphSkillMap" class="competence-matrix__radar-key-list"></ol>
+          </aside>
+        </div>
+      </div>
+    </div>
+  </div>
+
 
   <script src="../../../node_modules/arquero/dist/arquero.min.js"></script>
   <script src="../../../node_modules/tabulator-tables/dist/js/tabulator.min.js"></script>
+  <script src="../../../node_modules/echarts/dist/echarts.js"></script>
   <script type="module" src="./renderer.js"></script>
 </body>
 </html>

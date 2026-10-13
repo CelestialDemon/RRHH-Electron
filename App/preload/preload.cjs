@@ -238,6 +238,18 @@ contextBridge.exposeInMainWorld("api", {
 
 
   /**
+   * Shows a dialog containing one button for each available option.
+   * @param {string} header Main heading displayed by the dialog.
+   * @param {string} title Dialog window title.
+   * @param {string} message Additional explanatory text.
+   * @param {string[]} options Labels of the options the user can select.
+   * @returns {Promise<{ok: true, data: {selectedIndex: number, selectedOption: string}} | {ok: false, error: {message: string}}>} The selected option and its array index.
+   */
+  showChoiceDialog: (header, title, message, options) =>
+    ipcRenderer.invoke(IPC.SHOW_CHOICE_DIALOG, { header, title, message, options }),
+
+
+  /**
    * Function to show a success dialog. When we load the table directly from the database, we want to e
    * show it was well loaded.  
    * @param {string} message 

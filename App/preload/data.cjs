@@ -18,6 +18,7 @@ const IPC = {
     OPEN_FILE_DIALOG: "open-file-dialog",
     CONFIRM_INSERT: "confirm-insert",
     SHOW_ERROR_DIALOG: "show-error-dialog", 
+    SHOW_CHOICE_DIALOG: "show-choice-dialog",
     SHOW_SUCCESS_DIALOG: "show-success-dialog", 
     SAVE_FILE_DIALOG: "save-file-dialog", 
     CONFIRM_INSERT_KEY_COLUMN: "confirm-insert-projectid",
