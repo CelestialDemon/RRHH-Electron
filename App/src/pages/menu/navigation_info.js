@@ -24,7 +24,7 @@ export const navigationInfo = [
         sidebarElementId: "competences-manager--button",
         sidebarContainerId: "sidebarContainer",
         contentContainerId: "contentContainer",
-        targetURL: "../../pages/competenceMatrix/index.html"    
+        targetURL: "../../pages/menuCompetenceMatrix/index.html"    
     }, 
     
     // sidebar element and card menu element that show a contentId and hides previous content. 
@@ -54,7 +54,7 @@ export const navigationInfo = [
     },
     {
         cardId: "competences-manager--card",
-        targetURL: "../../pages/competenceMatrix/index.html"
+        targetURL: "../../pages/menuCompetenceMatrix/index.html"
     },
         {
         cardId: "management-manager--card",

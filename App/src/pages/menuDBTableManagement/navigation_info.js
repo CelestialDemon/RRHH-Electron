@@ -29,7 +29,7 @@ export const navigationInfo = [
         sidebarElementId: "competences-manager--button",
         sidebarContainerId: "sidebarContainer",
         contentContainerId: "contentContainer",
-        targetURL: "../../pages/competenceMatrix/index.html"    
+        targetURL: "../../pages/menuCompetenceMatrix/index.html"    
     }, 
     {
         sidebarElementId: "position-requirements-manager--button",

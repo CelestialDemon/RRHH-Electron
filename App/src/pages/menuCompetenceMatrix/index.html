@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html data-theme="dark" lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="stylesheet" href="../../../node_modules/tabulator-tables/dist/css/tabulator.min.css">
+  <link rel="stylesheet" href="../../style.css" />
+  <title>Budget app</title>
+</head>
+<body class = "app">
+  <div id = "sidebarContainer" class="sidebar">
+    <div class="sidebar__top">
+
+      <div id = "home--button"class="nav__item">
+        <svg class="icon">
+          <use href="../../components/images/sprite.svg#home-1"></use>
+        </svg>   
+          <h6>Home</h6>
+      </div>     
+
+      <div  id = "competences-manager--button" class="nav__item selected">
+        <svg class="icon">
+          <use href="../../components/images/sprite.svg#screw"></use>
+        </svg>   
+          <h6>Competences</h6>
+      </div> 
+      
+      <div id = "management-manager--button" class="nav__item">
+        <svg class="icon">
+          <use href="../../components/images/sprite.svg#box"></use>
+        </svg>   
+          <h6>Management</h6>
+      </div>  
+      <div id = "position-requirements-manager--button" class="nav__item">
+        <svg class="icon">
+          <use href="../../components/images/sprite.svg#money-bag"></use>
+        </svg>   
+          <h6>Position Req.</h6>
+      </div>  
+    </div>
+    <div class="sidebar__bottom">
+      <div class="sidebar__logo">
+        <img src="../../components/images/logo.png" alt="Defta logo">
+      </div>
+      <div id= "user--avatar" class="media">
+        <div class="media__avatar">AM</div>
+        <div class="media__content">
+          <div class="media__title">Adrian Merino</div>
+          <div class="media__subtitle">PrCc</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div id="contentContainer" class="content">
+    <div class="top-bar">
+      <div>
+      </div>
+      <h3 class="top-bar__title"></h3>
+      <div class="top-bar__right">
+        <div id="moon" class="menu--wrapper">
+          <svg class="icon icon--moon icon--white--filter">
+            <use href="../../components/images/sprite.svg#moon-white"></use>
+          </svg>
+        </div>  
+        <div id="sun" class="menu--wrapper hidden">
+          <svg class="icon icon--sun icon--white--filter">
+            <use href="../../components/images/sprite.svg#sun-white"></use>
+          </svg>
+        </div>    
+      </div> <!-- empty to balance flex -->
+    </div>
+
+    <div id="menu--table-manager">
+        <div class="content__header">
+        <div class="content__header--title">
+          <p>Choose the competence matrix you want!</p>
+        </div>
+        <div class="content__header--subtitle">
+          <p>Select the department-wise table or the global table</p>
+        </div>
+      </div>
+
+      <div class="cardgroup">
+        <div class="container--wrapper__flex-horizontal width--90 centered">
+        <!-- here the cards will be injected -->
+        <article id = "department-matrix--card" class="card card--indigo">
+          <div class="card__header">
+            <div class="icon--wrapper">
+              <svg class="icon">
+                <use href="../../components/images/sprite.svg#plant_engineering_dept"></use>
+              </svg>
+            </div>
+
+            <div class="title-badge--wrapper">
+              <h3 class="title__indigo">Department Matrix</h3>
+              <span class="badge badge__indigo">competence view and updating</span>
+            </div>
+          </div>
+
+          <div class="card__body">
+            <p class="card__desc">
+              Manage and update the plant-wise and department-wise competence matrix.
+              <br><br>
+              Update department skills, required scores, and ensure the competence matrix reflects the current organizational structure. Keeping this table accurate ensures that employee skills and department requirements are properly aligned.
+            </p>
+
+            <h6 class="card__label">Key features</h6>
+
+            <div class="chips">
+              <span class="chip">Skill updating</span>
+              <span class="chip">Position requirement score</span>
+              <span class="chip">Per-department complete view</span>
+              <span class="chip">Flexibility check</span>
+            </div>
+          </div>
+
+          <footer class="card__footer">
+            <a class="card__link" href="#">Open this functionality <span aria-hidden="true">→</span></a>
+          </footer>
+        </article>
+        <article id= "global-matrix--card" class="card card--indigo">
+          <div class="card__header">
+            <div class="icon--wrapper">
+              <svg class="icon">
+                <use href="../../components/images/sprite.svg#production_dept"></use>
+              </svg>
+            </div>
+
+            <div class="title-badge--wrapper">
+              <h3 class="title__indigo">Global Matrix</h3>
+              <span class="badge badge__indigo">competence view and updating</span>
+            </div>
+          </div>
+
+          <div class="card__body">
+            <p class="card__desc">
+              Manage and update the global competence matrix for all plants department-wise.
+              <br><br>
+              Update department skills, required scores, and ensure the global competence matrix reflects the current organizational structure. Keeping this table accurate ensures that employee skills and department requirements are properly aligned.
+
+            </p>
+
+            <h6 class="card__label">Key features</h6>
+
+            <div class="chips">
+              <span class="chip">Competence View</span>
+              <span class="chip">Competence Update</span>
+              <span class="chip">Requirements Score</span>
+              <span class="chip">Global Comparison</span>
+            </div>
+          </div>
+
+          <footer class="card__footer">
+            <a class="card__link" href="#">Open this functionality <span aria-hidden="true">→</span></a>
+          </footer>
+        </article>
+      </div>
+      </div>
+    </div>
+
+  </div>
+  <script type="module" src="./renderer.js"></script>
+</body>
+</html>
