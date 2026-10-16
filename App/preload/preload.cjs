@@ -149,6 +149,14 @@ contextBridge.exposeInMainWorld("api", {
   saveExcel: (rows, filepath) =>
     ipcRenderer.invoke(IPC.FILE_SAVE_EXCEL, { rows, filepath }),
 
+  /**
+   * Save an already-generated XLSX workbook to a selected file path.
+   * @param {ArrayBuffer|Uint8Array} fileBuffer generated workbook bytes.
+   * @param {string} filepath destination .xlsx path.
+   */
+  saveExcelBuffer: (fileBuffer, filepath) =>
+    ipcRenderer.invoke(IPC.FILE_SAVE_EXCEL_BUFFER, {fileBuffer, filepath}),
+
 
   /**
    * Function to save a JSON to a file (for internal debugging and development).
@@ -196,15 +204,16 @@ contextBridge.exposeInMainWorld("api", {
   /**
    * Function to open the download dialog. 
    * @param {string} mode csv or excel, otherwise, it will be all files and will get all of the extensions.
+   * @param {string} [defaultPath] suggested filename or path.
    * @returns 
    */
-  saveFile: (mode) => {
+  saveFile: (mode, defaultPath) => {
     let filters;
     if (mode === "csv"){
       filters = [{name: "CSV files", extensions: ['csv']}];
     } else if (mode === 'excel'){
       filters = [
-        {name: "Excel files", extensions: ["xlsx", "xls"]}
+        {name: "Excel files", extensions: ["xlsx"]}
       ];
     } else {
       filters = [
@@ -212,7 +221,7 @@ contextBridge.exposeInMainWorld("api", {
       ];
     }
 
-    return ipcRenderer.invoke(IPC.SAVE_FILE_DIALOG, {filters});
+    return ipcRenderer.invoke(IPC.SAVE_FILE_DIALOG, {filters, defaultPath});
   },
 
   

@@ -2,7 +2,7 @@
 import { reRenderTable, syncFilterInput, syncCheckboxColumnSelector } from "../callbacks/actions/render_callbacks.js";
 import { isNonEmptyString, isObject, resolveElementSpecificOptions } from "./type_utilities.js";
 import { collectBaseTableIdsFromOps } from "./operation_utilities.js";
-import { applyClassOperations, applyTextContentOperations, updateTableOnTablesStates, applyGridCellValueMutations } from "../operations/application/operation_application.js";
+import { applyTextContentOperations, updateTableOnTablesStates, applyGridCellValueMutations } from "../operations/application/operation_application.js";
 import * as gridRegistryHelpers from "../callbacks/ui/grid/grid_registry_helpers.js";
 import { initTableUI } from "../callbacks/ui/init_table_ui.js";
 import * as aq_pipelines from "../arquero_pipelines.js";
@@ -284,7 +284,7 @@ export async function historyReRenderingOrchestrator({
     // handle the UIOps (class toggling and text content register and removal operations).
     try{
        if (UIOps.length > 0){
-            utils.unwrapSync(handleOpsWithUIVisualOperations({operations: UIOps, tablesStates}));
+            utils.unwrapSync(handleOpsWithUIVisualOperations({operations: UIOps, tablesStates, how}));
         }
     }catch(err){
         return {
@@ -1376,13 +1376,15 @@ export async function handleOpsWithDataLoadOperation({
  * @param {object} param0 object that contains all the variables required for the args.
  * @param {Array} param0.operations array of operations that have all the same baseId and that contain at least one UI operation (class or text content/value).
  * @param {object} param0.tablesStates object that contains the current state of the tables and the tablesStates.op (operation buffer).
+ * @param {'undo'|'redo'} param0.how direction in which the history chunk is being applied.
  * 
  * @return {{ok: true} || {ok: false, error: {message: string}}} standard response for the function.
  * 
  */
 export function handleOpsWithUIVisualOperations({
     operations,
-    tablesStates
+    tablesStates,
+    how = 'redo'
 }){
     // make a helper for the fail response to avoid repetition.
     const fail = (msg) => ({
@@ -1398,6 +1400,10 @@ export function handleOpsWithUIVisualOperations({
     if (!Array.isArray(operations)) return fail(`"operations" must be an array.`);
     if (!isObject(tablesStates)) return fail(`"tablesStates" must be an object.`);
     if (!Array.isArray(tablesStates.op)) return fail(`"tablesStates.op" must be an array.`);
+    how = isNonEmptyString(how) ? how.trim().toLowerCase() : how;
+    if (!VALID_HISTORY_EVENTS.has(how)) {
+        return fail(`"how" must be either "undo" or "redo".`);
+    }
     
     // filter the operations to only have the UI operations.
     operations = operations.filter(op => isObject(op) && VALID_UI_OPS.has(op.kind));
@@ -1410,10 +1416,7 @@ export function handleOpsWithUIVisualOperations({
     textOperationsAffectedElementIds = [...new Set(textOperationsAffectedElementIds.filter(id => isNonEmptyString(id)))];
 
     // get the class operations
-    let classOperations = operations.filter(op => isObject(op) && VALID_CLASS_OPS.has(op.kind));
-    let classOperationsAffectedElementIds = classOperations.map(op => op.elementId);
-    // filter elements that are strings
-    classOperationsAffectedElementIds = [...new Set(classOperationsAffectedElementIds.filter(id => isNonEmptyString(id)))];
+    const classOperations = operations.filter(op => isObject(op) && VALID_CLASS_OPS.has(op.kind));
 
     // iterate over the ids and call the applicators for the text content operations and the class operations.
     try{
@@ -1430,10 +1433,45 @@ export function handleOpsWithUIVisualOperations({
         }
     };
 
-    // iterate over the ids and call the applicators for the class operations.
+    // Replay the class-operation chunk itself. Recomputing from tablesStates.op
+    // cannot restore an element's initial class when its first operation is
+    // removed by undo (for example, opening an initially hidden score menu).
     try{
-        for (const elementId of classOperationsAffectedElementIds) {
-            utils.unwrapSync(applyClassOperations(tablesStates.op, elementId));
+        const operationsToApply = how === 'undo'
+            ? [...classOperations].reverse()
+            : classOperations;
+
+        for (const operation of operationsToApply) {
+            const elementId = isNonEmptyString(operation.elementId)
+                ? operation.elementId.trim()
+                : '';
+            const className = isNonEmptyString(operation.payload?.className)
+                ? operation.payload.className.trim()
+                : '';
+            if (!elementId || !className) {
+                throw new Error('Class operations require non-empty elementId and className values.');
+            }
+
+            const element = document.getElementById(elementId);
+            if (!(element instanceof HTMLElement) || !element.classList) {
+                throw new Error(`No DOM element found with id "${elementId}".`);
+            }
+
+            const operationKind = how === 'undo'
+                ? operation.kind === 'add-class'
+                    ? 'remove-class'
+                    : operation.kind === 'remove-class'
+                        ? 'add-class'
+                        : operation.kind
+                : operation.kind;
+
+            if (operationKind === 'add-class') {
+                element.classList.add(className);
+            } else if (operationKind === 'remove-class') {
+                element.classList.remove(className);
+            } else {
+                element.classList.toggle(className);
+            }
         }
 
     }catch(err){

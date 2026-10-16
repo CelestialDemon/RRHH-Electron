@@ -14,6 +14,7 @@ const IPC = {
     FILE_READ_JSON: "file:readJSON",
     FILE_SAVE_CSV: "file:saveCSV",
     FILE_SAVE_EXCEL: "file:saveExcel",
+    FILE_SAVE_EXCEL_BUFFER: "file:saveExcelBuffer",
     FILE_SAVE_JSON: "file:saveJSON",
     OPEN_FILE_DIALOG: "open-file-dialog",
     CONFIRM_INSERT: "confirm-insert",

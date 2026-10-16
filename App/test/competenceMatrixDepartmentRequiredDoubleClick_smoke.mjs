@@ -3,7 +3,21 @@ import assert from "node:assert/strict";
 import * as aq from "arquero";
 
 
-class FakeElement {}
+class FakeElement {
+  constructor(classNames = []) {
+    this.id = "";
+    this.classNames = new Set(classNames);
+    this.classList = {
+      add: (...names) => names.forEach(name => this.classNames.add(name)),
+      remove: (...names) => names.forEach(name => this.classNames.delete(name)),
+      contains: name => this.classNames.has(name),
+      toggle: name => {
+        if (this.classNames.has(name)) this.classNames.delete(name);
+        else this.classNames.add(name);
+      },
+    };
+  }
+}
 class FakeInputElement extends FakeElement {
   constructor(value) {
     super();
@@ -51,6 +65,9 @@ const {
 );
 const {gridBehaviorProfiles} = await import(
   "../src/pages/competenceMatrix/table_behavior_profiles.js"
+);
+const {handleOpsWithUIVisualOperations} = await import(
+  "../src/functions/utilities/history_utilities.js"
 );
 
 
@@ -186,6 +203,9 @@ function makeScenario() {
   let cellValue = 2;
   let flexibilityCellValue = 1;
   let flexibilityReformatCount = 0;
+  const flexibilityCellElement = new FakeElement([
+    "competence-flexibility--unmet",
+  ]);
   const row = {
     getIndex: () => rowData._id,
     getData: () => rowData,
@@ -198,7 +218,17 @@ function makeScenario() {
     },
     reformat: () => {
       flexibilityReformatCount += 1;
+      flexibilityCellElement.classList.remove(
+        "competence-flexibility--met",
+        "competence-flexibility--unmet"
+      );
+      flexibilityCellElement.classList.add(
+        Number(flexibilityCellValue) >= Number(cellValue)
+          ? "competence-flexibility--met"
+          : "competence-flexibility--unmet"
+      );
     },
+    getElement: () => flexibilityCellElement,
   };
   const flexibilityRow = {
     getData: () => flexibilityRowData,
@@ -265,6 +295,7 @@ function makeScenario() {
     tablesStates,
     getCellValue: () => cellValue,
     getFlexibilityCellValue: () => flexibilityCellValue,
+    flexibilityCellElement,
     getFlexibilityReformatCount: () => flexibilityReformatCount,
     setCellValue: value => {
       cellValue = value;
@@ -304,6 +335,10 @@ test("department-required edit updates joined rows and recalculates flexibility"
   );
   assert.equal(scenario.getFlexibilityCellValue(), 1);
   assert.equal(scenario.getFlexibilityReformatCount(), 1);
+  assert.equal(
+    scenario.flexibilityCellElement.classList.contains("competence-flexibility--met"),
+    true
+  );
 
   const tableOperations = scenario.tablesStates.op.filter(
     operation => operation.kind === "set-cell"
@@ -311,11 +346,52 @@ test("department-required edit updates joined rows and recalculates flexibility"
   const gridOperations = scenario.tablesStates.op.filter(
     operation => operation.kind === "set-grid-cell-value"
   );
+  const classOperations = scenario.tablesStates.op.filter(
+    operation => operation.kind === "remove-class" || operation.kind === "add-class"
+  );
   assert.equal(tableOperations.length, 4);
   assert.equal(gridOperations.length, 1);
+  assert.equal(classOperations.length, 2);
   assert.equal(tableOperations.filter(operation => operation.commitable).length, 1);
   assert.equal(gridOperations[0].commitable, false);
   assert.equal(new Set(scenario.tablesStates.op.map(operation => operation.groupId)).size, 1);
+  assert.equal(
+    scenario.flexibilityCellElement.id,
+    "competence-matrix-cell-flexibility-check-skill_101"
+  );
+  assert.deepEqual(
+    classOperations.map(operation => [operation.kind, operation.payload.className]),
+    [
+      ["remove-class", "competence-flexibility--unmet"],
+      ["add-class", "competence-flexibility--met"],
+    ]
+  );
+  assert.ok(classOperations.every(operation => (
+    operation.elementId === scenario.flexibilityCellElement.id
+  )));
+
+  elementsById.set(
+    scenario.flexibilityCellElement.id,
+    scenario.flexibilityCellElement
+  );
+  assert.equal(handleOpsWithUIVisualOperations({
+    operations: classOperations,
+    tablesStates: scenario.tablesStates,
+    how: "undo",
+  }).ok, true);
+  assert.equal(
+    scenario.flexibilityCellElement.classList.contains("competence-flexibility--unmet"),
+    true
+  );
+  assert.equal(handleOpsWithUIVisualOperations({
+    operations: classOperations,
+    tablesStates: scenario.tablesStates,
+    how: "redo",
+  }).ok, true);
+  assert.equal(
+    scenario.flexibilityCellElement.classList.contains("competence-flexibility--met"),
+    true
+  );
 
   const queries = tableOperations.flatMap(
     operation => operation.payload.queryParamsArray

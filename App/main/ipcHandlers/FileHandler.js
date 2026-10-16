@@ -174,6 +174,43 @@ async function saveFileExcel(data, filepath){
 
 
 /**
+ * Saves a workbook that has already been generated as binary XLSX data.
+ * @param {ArrayBuffer|Uint8Array|Buffer} fileBuffer generated workbook bytes.
+ * @param {string} filepath destination .xlsx path.
+ * @returns {Promise<void>}
+ */
+async function saveFileExcelBuffer(fileBuffer, filepath){
+    if (
+        typeof filepath !== "string" ||
+        !isValidFile(filepath.trim().toLowerCase(), ".xlsx")
+    ) {
+        throw new Error("Excel filepath must be a non-empty .xlsx path.");
+    }
+
+    let buffer;
+    if (Buffer.isBuffer(fileBuffer)) {
+        buffer = fileBuffer;
+    } else if (fileBuffer instanceof ArrayBuffer) {
+        buffer = Buffer.from(fileBuffer);
+    } else if (ArrayBuffer.isView(fileBuffer)) {
+        buffer = Buffer.from(
+            fileBuffer.buffer,
+            fileBuffer.byteOffset,
+            fileBuffer.byteLength
+        );
+    } else {
+        throw new Error("Excel file data must be an ArrayBuffer or typed array.");
+    }
+
+    if (buffer.byteLength === 0) {
+        throw new Error("Excel file data cannot be empty.");
+    }
+
+    await fs.promises.writeFile(filepath.trim(), buffer);
+}
+
+
+/**
  * Gets the byte size of a regular file.
  * @param {string} filePath - Full file path to check.
  * @returns {Promise<{ok: true, data: number} | {ok: false, error: {message: string}}>} Standard response format.
@@ -206,5 +243,5 @@ export async function getFileByteSize(filePath){
 }
 
 // Functions to export from this handler. 
-export {isValidFile, readFileCSV, readFileExcel, readFilePDF, readFileJSON, saveFileCSV, saveFileExcel, saveFileJSON, readFileSyncJSON};
+export {isValidFile, readFileCSV, readFileExcel, readFilePDF, readFileJSON, saveFileCSV, saveFileExcel, saveFileExcelBuffer, saveFileJSON, readFileSyncJSON};
 

@@ -10,7 +10,8 @@ import {
     isNonEmptyString,
     isNumeric,
     isObject,
-    isString
+    isString,
+    isTabulatorGrid
 } from "../../../functions/utilities/type_utilities.js";
 import * as utils from "../../../functions/utils.js";
 import * as aqPipelines from "../../../functions/arquero_pipelines.js";
@@ -740,6 +741,94 @@ export async function onClickDepartmentNameFieldInputSelectorsSubMenu(e, context
     }
 }
 
+
+/**
+ * Download the active competence-matrix view as an Excel workbook.
+ *
+ * @param {MouseEvent<HTMLButtonElement>} e mouse event triggered by clicking the download button.
+ * @param {string} competenceMatrixGridId string that identifies the competence matrix grid.
+ * @param {Object} register object that contains the methods with access to the grid register map.
+ * @returns {Promise<{ok: true} | {ok: false, error: {message: string}}>} standard callback result.
+ */
+export async function onClickDownLoadCompetenceMatrix(
+    e,
+    competenceMatrixGridId,
+    register
+){
+    const functionName = "onClickDownLoadCompetenceMatrix";
+
+    // validate the event
+    e?.preventDefault?.();
+    e?.stopPropagation?.();
+
+    // validate the args
+    if (!isNonEmptyString(competenceMatrixGridId)) return failFor(functionName, "Invalid gridId.");
+    if (!isObject(register)) return failFor(functionName, "Invalid register.");
+    if (typeof register.getGrid !== "function") return failFor(functionName, "Invalid register.getGrid.");
+    if (!isObject(window.XLSX)) return failFor(functionName, "SheetJS is not available.");
+
+    // trim strings for safety
+    competenceMatrixGridId = competenceMatrixGridId?.trim();
+
+    // check that we get a grid object
+    let grid;
+    try{
+        grid = utils.unwrapSync(register.getGrid(competenceMatrixGridId));
+        if (!isTabulatorGrid(grid)) return failFor(functionName, "Invalid grid object.");
+        if (typeof grid.download !== "function") return failFor(functionName, "The grid does not support downloads.");
+    }catch(err){
+        return utils.failCatch(functionName, err?.message?? 'Error getting the grid.');
+    };
+
+    let filepath;
+    try{
+        const saveResult = await window.api.saveFile("excel", "competence-matrix.xlsx");
+        if (!saveResult?.ok) {
+            const errorMessage = saveResult?.error?.message ?? saveResult?.error ?? "Could not select a save location.";
+            if (String(errorMessage).toLowerCase().includes("cancel")) {
+                return {ok: true, data: {cancelled: true}};
+            }
+            return failFor(functionName, errorMessage);
+        }
+
+        filepath = saveResult.data;
+        if (!isNonEmptyString(filepath)) {
+            return failFor(functionName, "The save dialog did not return a valid filepath.");
+        }
+        filepath = filepath.trim();
+    }catch(err){
+        return utils.failCatch(functionName, err?.message ?? "Error selecting the download filepath.");
+    };
+
+    // Intercept Tabulator's generated workbook so the main process can write
+    // it to the exact path selected in Electron's native save dialog.
+    let workbookBuffer;
+    try{
+        grid.download(
+            "xlsx",
+            null,
+            {sheetName: "Competence Matrix"},
+            "active",
+            (data) => {
+                workbookBuffer = data;
+            }
+        );
+
+        if (!(workbookBuffer instanceof ArrayBuffer) && !ArrayBuffer.isView(workbookBuffer)) {
+            return failFor(functionName, "Tabulator did not generate valid Excel file data.");
+        }
+
+        await utils.unwrap(window.api.saveExcelBuffer(workbookBuffer, filepath));
+        // show success dialog 
+        await utils.unwrap(window.api.showSuccessDialog("Excel file saved successfully.", "", "Success"));
+
+    }catch(err){
+        return utils.failCatch(functionName, err?.message ?? "Error downloading the competence matrix.");
+    };
+
+
+    return {ok: true, data: {filepath}};
+}
 
 // Backward-compatible name used in the original selector draft.
 export const onClickFieldInputSelectorsSubMenu = onClickPlantCodeFieldInputSelectorsSubMenu;

@@ -105,6 +105,37 @@ test("employee total formatter uses the flexibility met and unmet colors", () =>
 });
 
 
+test("flexibility formatter assigns a stable row-and-column cell id", () => {
+  const element = new FakeElement("div");
+  const row = {
+    getIndex: () => "flexibility-check",
+    getData: () => ({Type: "FC", skill_101: 1}),
+  };
+  const cell = {
+    getValue: () => 1,
+    getField: () => "skill_101",
+    getElement: () => element,
+    getRow: () => row,
+    getTable: () => ({
+      getData: () => [
+        {_id: "department-required", Type: "PR", skill_101: 2},
+        {_id: "flexibility-check", Type: "FC", skill_101: 1},
+      ],
+    }),
+  };
+
+  assert.equal(competenceMatrixFormatter(cell), 1);
+  assert.equal(
+    element.id,
+    "competence-matrix-cell-flexibility-check-skill_101"
+  );
+  assert.equal(
+    element.classList.contains("competence-flexibility--unmet"),
+    true
+  );
+});
+
+
 test("required-total refresh recolors its employee total-score cell", () => {
   const scoreElement = new FakeElement("div");
   const requiredElement = new FakeElement("div");

@@ -33,6 +33,7 @@ import {
     updateTableOnTablesStates
 } from "../../../functions/operations/application/operation_application.js";
 import {generateCompetenceMatrixGridConfig} from "../helpers/helpers.js";
+import {getCompetenceMatrixCellElementId} from "../helpers/formatters.js";
 
 import { 
     getUpdateCurrentScoresQueryParams,
@@ -47,6 +48,8 @@ import {
 
 const MATRIX_TYPES_WITH_SCORE_MENU = new Set(["p", "e"]);
 const DEFAULT_HIDDEN_CLASS = "hidden";
+const FLEXIBILITY_MET_CLASS = "competence-flexibility--met";
+const FLEXIBILITY_UNMET_CLASS = "competence-flexibility--unmet";
 const SCORE_MENU_SELECTOR = ".competence-matrix__score-selector, .score-menu";
 const SCORE_MENU_OPTION_SELECTOR =
     "button.competence-matrix__score-selector-option[data-score]";
@@ -1778,6 +1781,7 @@ export function onGridDepartmentRequiredCellDoubleClick(eventArgs, ctx){
 
         let tableOperations;
         let gridOperations;
+        let classOperations;
         let stagedTablesStates;
         let flexibilityGridRow;
         let flexibilityGridCell;
@@ -1941,6 +1945,60 @@ export function onGridDepartmentRequiredCellDoubleClick(eventArgs, ctx){
                     "the flexibility-check grid operation"
                 ));
             }
+
+            classOperations = [];
+            const previousFlexibilityClass = (
+                Number(previousFlexibilityValue) >= oldValueNumber
+            )
+                ? FLEXIBILITY_MET_CLASS
+                : FLEXIBILITY_UNMET_CLASS;
+            const recalculatedFlexibilityClass = (
+                Number(recalculatedFlexibilityValue) >= newValue
+            )
+                ? FLEXIBILITY_MET_CLASS
+                : FLEXIBILITY_UNMET_CLASS;
+
+            if (previousFlexibilityClass !== recalculatedFlexibilityClass) {
+                const flexibilityCellElement = flexibilityGridCell.getElement?.();
+                if (!flexibilityCellElement?.classList) {
+                    throw new Error(
+                        `Flexibility-check cell "${normalizedColKey}" does not have a valid DOM element.`
+                    );
+                }
+
+                if (!isNonEmptyString(flexibilityCellElement.id)) {
+                    flexibilityCellElement.id = getCompetenceMatrixCellElementId(
+                        recalculatedFlexibilityRow._id,
+                        normalizedColKey
+                    );
+                }
+                if (!isNonEmptyString(flexibilityCellElement.id)) {
+                    throw new Error(
+                        `Could not assign an id to flexibility-check cell "${normalizedColKey}".`
+                    );
+                }
+
+                classOperations.push(
+                    requireGeneratedOperation(
+                        makeRemoveClassOp(
+                            groupId,
+                            tablesStates.getOpCounter(),
+                            flexibilityCellElement.id.trim(),
+                            previousFlexibilityClass
+                        ),
+                        "the previous flexibility-color class operation"
+                    ),
+                    requireGeneratedOperation(
+                        makeAddClassOp(
+                            groupId,
+                            tablesStates.getOpCounter(),
+                            flexibilityCellElement.id.trim(),
+                            recalculatedFlexibilityClass
+                        ),
+                        "the new flexibility-color class operation"
+                    )
+                );
+            }
         } catch (err) {
             return rollbackAndFail(
                 err?.message ?? "Could not build the department requirement operations."
@@ -1955,7 +2013,11 @@ export function onGridDepartmentRequiredCellDoubleClick(eventArgs, ctx){
         ]);
 
         try {
-            tablesStates.op.push(...tableOperations, ...gridOperations);
+            tablesStates.op.push(
+                ...tableOperations,
+                ...gridOperations,
+                ...classOperations
+            );
             tablesStates[requirementsTableId] = stagedTablesStates[requirementsTableId];
             tablesStates[flexibilityTableId] = stagedTablesStates[flexibilityTableId];
 

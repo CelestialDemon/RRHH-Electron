@@ -60,7 +60,13 @@
               </svg>
             </div>
           </div>
-
+          <div class="toolbar__element">
+            <div id="databaseDownloadButton" class="menu--wrapper">
+              <svg class="icon icon--database-upload icon--white--filter">
+                <use href="../../components/images/sprite.svg#download-arrow"></use>
+              </svg>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -77,7 +83,7 @@
       <div class="popup__header">
         <h3 id="infoPopupTitle" class="popup__title">How to read the Competency Matrix</h3>
         <span id="infoPopupCloseButton" class="menu--wrapper" role="button" tabindex="0" aria-label="Close competency matrix information">
-          <svg class="icon icon--close icon--white--filter" aria-hidden="true">
+          <svg class="icon icon--download-arrow icon--white--filter" aria-hidden="true">
             <use href="../../components/images/sprite.svg#plus_1"></use>
           </svg>
         </span>
@@ -139,11 +145,11 @@
     <div class="popup competence-matrix__radar-popup">
       <div class="popup__header">
         <h3 id="infoGraphPopupTitle" class="popup__title">Position Name - Employee Name - EmployeeId</h3>
-        <span id="infoGraphPopupDownloadButton" class="menu--wrapper" role="button" tabindex="0" aria-label="Download competency matrix radar graph">
-          <svg class="icon icon--download-arrow icon--white--filter" aria-hidden="true">
+        <!-- <span id="infoGraphPopupDownloadButton" class="menu--wrapper" role="button" tabindex="0" aria-label="Download competency matrix radar graph">
+          <svg class="icon icon--close icon--white--filter" aria-hidden="true">
             <use href="../../components/images/sprite.svg#download-arrow"></use>
           </svg>
-        </span>
+        </span> -->
         <span id="infoGraphPopupCloseButton" class="menu--wrapper" role="button" tabindex="0" aria-label="Close competency matrix radar graph">
           <svg class="icon icon--close icon--white--filter" aria-hidden="true">
             <use href="../../components/images/sprite.svg#plus_1"></use>
@@ -171,6 +177,7 @@
   <script src="../../../node_modules/arquero/dist/arquero.min.js"></script>
   <script src="../../../node_modules/tabulator-tables/dist/js/tabulator.min.js"></script>
   <script src="../../../node_modules/echarts/dist/echarts.js"></script>
+  <script src="../../../node_modules/xlsx/dist/xlsx.full.min.js"></script>
   <script type="module" src="./renderer.js"></script>
 </body>
 </html>

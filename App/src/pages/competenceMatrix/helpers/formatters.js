@@ -16,6 +16,22 @@ const FLEXIBILITY_UNMET_CLASS = 'competence-flexibility--unmet';
 const COMPETENCE_SCORE_LEVELS = Object.freeze([0, 1, 2, 3, 4]);
 
 
+/** Build the stable DOM id used by class operations for a matrix cell. */
+export function getCompetenceMatrixCellElementId(rowIndex, columnName) {
+    if (rowIndex == null || columnName == null) return '';
+
+    const normalizedRowIndex = String(rowIndex).trim();
+    const normalizedColumnName = String(columnName).trim();
+    if (!normalizedRowIndex || !normalizedColumnName) return '';
+
+    return [
+        'competence-matrix-cell',
+        formatToGridIndexString(normalizedRowIndex),
+        formatToGridIndexString(normalizedColumnName)
+    ].join('-');
+}
+
+
 function createSpriteIcon(symbolId, classNames, label, spritePath = DEFAULT_SPRITE_PATH) {
     const svg = document.createElementNS(SVG_NAMESPACE, 'svg');
 
@@ -277,6 +293,14 @@ function competenceTypeFormatter(cell, formatterParams = {}) {
 function flexibilityCheckFormatter(cell) {
     const value = cell.getValue();
     const cellElement = cell.getElement();
+
+    // Class operations need a stable target across Tabulator re-renders.
+    if (!cellElement.id) {
+        cellElement.id = getCompetenceMatrixCellElementId(
+            cell.getRow()?.getIndex?.(),
+            cell.getField()
+        );
+    }
 
     // A formatter may run again after a redraw or data update.
     cellElement.classList.remove(

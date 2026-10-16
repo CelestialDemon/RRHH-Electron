@@ -31,6 +31,7 @@ import {
 import { bindRefreshAction, bindCommitAllPendingOps } from "../../functions/binders/history_binder.js";
 
 import {
+  onClickDownLoadCompetenceMatrix,
   onClickDepartmentNameFieldInputSelectorsSubMenu,
   onClickPlantCodeFieldInputSelectorsSubMenu,
   renderDepartmentNameSelector,
@@ -109,6 +110,7 @@ const graphPopupCloseButtonId = 'infoGraphPopupCloseButton';
 
 // define the contants for the buttons in the top toolbar
 const uploadChangesToDatabaseButtonId = 'databaseUploadButton';
+const downloadCompetenceMatrixButtonId = 'databaseDownloadButton';
 
 // tableData element to declare possible variations.
 export const tableData = {
@@ -610,5 +612,24 @@ try{
   utils.unwrapSync(bindCommitAllPendingOps(uploadChangesToDatabaseButtonId, tablesStates, tableData, tablesInformation)); 
 }catch(err){
   console.error(`Error binding upload changes to database button: ${err?.message ?? 'Unknown error'}`);
+}
+
+try{
+  await utils.unwrap(utils.applyFunctionalities({
+    id: downloadCompetenceMatrixButtonId,
+    events: {
+      click: {
+        key: "downloadCompetenceMatrix",
+        callback: onClickDownLoadCompetenceMatrix,
+        args: [competenceMatrixGridName, registry],
+        argsSpec: [
+          {name: "competenceMatrixGridId", type: "string", nonEmpty: true},
+          {name: "registry", type: "object", requiredKeys: ["getGrid"]}
+        ]
+      }
+    }
+  }));
+}catch(err){
+  console.error(`Error binding competence matrix download button: ${err?.message ?? 'Unknown error'}`);
 }
 
