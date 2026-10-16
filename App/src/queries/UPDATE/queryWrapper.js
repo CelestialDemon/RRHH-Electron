@@ -497,6 +497,53 @@ export function replaceIntoPositionRequirementsQueryParams(positionId, skillId, 
 
 
 /**
+ * Build query params to REPLACE one positionRequirements row in ALL plants (this is consequence of a post-modification due to standard group requirements).
+ * Position requirements of positions that are in the same departmentName, should share the same skill requirements.  --> This part in crucial for maintaining consistency across all plants. (This was told LATER).
+ * 
+ * positionRequirements uses (positionId, skillId) as its composite primary key, references. 
+ * 
+ * @param {String | Number []} positionIds array of existing positions.positionId values. Numeric strings are converted to integers.
+ * @param {String | Number} skillId existing skills.skillId value. Numeric strings are converted to integers.
+ * @param {String | Number} requiredScore positionRequirements.requiredScore value. Numeric strings are converted to integers and must be 0, 1, 2, 3, or 4.
+ * 
+ * @returns {ok: true, data: Array<{sql: String, params: Array<Number>}>} standard response for sync functions. returns a query params array.
+ */
+export function replaceIntoPositionRequirementsInAllPlantsQueryParams(positionIds, skillId, requiredScore) {
+    const functionName = 'replaceIntoPositionRequirementsInAllPlantsQueryParams';
+    
+    // validation of the parameters 
+    if (!Array.isArray(positionIds) || positionIds.some(id => !isNumericLike(id))) return fail(functionName, 'positionIds must be an array of numeric variables or strings convertible to numbers.');
+    if (!isNumericLike(skillId)) return fail(functionName, 'skillId must be a numeric variable or a string convertible to a number.');
+    if (!isNumericLike(requiredScore)) return fail(functionName, 'requiredScore must be a numeric variable or a string convertible to a number.');
+
+    // map all the existing positionIds to integers
+    try{
+        positionIds = positionIds.map(x=> normalizeInteger(x));
+        skillId = normalizeInteger(skillId);
+        requiredScore = normalizeInteger(requiredScore);
+    }catch(error){
+        return catchFail(functionName, error?.message?? 'Error mapping positionIds to integers.');
+    };
+
+    // iterate over all the positions to get all the queryParams
+    const queryParamsArray = [];
+
+    try{
+        for (const positionId of positionIds) {
+            const queryParams = {sql: queries.replaceIntoPositionRequirementsQuery, params: [positionId, skillId, requiredScore]};
+            if (!isValidQueryParams(queryParams)) return fail(functionName, 'queryParams generated do not match the SQL parameter placeholders.');
+            queryParamsArray.push(queryParams);
+        };
+    }catch(error){
+        return catchFail(functionName, error?.message?? 'Error iterating over positionIds.');
+    }
+    
+    // returns a query params array.
+    return { ok: true, data: queryParamsArray };
+};
+
+
+/**
  * Build query params to update one score history row by scoreId.
  *
  * scores.scoreId is an INT AUTO_INCREMENT primary key. The schema requires employeeId and skillId

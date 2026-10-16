@@ -35,7 +35,8 @@ const IPC = {
     PUT_MICROSOFT_GRAPH_DRIVE_ITEM_BY_PATH: "microsoft-graph:put-drive-item-by-path",
     CREATE_MICROSOFT_GRAPH_UPLOAD_SESSION_FOR_DRIVE_ITEM: "microsoft-graph:create-upload-session-for-drive-item",
     GET_MICROSOFT_GRAPH_DRIVE_ITEMS_BY_SITE: "microsoft-graph:get-drive-items-by-site",
-    GET_MICROSOFT_GRAPH_DRIVE_BY_LOCATION: "microsoft-graph:get-drive-by-location"
-};
+    GET_MICROSOFT_GRAPH_DRIVE_BY_LOCATION: "microsoft-graph:get-    drive-by-location",
+        VALIDATE_USER_POSITION_REQUIREMENTS_MOD: "user:validate-position-requirements-mod"
+    };
 
 module.exports = {IPC}; 

@@ -268,6 +268,23 @@ SELECT * FROM currentScores AS cs;
 
 
 /**
+ * Query to get all the positions from a given department name and position name for ALL plants.
+ * Number of parameters: 2
+ * - departmentName: Name of the department.
+ * - positionName: Name of the position.
+ */
+export const getAllPositionsFromDepartmentNameAndPositionNameQuery = `
+SELECT
+    p.positionId
+FROM positions AS p
+INNER JOIN departments AS d
+    ON p.departmentId = d.departmentId
+WHERE
+    d.departmentName = ? AND p.positionName = ?;
+`;
+
+
+/**
  * Query to get all the positions that are supervised by the user.
  * Number of parameters: 1
  * - employeeId: Id of the employee that is using the app.

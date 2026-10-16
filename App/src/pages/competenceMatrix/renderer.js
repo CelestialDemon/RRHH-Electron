@@ -76,7 +76,19 @@ try {
   console.log(`tablesInformation: ${tablesInformation}`);
 } catch (err) {
   console.error("Error reading the tablesInformation file");
-}
+}; 
+
+
+// validation of the username -> this is performed in the main.js
+try{
+    // const hasAccess = await unwrap(window.api.validateUserPositionRequirementsMod('employees'));
+    let hasAccess = false;                    // BYPASSED for the moment
+    hasAccess = typeof hasAccess === 'boolean' ? hasAccess : false;
+    tablesStates.hasAccess = hasAccess;         // Added it to not have to access the window.api... system to get this all the time.
+}catch(err){
+    console.log(err?.message?? 'Unknown error occurred while validating the username.');
+};
+  
 
 // define the competence matrix grid id
 const competenceMatrixGridName = 'competenceMatrix';

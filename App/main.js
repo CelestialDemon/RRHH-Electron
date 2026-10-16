@@ -154,6 +154,8 @@ function normalizeMicrosoftGraphFilePath(filePath) {
 const ACCESS_TOKEN_EXPIRY_SKEW_MS = 60_000;
 const MICROSOFT_GRAPH_SIMPLE_UPLOAD_MAX_BYTES = 250 * 1024 * 1024;
 
+const ALLOWED_EMPLOYEEIDS_TO_MOD_POSITION_REEQUIREMENTS = new Set(['1/0087', '1/0002', '1/0013']);
+
 /**
  * Unwraps the app's standard sync result shape or throws its error message.
  * @param {{ok: boolean, data?: any, error?: {message?: string}}} res Standard result object.
@@ -1235,6 +1237,41 @@ ipcMain.handle(IPC.FILE_SAVE_JSON, async (_event, args) => {
     };
   }
 });
+
+
+/**
+ * IPC handler to validate user position requirements modification permissions.
+ * Expects an object with the employeeDatabaseTableName.
+ */
+ipcMain.handle(IPC.VALIDATE_USER_POSITION_REQUIREMENTS_MOD, async (_event, args) => {
+
+  const fail = (message) => ({ ok: false, error: { message: `Error in [IPC.VALIDATE_USER_POSITION_REQUIREMENTS_MOD]: ${message ?? 'Unknown Error'}` } });
+  const failCatch = (message) => ({ ok: false, error: { message: `Error caught in [IPC.VALIDATE_USER_POSITION_REQUIREMENTS_MOD]: ${message ?? 'Unknown Error'}` } });
+
+  let {
+    employeeDatabaseTableName 
+  } = args || {};
+
+  if (!isNonEmptyString(employeeDatabaseTableName)) return fail("employeeDatabaseTableName must be a non-empty string."); 
+
+  // get the current user id 
+  let userId;
+  try{
+    userId = await unwrap(window.api.getEmployeeIdFromUsername()); // Replace with actual logic to get the current user ID.
+    if (!isNonEmptyString(userId)) return fail('Invalid user ID retrieved from the username.');
+  
+  }catch(err){
+    return failCatch(err.message?? 'Error getting user ID from the username in the database table');
+  };
+
+  // check if the userId is a valid employeeId 
+  return {
+    ok: true, 
+    data: ALLOWED_EMPLOYEEIDS_TO_MOD_POSITION_REEQUIREMENTS.has(userId)
+  };
+
+});
+
 
 
 /**

@@ -404,7 +404,15 @@ contextBridge.exposeInMainWorld("api", {
    */
   getDriveByLocation: (siteURL, driveName) => {
     return ipcRenderer.invoke(IPC.GET_MICROSOFT_GRAPH_DRIVE_BY_LOCATION, { siteURL, driveName });
-  }
+      },
 
+  /**
+   * Validates whether the current user may modify position requirements.
+   * @param {string} employeeDatabaseTableName Name of the employee database table.
+   * @returns {Promise<{ok: true, data: any} | {ok: false, error: {message: string}}>} Standard IPC result.
+   */
+  validateUserPositionRequirementsMod: (employeeDatabaseTableName) => {
+    return ipcRenderer.invoke(IPC.VALIDATE_USER_POSITION_REQUIREMENTS_MOD, { employeeDatabaseTableName });
+  }
 
 });

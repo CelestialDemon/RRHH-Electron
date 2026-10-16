@@ -2,6 +2,7 @@ import {
     createOperationGroupId,
     fail,
     failCatch,
+    unwrap,
     unwrapSync
 } from "../../../functions/utils.js";
 import {
@@ -35,10 +36,14 @@ import {
 import {generateCompetenceMatrixGridConfig} from "../helpers/helpers.js";
 import {getCompetenceMatrixCellElementId} from "../helpers/formatters.js";
 
+import {
+    getAllPositionsFromDepartmentNameAndPositionNameQueryParams
+} from "../../../queries/SELECT/queryWrappers.js";
+
 import { 
     getUpdateCurrentScoresQueryParams,
-    replaceIntoPositionRequirementsQueryParams,
-    replaceIntoDepartmentSkillsQueryParams
+    replaceIntoDepartmentSkillsQueryParams,
+    replaceIntoPositionRequirementsInAllPlantsQueryParams
 } from "../../../queries/UPDATE/queryWrapper.js";
 
 import {
@@ -209,6 +214,9 @@ export function onGridScoreCellClick(eventArgs, ctx) {
         return fail(functionName, "cell must be a Tabulator cell component");
     }
 
+    const tablesStates = ctx?.tablesStates;
+    if (!isObject(tablesStates)) return fail(functionName, "Invalid tablesStates object.");
+
     try {
         const row = cell.getRow();
         if (!row || typeof row.getData !== "function") {
@@ -219,6 +227,8 @@ export function onGridScoreCellClick(eventArgs, ctx) {
         if (!isNonEmptyString(type)) {
             return fail(functionName, "type is not a non-empty string");
         }
+
+        if (!tablesStates?.hasAccess && type.trim().toLowerCase() === 'p') return {ok: true};
 
         // Only position and employee rows expose editable score selectors.
         if (!MATRIX_TYPES_WITH_SCORE_MENU.has(type.trim().toLowerCase())) {
@@ -254,7 +264,6 @@ export function onGridScoreCellClick(eventArgs, ctx) {
         );
         if (!scoreMenuElement) return {ok: true};
 
-        const {tablesStates} = ctx ?? {};
         if (
             !isObject(tablesStates)
             || !Array.isArray(tablesStates.op)
@@ -845,13 +854,48 @@ async function updatePositionRequirements({
         throw new Error("Failed to create a valid operation group ID");
     }
 
-    const requirementQuery = unwrapSync(
-        replaceIntoPositionRequirementsQueryParams(
-            targetPositionId,
+    // Get every equivalent position so the requirement stays consistent
+    // across plants.
+    const positionName = rowData.name;
+
+    if (!isNonEmptyString(positionName)) {
+        throw new Error(`Invalid position name for requirement row with _id ${requirementRow._id}`);
+    }
+    if (!isNonEmptyString(departmentName)) {
+        throw new Error(`Invalid department name for requirement row with _id ${requirementRow._id}`);
+    }
+
+    const selectQueryParams = unwrapSync(
+        getAllPositionsFromDepartmentNameAndPositionNameQueryParams(
+            departmentName,
+            positionName
+        )
+    );
+    if (typeof globalThis.window?.api?.dbExecute !== "function") {
+        throw new Error("window.api.dbExecute is not available");
+    }
+
+    const dbResult = await unwrap(window.api.dbExecute(selectQueryParams, true));
+    const positionRows = dbResult?.rows;
+    if (!Array.isArray(positionRows)) {
+        throw new Error("Position query did not return a rows array");
+    }
+
+    const positionIdsToModify = positionRows.map(row => row?.positionId);
+    if (positionIdsToModify.length === 0) {
+        throw new Error(
+            `No positions found for department "${departmentName}" and position "${positionName}"`
+        );
+    }
+
+    const positionRequirementQueries = unwrapSync(
+        replaceIntoPositionRequirementsInAllPlantsQueryParams(
+            positionIdsToModify,
             skillId,
             buttonScore
         )
     );
+
     const tableOperations = [requireGeneratedOperation(
         makeSetCellValueOpForComposedTable(
             groupId,
@@ -862,7 +906,7 @@ async function updatePositionRequirements({
             oldRequiredScore,
             buttonScore,
             requirementRow,
-            [requirementQuery]
+            positionRequirementQueries
         ),
         `the requirement update operation for "${requirementTableId}"`
     )];

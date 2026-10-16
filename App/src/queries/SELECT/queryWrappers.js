@@ -342,6 +342,26 @@ export function getAllCurrentScoresQueryParams(){
 
 
 /**
+ * Build query params to select all positions from a given department name and position name for all plants.
+ * 
+ * @param {String} departmentName Name of the department.
+ * @param {String} positionName Name of the position.
+ * @returns {{ok: true, data: {sql: String, params: [String, String]}} | {ok: false, error: {message: String}}} standard response with SELECT SQL and params ordered as [departmentName, positionName].
+ */
+export function getAllPositionsFromDepartmentNameAndPositionNameQueryParams(departmentName, positionName){
+    const functionName = 'getAllPositionsFromDepartmentNameAndPositionNameQueryParams';
+    
+    if (!isNonEmptyString(departmentName)) return fail(functionName, 'departmentName must be a non-empty string.');
+    if (!isNonEmptyString(positionName)) return fail(functionName, 'positionName must be a non-empty string.');
+
+    const queryParams = {sql: queries.getAllPositionsFromDepartmentNameAndPositionNameQuery, params: [departmentName, positionName]};
+    if (!isValidQueryParams(queryParams)) return fail(functionName, 'queryParams generated do not match the SQL parameter placeholders.');
+
+    return {ok: true, data: queryParams};
+}; 
+
+
+/**
  * Build query params to select positions supervised by an employee through the hierarchy table.
  *
  * The SQL starts from every employeePositions row for the supplied employees.employeeId, walks the
