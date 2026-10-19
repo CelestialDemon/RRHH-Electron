@@ -31,6 +31,30 @@ ORDER BY e.Surname;
 
 
 /**
+ * Query to get the employee and position information for a specific employee ID.
+ * Number of parameters: 1
+ * - employeeId (String): ID of the employee.
+ */
+export const getEmployeeAndPositionInformationForEmployeeIdQuery = `
+SELECT 
+    e.employeeId,
+    e.Name,
+    e.Surname,
+    e.FullName,
+    e.username,
+    p.positionId,
+    p.positionName
+FROM employees AS e
+LEFT JOIN employeePositions AS ep
+    ON e.employeeId = ep.employeeId
+LEFT JOIN positions AS p
+    ON ep.positionId = p.positionId
+WHERE e.employeeId = ?;
+`;
+
+
+
+/**
  * Query to get all the employee categories of the table.
  * Number of parameters: 0
  */
@@ -911,5 +935,4 @@ ORDER BY
     e.FullName,
     sk.skillName;
 `; 
-
 

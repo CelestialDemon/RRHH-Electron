@@ -323,6 +323,22 @@ contextBridge.exposeInMainWorld("api", {
   ,
 
   /**
+   * Gets the current employee's full name and initials from the main process.
+   * @param {string} employeeDatabaseTableName Name of the employee database table.
+   * @returns {Promise<{ok: true, data: {fullName: string, initials: string}} | {ok: false, error: {message: string}}>}
+   */
+  getEmployeeAvatarInfo: () =>
+    ipcRenderer.invoke(IPC.SYSTEM_GET_EMPLOYEE_AVATAR_INFO)
+  ,
+
+  /**
+   * Gets the current employee's cached or queried base information.
+   * @returns {Promise<{ok: true, data: {employeePositions: Array, employeePositionIds: Array, employeeName: string, employeeSurname: string, employeeInitials: string}} | {ok: false, error: {message: string}}>}
+   */
+  getAllEmployeeBaseInformation: () =>
+    ipcRenderer.invoke(IPC.SYSTEM_GET_ALL_EMPLOYEE_BASE_INFORMATION),
+
+  /**
    * Opens a validated HTTPS URL in the user's default browser through the main process.
    * @param {string} url URL to open.
    * @returns {Promise<{ok: true} | {ok: false, error: {message: string}}>}
@@ -413,6 +429,15 @@ contextBridge.exposeInMainWorld("api", {
    */
   validateUserPositionRequirementsMod: (employeeDatabaseTableName) => {
     return ipcRenderer.invoke(IPC.VALIDATE_USER_POSITION_REQUIREMENTS_MOD, { employeeDatabaseTableName });
+  },
+
+  /**
+   * Validates whether the current user may modify database tables.
+   * @param {string} employeeDatabaseTableName Name of the employee database table.
+   * @returns {Promise<{ok: true, data: any} | {ok: false, error: {message: string}}>} Standard IPC result.
+   */
+  validateUserDatabaseTablesMod: (employeeDatabaseTableName) => {
+    return ipcRenderer.invoke(IPC.VALIDATE_USER_DATABASE_TABLES_MOD, { employeeDatabaseTableName });
   }
 
 });

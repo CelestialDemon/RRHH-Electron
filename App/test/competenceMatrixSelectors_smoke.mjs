@@ -332,6 +332,9 @@ function makeFixture() {
   tablesStates[DEP_TABLE] = aq.from(requirementRows);
   tablesStates[EMP_TABLE] = aq.from(employeeRows);
   tablesStates[FLEX_TABLE] = aq.from(flexibilityRows);
+  tablesStates[`Init${DEP_TABLE}`] = tablesStates[DEP_TABLE];
+  tablesStates[`Init${EMP_TABLE}`] = tablesStates[EMP_TABLE];
+  tablesStates[`Init${FLEX_TABLE}`] = tablesStates[FLEX_TABLE];
 
   const grid = {
     initialized: true,
@@ -495,7 +498,7 @@ test("competence-matrix selectors cascade plant changes and isolate department c
     grid.data.find(row => row.name === "Flexibility Check")?._id,
     "flexibility-check"
   );
-  assert.equal(tablesStates.op.length, 9);
+  assert.equal(tablesStates.op.length, 10);
   assert.equal(
     tablesStates.op.filter(operation => (
       operation.kind === "set-filter"
@@ -510,6 +513,15 @@ test("competence-matrix selectors cascade plant changes and isolate department c
     )).length,
     3
   );
+  const plantGridCreationOperation = tablesStates.op.find(
+    operation => operation.kind === "create-grid-from-callback"
+  );
+  assert.equal(plantGridCreationOperation.gridId, "matrix");
+  assert.equal(plantGridCreationOperation.payload.containerId, "matrix-container");
+  assert.equal(typeof plantGridCreationOperation.payload.callback, "function");
+  assert.equal(plantGridCreationOperation.payload.args.length, 1);
+  assert.equal(plantGridCreationOperation.payload.args[0].tablesStates, tablesStates);
+  assert.equal(plantGridCreationOperation.payload.standardCallbackReturnFormat, true);
   assert.equal(new Set(tablesStates.op.map(operation => operation.groupId)).size, 1);
 
   const departmentSelectorAfterPlant = document.getElementById("department-selector");
@@ -544,7 +556,20 @@ test("competence-matrix selectors cascade plant changes and isolate department c
   assert.ok(grid.data.every(row => row.name !== "Alice" && row.name !== "Bob"));
   assert.equal(grid.data.find(row => row.name === "Role C")?._id, "position-30");
   assert.equal(grid.data.find(row => row.name === "Cara")?._id, "employee-e3");
-  assert.equal(tablesStates.op.length - operationsBeforeDepartment, 5);
+  assert.equal(tablesStates.op.length - operationsBeforeDepartment, 6);
+  const departmentOperations = tablesStates.op.slice(operationsBeforeDepartment);
+  const departmentGridCreationOperation = departmentOperations.find(
+    operation => operation.kind === "create-grid-from-callback"
+  );
+  assert.ok(departmentGridCreationOperation);
+  assert.equal(
+    departmentGridCreationOperation.groupId,
+    departmentOperations[0].groupId
+  );
+  assert.equal(
+    tablesStates.op.filter(operation => operation.kind === "create-grid-from-callback").length,
+    2
+  );
   assert.equal(
     new Set(
       tablesStates.op.slice(operationsBeforeDepartment)
@@ -566,16 +591,24 @@ test("competence-matrix selectors cascade plant changes and isolate department c
 });
 
 
-test("competence-matrix selectors keep their selection when pending changes are not committed", async () => {
-  const {tablesStates} = makeFixture();
+test("competence-matrix selectors discard pending changes and continue when save is cancelled", async () => {
+  const {grid, tablesStates} = makeFixture();
   let dialogCalls = 0;
+  let dialogArgs;
   window.api = {
-    async showCommitValidationDialog() {
+    async showCommitValidationDialog(...args) {
       dialogCalls += 1;
+      dialogArgs = args;
       return {ok: true, data: false};
     }
   };
-  tablesStates.op.push({kind: "set-cell", tableId: DEP_TABLE});
+  tablesStates.op.push({
+    kind: "set-cell",
+    tableId: DEP_TABLE,
+    groupId: "pending-edit",
+    opId: tablesStates.getOpCounter(),
+    commitable: true
+  });
 
   document.getElementById("department-input").value = "Alpha";
   document.getElementById("department-dropdown").classList.remove("hidden");
@@ -584,7 +617,13 @@ test("competence-matrix selectors keep their selection when pending changes are 
   await new Promise(resolve => setTimeout(resolve, 0));
 
   assert.equal(dialogCalls, 1);
-  assert.equal(document.getElementById("department-input").value, "Alpha");
-  assert.equal(tablesStates.op.length, 1);
-  assert.equal(tablesStates.op[0].kind, "set-cell");
+  assert.deepEqual(dialogArgs, []);
+  assert.equal(document.getElementById("department-input").value, "Beta");
+  assert.equal(
+    tablesStates.op.some(operation => operation.groupId === "pending-edit"),
+    false
+  );
+  assert.deepEqual(activeFilters(tablesStates, DEP_TABLE), {departmentName: "Beta"});
+  assert.equal(grid.dataCalls, 1);
+  assert.ok(grid.data.some(row => row.name === "Bob"));
 });

@@ -167,12 +167,6 @@ function bindPositionCardButtons(department) {
   }
 }
 
-async function loadUserInfo() {
-  const path = "C:/Users/diego.SPLELAP133/Desktop/RRHH/App/config_files/paths.json";
-  const filepaths = await unwrap(window.api.readJSON(path));
-  return unwrap(window.api.readJSON(filepaths?.user_info_path));
-}
-
 async function initializeSharedPage(navigationInfo, cardNavigationInfo = []) {
   try {
     unwrapSync(loadTheme());
@@ -199,15 +193,14 @@ async function initializeSharedPage(navigationInfo, cardNavigationInfo = []) {
   }
 
   try {
-    const userInfo = await loadUserInfo();
-    const { name, surname, initials, position } = userInfo || {};
-    if (![name, surname, initials, position].every(isNonEmptyString)) {
-      console.error("User info is incomplete or invalid. Please check user_info.json");
+    const { position, fullName, initials } = await unwrap(window.api.getEmployeeAvatarInfo());
+    if (![position, fullName, initials].every(isNonEmptyString)) {
+      console.error("Employee avatar information is incomplete or invalid.");
     } else {
       unwrapSync(renderAvatarToElement(
         "user--avatar",
         initials.trim(),
-        `${name.trim()} ${surname.trim()}`,
+        fullName.trim(),
         position.trim(),
       ));
     }

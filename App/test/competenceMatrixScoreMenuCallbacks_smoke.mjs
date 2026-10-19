@@ -103,7 +103,10 @@ globalThis.document = {
 globalThis.window = {
   aq,
   api: {
-    async dbExecute() {
+    async dbExecute(queryParams) {
+      if (/SELECT\s+p\.positionId/i.test(queryParams?.sql ?? "")) {
+        return {ok: true, data: {rows: [{positionId: 10}]}};
+      }
       return {ok: true, data: {rows: [{AUTO_INCREMENT: 20}]}};
     },
   },
@@ -111,6 +114,9 @@ globalThis.window = {
 
 const {onMenuScoreClick} = await import(
   "../src/pages/competenceMatrix/callbacks/score_menu_callbacks.js"
+);
+const {onMenuScoreClick: onGlobalMenuScoreClick} = await import(
+  "../src/pages/competenceMatrixGlobal/callbacks/score_menu_callbacks.js"
 );
 
 
@@ -137,6 +143,7 @@ function makeScoreMenuScenario({
   firstEvaluation = false,
   rowType = "E",
   employeeScore = cellScore,
+  employeePlantCode = "P1",
 } = {}) {
   elementsById.clear();
   rowType = rowType.toUpperCase();
@@ -168,6 +175,8 @@ function makeScoreMenuScenario({
     ? {
         _id: selectedRowId,
         positionId: 10,
+        departmentName: "D1",
+        plantCode: "P1",
         Type: "P",
         name: "Operator A",
         skill_101: cellScore,
@@ -175,6 +184,8 @@ function makeScoreMenuScenario({
     : {
         _id: selectedRowId,
         employeeId: "e1",
+        departmentName: "D1",
+        plantCode: employeePlantCode,
         Type: "E",
         name: "Employee One",
         skill_101: cellScore,
@@ -213,6 +224,8 @@ function makeScoreMenuScenario({
   const employeeOneData = {
     _id: "employee-e1",
     employeeId: "e1",
+    departmentName: "D1",
+    plantCode: employeePlantCode,
     Type: "E",
     name: "Employee One",
     skill_101: employeeScore,
@@ -222,6 +235,8 @@ function makeScoreMenuScenario({
   const employeeTwoData = {
     _id: "employee-e2",
     employeeId: "e2",
+    departmentName: "D1",
+    plantCode: "P1",
     Type: "E",
     name: "Employee Two",
     skill_101: 4,
@@ -289,22 +304,26 @@ function makeScoreMenuScenario({
     {_id: 0, _search: "", positionId: 10, positionName: "Operator A", skillId: 101, skillName: "Skill A", skillGroupId: 1, skillGroup: "Core", requiredScore: 3, departmentId: 1, departmentName: "D1", plantCode: "P1", requiredPeople: 2},
     {_id: 1, _search: "", positionId: 11, positionName: "Operator B", skillId: 101, skillName: "Skill A", skillGroupId: 1, skillGroup: "Core", requiredScore: 3, departmentId: 1, departmentName: "D1", plantCode: "P1", requiredPeople: 2},
     {_id: 2, _search: "", positionId: 12, positionName: "Operator C", skillId: 101, skillName: "Skill A", skillGroupId: 1, skillGroup: "Core", requiredScore: 4, departmentId: 1, departmentName: "D1", plantCode: "P1", requiredPeople: 2},
+    {_id: 3, _search: "", positionId: 20, positionName: "Operator A", skillId: 101, skillName: "Skill A", skillGroupId: 1, skillGroup: "Core", requiredScore: 3, departmentId: 2, departmentName: "D1", plantCode: "P2", requiredPeople: 2},
+    {_id: 4, _search: "", positionId: 22, positionName: "Operator C", skillId: 101, skillName: "Skill A", skillGroupId: 1, skillGroup: "Core", requiredScore: 4, departmentId: 2, departmentName: "D1", plantCode: "P2", requiredPeople: 2},
   ];
+  const employeePositionAId = employeePlantCode === "P2" ? 20 : 10;
+  const employeePositionCId = employeePlantCode === "P2" ? 22 : 12;
   const currentRows = [
-    {_id: 0, _search: "", positionId: 10, positionName: "Operator A", departmentName: "D1", plantCode: "P1", employeeId: "e1", FullName: "Employee One", skillId: 101, skillName: "Skill A", scoreId: firstEvaluation ? null : 5, score: firstEvaluation ? null : employeeScore},
-    {_id: 1, _search: "", positionId: 12, positionName: "Operator C", departmentName: "D1", plantCode: "P1", employeeId: "e1", FullName: "Employee One", skillId: 101, skillName: "Skill A", scoreId: firstEvaluation ? null : 5, score: firstEvaluation ? null : employeeScore},
+    {_id: 0, _search: "", positionId: employeePositionAId, positionName: "Operator A", departmentName: "D1", plantCode: employeePlantCode, employeeId: "e1", FullName: "Employee One", skillId: 101, skillName: "Skill A", scoreId: firstEvaluation ? null : 5, score: firstEvaluation ? null : employeeScore},
+    {_id: 1, _search: "", positionId: employeePositionCId, positionName: "Operator C", departmentName: "D1", plantCode: employeePlantCode, employeeId: "e1", FullName: "Employee One", skillId: 101, skillName: "Skill A", scoreId: firstEvaluation ? null : 5, score: firstEvaluation ? null : employeeScore},
     {_id: 2, _search: "", positionId: 11, positionName: "Operator B", departmentName: "D1", plantCode: "P1", employeeId: "e2", FullName: "Employee Two", skillId: 101, skillName: "Skill A", scoreId: 6, score: 4},
   ];
   const allScoreRows = [
     {_id: 0, _search: "", positionId: 11, positionName: "Operator B", employeeId: "e2", skillId: 101, skillName: "Skill A", scoreId: 6, evaluationDate: new Date("2026-01-01"), evaluatedBy: "manager", comments: null},
   ];
   if (!firstEvaluation) {
-    allScoreRows.push({_id: 1, _search: "", positionId: 10, positionName: "Operator A", employeeId: "e1", skillId: 101, skillName: "Skill A", scoreId: 5, evaluationDate: new Date("2026-01-02"), evaluatedBy: "manager", comments: null});
-    allScoreRows.push({_id: 2, _search: "", positionId: 12, positionName: "Operator C", employeeId: "e1", skillId: 101, skillName: "Skill A", scoreId: 5, evaluationDate: new Date("2026-01-02"), evaluatedBy: "manager", comments: null});
+    allScoreRows.push({_id: 1, _search: "", positionId: employeePositionAId, positionName: "Operator A", employeeId: "e1", skillId: 101, skillName: "Skill A", scoreId: 5, evaluationDate: new Date("2026-01-02"), evaluatedBy: "manager", comments: null});
+    allScoreRows.push({_id: 2, _search: "", positionId: employeePositionCId, positionName: "Operator C", employeeId: "e1", skillId: 101, skillName: "Skill A", scoreId: 5, evaluationDate: new Date("2026-01-02"), evaluatedBy: "manager", comments: null});
   }
   const flexibilityRows = [
-    {_id: 0, _search: "", positionId: 10, positionName: "Operator A", departmentId: 1, departmentName: "D1", plantCode: "P1", employeeId: "e1", FullName: "Employee One", skillId: 101, skillName: "Skill A", requiredScore: 3, requiredPeople: 2, currentScoreId: firstEvaluation ? null : 5, score: firstEvaluation ? null : employeeScore, evaluationDate: null, evaluatedBy: null, comments: null, scoreStatus: firstEvaluation ? "Not evaluated" : "Below requirement"},
-    {_id: 1, _search: "", positionId: 12, positionName: "Operator C", departmentId: 1, departmentName: "D1", plantCode: "P1", employeeId: "e1", FullName: "Employee One", skillId: 101, skillName: "Skill A", requiredScore: 4, requiredPeople: 2, currentScoreId: firstEvaluation ? null : 5, score: firstEvaluation ? null : employeeScore, evaluationDate: null, evaluatedBy: null, comments: null, scoreStatus: firstEvaluation ? "Not evaluated" : "Below requirement"},
+    {_id: 0, _search: "", positionId: employeePositionAId, positionName: "Operator A", departmentId: employeePlantCode === "P2" ? 2 : 1, departmentName: "D1", plantCode: employeePlantCode, employeeId: "e1", FullName: "Employee One", skillId: 101, skillName: "Skill A", requiredScore: 3, requiredPeople: 2, currentScoreId: firstEvaluation ? null : 5, score: firstEvaluation ? null : employeeScore, evaluationDate: null, evaluatedBy: null, comments: null, scoreStatus: firstEvaluation ? "Not evaluated" : "Below requirement"},
+    {_id: 1, _search: "", positionId: employeePositionCId, positionName: "Operator C", departmentId: employeePlantCode === "P2" ? 2 : 1, departmentName: "D1", plantCode: employeePlantCode, employeeId: "e1", FullName: "Employee One", skillId: 101, skillName: "Skill A", requiredScore: 4, requiredPeople: 2, currentScoreId: firstEvaluation ? null : 5, score: firstEvaluation ? null : employeeScore, evaluationDate: null, evaluatedBy: null, comments: null, scoreStatus: firstEvaluation ? "Not evaluated" : "Below requirement"},
     {_id: 2, _search: "", positionId: 11, positionName: "Operator B", departmentId: 1, departmentName: "D1", plantCode: "P1", employeeId: "e2", FullName: "Employee Two", skillId: 101, skillName: "Skill A", requiredScore: 3, requiredPeople: 2, currentScoreId: 6, score: 4, evaluationDate: null, evaluatedBy: null, comments: null, scoreStatus: "Meets requirement"},
   ];
 
@@ -470,6 +489,85 @@ test("position requirement change updates its sources and recalculates flexibili
   assert.ok(groupedOperations.filter(operation => (
     operation.tableId === scenario.ids.flexibility
   )).every(operation => operation.commitable === false));
+});
+
+
+test("global employee score change uses the row plant without a plant selector", async () => {
+  const scenario = makeScoreMenuScenario({
+    cellScore: 2,
+    buttonScore: 4,
+    employeePlantCode: "P2",
+  });
+  delete scenario.context.plantCodeSelectorInputId;
+
+  const result = await onGlobalMenuScoreClick(scenario.event, scenario.context);
+
+  assert.equal(result.ok, true, result.error?.message);
+  assert.equal(scenario.employeeCell.getValue(), 4);
+  assert.equal(scenario.employeeTotalScoreCell.getValue(), 4);
+  assert.equal(scenario.scoreMenuElement.classList.contains("hidden"), true);
+  assert.equal(
+    scenario.tablesStates.op.some(operation => (
+      operation.kind === "set-grid-cell-value"
+      && operation.payload.rowKey === "flexibility-check"
+    )),
+    false
+  );
+  assert.ok(scenario.tablesStates[scenario.ids.currentScores]
+    .objects()
+    .filter(row => row.employeeId === "e1" && row.skillId === 101)
+    .every(row => row.score === 4));
+});
+
+
+test("global position requirement change updates the model without a flexibility row", async () => {
+  const scenario = makeScoreMenuScenario({
+    rowType: "P",
+    cellScore: 3,
+    buttonScore: 1,
+    employeeScore: 2,
+  });
+  delete scenario.context.plantCodeSelectorInputId;
+
+  const originalDbExecute = window.api.dbExecute;
+  window.api.dbExecute = async queryParams => {
+    if (/SELECT\s+p\.positionId/i.test(queryParams?.sql ?? "")) {
+      return {ok: true, data: {rows: [{positionId: 10}, {positionId: 20}]}};
+    }
+    return originalDbExecute(queryParams);
+  };
+  let result;
+  try {
+    result = await onGlobalMenuScoreClick(scenario.event, scenario.context);
+  } finally {
+    window.api.dbExecute = originalDbExecute;
+  }
+
+  assert.equal(result.ok, true, result.error?.message);
+  assert.equal(scenario.employeeCell.getValue(), 1);
+  assert.equal(scenario.employeeRequiredScoreCell.getValue(), 1);
+  assert.equal(scenario.scoreMenuElement.classList.contains("hidden"), true);
+  assert.equal(
+    scenario.tablesStates.op.some(operation => (
+      operation.kind === "set-grid-cell-value"
+      && operation.payload.rowKey === "flexibility-check"
+    )),
+    false
+  );
+  assert.equal(
+    scenario.tablesStates[scenario.ids.requirements]
+      .objects()
+      .find(row => row.positionId === 10 && row.skillId === 101)
+      .requiredScore,
+    1
+  );
+  assert.equal(
+    scenario.tablesStates[scenario.ids.requirements]
+      .objects()
+      .find(row => row.positionId === 20 && row.skillId === 101)
+      .requiredScore,
+    1
+  );
 });
 
 

@@ -553,6 +553,128 @@ export async function onCommitButtonClick1v1(
 
 
 /**
+ * Resolve pending database changes before replacing the current page view.
+ * Uses the same dialog semantics as the return arrow: Accept saves the
+ * pending changes; Cancel discards their complete operation groups and lets
+ * the caller continue with the requested transition.
+ *
+ * @param {Event} e Event that initiated the transition.
+ * @param {Object} tablesStates State containing source tables and operations.
+ * @param {Object} tablesInformation Metadata required when changes are saved.
+ * @returns {Promise<{ok: true, data: {hadPendingChanges: boolean, committed: boolean, discarded: boolean}} |
+ *     {ok: false, error: {message: string}}>} Resolution result.
+ */
+export async function resolvePendingChangesBeforeTransition(
+    e,
+    tablesStates,
+    tablesInformation
+) {
+    const functionName = 'resolvePendingChangesBeforeTransition';
+    const fail = (message) => ({
+        ok: false,
+        error: {message: `Error in [${functionName}]: ${message ?? 'Unknown error.'}`}
+    });
+
+    e?.stopPropagation?.();
+    e?.preventDefault?.();
+
+    if (!isObject(tablesStates) || !Array.isArray(tablesStates.op)) {
+        return fail('tablesStates.op must be an array.');
+    }
+    if (typeof tablesStates.getOpCounter !== 'function') {
+        return fail('tablesStates.getOpCounter must be a function.');
+    }
+    let pendingOperations;
+    try {
+        pendingOperations = unwrapSync(getCommitableOperations(tablesStates.op));
+    } catch (err) {
+        return fail(`Could not read pending changes: ${err?.message ?? 'Unknown error.'}`);
+    }
+
+    if (pendingOperations.length === 0) {
+        return {
+            ok: true,
+            data: {hadPendingChanges: false, committed: false, discarded: false}
+        };
+    }
+
+    if (!isObject(tablesInformation) || !isObject(tablesInformation.tables)) {
+        return fail('tablesInformation.tables must be an object.');
+    }
+
+    let confirmed;
+    try {
+        confirmed = await unwrap(window.api.showCommitValidationDialog());
+    } catch (err) {
+        return fail(`Could not resolve the save confirmation: ${err?.message ?? 'Unknown error.'}`);
+    }
+
+    if (confirmed) {
+        try {
+            await unwrap(commitAllPendingOps(
+                pendingOperations,
+                tablesStates,
+                tablesInformation
+            ));
+        } catch (err) {
+            return fail(`Could not commit pending changes: ${err?.message ?? 'Unknown error.'}`);
+        }
+        return {
+            ok: true,
+            data: {hadPendingChanges: true, committed: true, discarded: false}
+        };
+    }
+
+    const pendingGroupIds = new Set();
+    for (const operation of pendingOperations) {
+        if (!isNonEmptyString(operation?.groupId)) {
+            return fail('Every pending operation must have a non-empty groupId.');
+        }
+        pendingGroupIds.add(operation.groupId.trim());
+    }
+
+    const discardedOperations = tablesStates.op.filter(operation => (
+        isNonEmptyString(operation?.groupId)
+        && pendingGroupIds.has(operation.groupId.trim())
+    ));
+    const affectedTableIds = new Set(
+        discardedOperations
+            .filter(operation => (
+                allMutableOperationTypes.has(operation?.kind)
+                && isNonEmptyString(operation?.tableId)
+            ))
+            .map(operation => operation.tableId.trim())
+    );
+    const previousOperations = [...tablesStates.op];
+    const previousTables = new Map(
+        [...affectedTableIds].map(tableId => [tableId, tablesStates[tableId]])
+    );
+
+    try {
+        tablesStates.op = tablesStates.op.filter(operation => !(
+            isNonEmptyString(operation?.groupId)
+            && pendingGroupIds.has(operation.groupId.trim())
+        ));
+
+        for (const tableId of affectedTableIds) {
+            unwrapSync(updateTableOnTablesStates(tableId, tablesStates));
+        }
+    } catch (err) {
+        tablesStates.op = previousOperations;
+        for (const [tableId, table] of previousTables) {
+            tablesStates[tableId] = table;
+        }
+        return fail(`Could not discard pending changes: ${err?.message ?? 'Unknown error.'}`);
+    }
+
+    return {
+        ok: true,
+        data: {hadPendingChanges: true, committed: false, discarded: true}
+    };
+}
+
+
+/**
  * Function to return to the main page.
  * 
  * Function does not need for input validation cause it is called by a binder.

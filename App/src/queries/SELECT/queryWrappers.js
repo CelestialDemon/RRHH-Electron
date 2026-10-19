@@ -125,6 +125,32 @@ export function getAllEmployeesQueryParams(){
 
 
 /**
+ * Build query params to select employee and position information for a given employee ID.
+ * 
+ * @param {String} employeeId id of the employee we want to request info from.
+ * @returns {{ok: true, data: {sql: String, params: []}} | {ok: false, error: {message: String}}} standard response with SELECT SQL and the employeeId as a parameter.
+ */
+export function getEmployeeAndPositionInformationForEmployeeIdQueryParams(employeeId){
+    const functionName = 'getEmployeeAndPositionInformationForEmployeeIdQueryParams';
+    
+    // validate the employeeId
+    if (!isNonEmptyString(employeeId) && !isNumeric(employeeId)) return fail(functionName, `employeeId must be a valid non-empty string or numeric value`);
+    try{
+        employeeId = !isNumeric(employeeId) ? String(employeeId).trim() : employeeId.trim();
+    }catch(err){
+        return failCatch(functionName, err?.message?? 'Error converting employeeId to valid format string');
+    };
+    
+    // build the SQL payload for the specific employee ID.
+    const queryParams = {sql: queries.getEmployeeAndPositionInformationForEmployeeIdQuery, params: [employeeId]};
+    if (!isValidQueryParams(queryParams)) return fail(functionName, 'queryParams generated do not match the SQL parameter placeholders.');
+
+    return {ok: true, data: queryParams};
+
+}
+
+
+/**
  * Function to build query params for selecting all employee categories.
  * @returns {{ok: true, data: {sql: String, params: []}} | {ok: false, error: {message: String}}} standard response with SELECT SQL and no params.
  */

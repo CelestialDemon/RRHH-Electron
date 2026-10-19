@@ -391,9 +391,139 @@ export function applyGridCellValueMutations(operationBuffer, gridId, registry, h
 };
 
 
+/**
+ * Function to apply the creation of a grid based on the operation buffer that we pass.
+ * Applies one callback-based grid creation operation for the given gridId.
+ * @param {Array<Object>} operationBuffer array with the logged operations.
+ * @param {string} targetGridId Id of the grid to create or destroy.
+ * @param {Object} registry Grid registry exposing destroyGrid(gridId) for undo.
+ * @param {'undo'|'redo'} how Whether to undo or redo the grid creation.
+ *
+ * @returns {Promise<{ok: true} | {ok: false, error: {message: string}}>}
+*/
+export async function applyGridCreation(operationBuffer, targetGridId, registry, how = 'redo'){
+    // define the function name and utility functions for error handling.
+    const functionName = 'applyGridCreation';
+    const fail = (message) => utils.fail(functionName, message);
+    const failCatch = (error) => utils.failCatch(functionName, error?.message ?? 'Unknown error.');
+
+    // validate args
+    if (!Array.isArray(operationBuffer)) return fail('operationBuffer must be an array.');
+    if (!isNonEmptyString(targetGridId)) return fail('targetGridId must be a non-empty string.');
+    if (!isObject(registry)) return fail('registry must be an object.');
+
+    how = typeof how === 'string' ? how.trim().toLowerCase() : how;
+
+    // check that it is a valid how value (either 'undo' or 'redo')
+    if (how !== 'undo' && how !== 'redo') return fail('how must be either "undo" or "redo".');
+
+    // get the operation
+    targetGridId = targetGridId.trim();
+    const operations = operationBuffer.filter(operation => (
+        isObject(operation) &&
+        operation.kind === 'create-grid-from-callback' &&
+        isNonEmptyString(operation.gridId) &&
+        operation.gridId.trim() === targetGridId
+    ));
+    if (operations.length !== 1) {
+        return fail(`Expected exactly one create-grid-from-callback operation for gridId "${targetGridId}", found ${operations.length}.`);
+    }
+
+    // extract the necessary information from the operation
+    const payload = operations[0].payload;
+    if (!isObject(payload)) return fail('operation.payload must be an object.');
+    if (payload.from !== 'callback') return fail('operation.payload.from must be "callback".');
+    if (!isNonEmptyString(payload.containerId)) return fail('operation.payload.containerId must be a non-empty string.');
+    if (typeof payload.callback !== 'function') return fail('operation.payload.callback must be a function.');
+    if (!Array.isArray(payload.args)) return fail('operation.payload.args must be an array.');
+    if (typeof payload.standardCallbackReturnFormat !== 'boolean') {
+        return fail('operation.payload.standardCallbackReturnFormat must be a boolean.');
+    }
+    if (how === 'undo' && typeof registry.destroyGrid !== 'function') {
+        return fail('registry must provide destroyGrid(gridId) to undo grid creation.');
+    }
+
+    try {
+        if (how === 'redo') {
+            const result = payload.callback(...payload.args);
+            if (payload.standardCallbackReturnFormat) {
+                await utils.unwrap(result);
+            } else {
+                await result;
+            }
+        }
+        else {
+            await utils.unwrap(registry.destroyGrid(targetGridId));
+        }
+    } catch (error) {
+        return failCatch(error);
+    }
+    return {ok: true};
+};
+
 
 /**
- * Function to apply columns that we choose to see from the UI. 
+ * Function to apply filters to a grid based on filterInstructions in the operations that applies over specific fields.
+ * @param {Object[]} operationBuffer
+ * @param {string} gridId
+ * @param {Object} registry
+ */
+export function applyGridFilters(operationBuffer, gridId, registry) {
+    const functionName = "applyGridFilters";
+    const fail = (message) => utils.fail(functionName, message);
+    const failCatch = (error) => utils.failCatch(
+        functionName,
+        error?.message ?? 'Unknown error.'
+    );
+
+    if (!Array.isArray(operationBuffer)) return fail("operationBuffer should be an array of operations.");
+    if (!isNonEmptyString(gridId)) return fail("gridId must be a non-empty string.");
+    if (!isObject(registry) || typeof registry.getGrid !== "function") {
+        return fail("registry must provide getGrid(gridId).");
+    }
+
+    gridId = gridId.trim();
+
+    // get the grid
+    let grid;
+    try{
+        grid = utils.unwrapSync(registry.getGrid(gridId));
+        if (!isTabulatorGrid(grid)) return fail(`Grid with id "${gridId}" is not a valid Tabulator grid.`);
+        if (typeof grid.setFilter !== 'function' || typeof grid.clearFilter !== 'function') {
+            return fail('The target grid must provide setFilter() and clearFilter().');
+        }
+    }catch(err){
+        return failCatch(err);
+    };
+
+    let lastFilterOperation;
+    try{
+        lastFilterOperation = utils.unwrapSync(opComputation.computeGridFilters(operationBuffer, gridId));
+        if (!lastFilterOperation || lastFilterOperation.kind === 'clear-grid-filter') {
+            // true also clears Tabulator header filters.
+            grid.clearFilter(true);
+            return {ok: true, data: grid};
+        }
+
+        const {filterInstructions, includeFields} = lastFilterOperation.payload;
+        const instructionEntries = Object.entries(filterInstructions);
+        grid.setFilter((rowData) => instructionEntries.every(([field, values]) => {
+            const containsValue = values.has(rowData?.[field]);
+            return includeFields ? containsValue : !containsValue;
+        }));
+    }catch(err){
+        return failCatch(err);
+    };
+
+    return {ok: true, data: grid};
+}
+
+
+
+
+
+/**
+ * Function to apply columns that we choose to see from the UI.
  * should be handled on a sync try/catch structure
  * @param {Array[object]} operationBuffer Buffer with all the logged operations
  * @param {string} tableId Id of the table we want to get the operations from * 
@@ -498,7 +628,6 @@ export function applyFilters(operationBuffer, tableId, initTable){
     // if all went good, then just return the value.
     return {ok: true, data: viewedTable};
 }
-
 
 /**
  * Function to apply the styles to a grid instance from Tabulator.
@@ -1192,4 +1321,3 @@ export function applyClassOperations(operationBuffer, elementId){
 
     }   
 };
-

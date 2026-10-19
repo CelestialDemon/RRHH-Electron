@@ -2,12 +2,12 @@
 import { reRenderTable, syncFilterInput, syncCheckboxColumnSelector } from "../callbacks/actions/render_callbacks.js";
 import { isNonEmptyString, isObject, resolveElementSpecificOptions } from "./type_utilities.js";
 import { collectBaseTableIdsFromOps } from "./operation_utilities.js";
-import { applyTextContentOperations, updateTableOnTablesStates, applyGridCellValueMutations } from "../operations/application/operation_application.js";
+import { applyTextContentOperations, updateTableOnTablesStates, applyGridCellValueMutations, applyGridCreation, applyGridFilters } from "../operations/application/operation_application.js";
 import * as gridRegistryHelpers from "../callbacks/ui/grid/grid_registry_helpers.js";
 import { initTableUI } from "../callbacks/ui/init_table_ui.js";
 import * as aq_pipelines from "../arquero_pipelines.js";
 
-import { allMutableGridOperationTypes, allMutableOperationTypes } from "../operations/generation/all_operation_types.js";
+import { allGridFilterOperationTypes, allMutableGridOperationTypes, allMutableOperationTypes } from "../operations/generation/all_operation_types.js";
 
 // import modules
 import * as utils from "../utils.js";
@@ -24,13 +24,14 @@ const VALID_CLASS_OPS = new Set(['toggle-class', 'add-class', 'remove-class']);
 const VALID_TEXT_CONTENT_OPS = new Set(['set-text-content', 'remove-text-content']);
 const VALID_FILE_FORMATS = new Set(['csv', 'excel', 'xlsx']);
 const VALID_MUTABLE_GRID_OPS = allMutableGridOperationTypes;
+const VALID_GRID_FILTER_OPS = allGridFilterOperationTypes;
 const VALID_RERENDER_SUPPORTED_OPS = new Set(['set-style', 'remove-style', 'set-filter', 'remove-filter', 'column-filter']);
 const VALID_DATA_SOURCES = new Set(['database', 'file', 'callback']);
 const VALID_FILTER_OPS = new Set(['set-filter', 'remove-filter']);
 const VALID_COLUMN_SELECTOR_OPS = new Set(['column-filter']); 
 const VALID_HISTORY_EVENTS = new Set(['undo', 'redo']);
 const VALID_UI_OPS = new Set([...VALID_CLASS_OPS, ...VALID_TEXT_CONTENT_OPS]);
-
+const VALID_CREATE_GRID_OPS = new Set(['create-grid-from-callback']);
 /*
 Explanation of the operations: 
 As of today, I've got the following operations: 
@@ -226,6 +227,11 @@ export async function historyReRenderingOrchestrator({
     const reRenderOps = nonUIOps.filter(op => VALID_RERENDER_SUPPORTED_OPS.has(op?.kind));
     // get the operations that are direct grid operations
     const mutableGridOps = nonUIOps.filter(op => VALID_MUTABLE_GRID_OPS.has(op?.kind));
+    // get the grid creation operations
+    const createGridOps = nonUIOps.filter(op => VALID_CREATE_GRID_OPS.has(op?.kind));
+    // get grid filter operations. The chunk identifies affected grids; the
+    // current tablesStates.op buffer determines their resulting filter state.
+    const gridFilterOps = nonUIOps.filter(op => VALID_GRID_FILTER_OPS.has(op?.kind));
 
     // handle the data load operations that are in the same group of operations.
     try{
@@ -267,7 +273,18 @@ export async function historyReRenderingOrchestrator({
                 message: `Error caught in [historyReRenderingOrchestrator]: ${err?.message ?? 'Error filtering the operations to analyze the casuistic.'}`
             }
         }
-    };
+    }
+
+    if (how === 'redo' && createGridOps.length > 0) {
+        try {
+            await utils.unwrap(handleOpsWithGridCreation({operations: createGridOps, registry, how}));
+        } catch (err) {
+            return {
+                ok: false,
+                error: {message: `Error caught in [historyReRenderingOrchestrator]: ${err?.message ?? 'Error creating grids from callbacks.'}`}
+            };
+        }
+    }
 
     // handle direct grid operations
     if (mutableGridOps.length > 0) {
@@ -277,6 +294,33 @@ export async function historyReRenderingOrchestrator({
             return {
                 ok: false,
                 error: {message: `Error caught in [historyReRenderingOrchestrator]: ${err?.message ?? 'Error handling the mutable grid operations.'}`}
+            };
+        }
+    }
+
+    if (gridFilterOps.length > 0) {
+        try {
+            utils.unwrapSync(handleOpsWithGridFilterOperations({
+                operations: gridFilterOps,
+                tablesStates,
+                registry,
+                how
+            }));
+        } catch (err) {
+            return {
+                ok: false,
+                error: {message: `Error caught in [historyReRenderingOrchestrator]: ${err?.message ?? 'Error handling grid filter operations.'}`}
+            };
+        }
+    }
+
+    if (how === 'undo' && createGridOps.length > 0) {
+        try {
+            await utils.unwrap(handleOpsWithGridCreation({operations: createGridOps, registry, how}));
+        } catch (err) {
+            return {
+                ok: false,
+                error: {message: `Error caught in [historyReRenderingOrchestrator]: ${err?.message ?? 'Error undoing grid creation.'}`}
             };
         }
     }
@@ -1472,6 +1516,21 @@ export function handleOpsWithUIVisualOperations({
             } else {
                 element.classList.toggle(className);
             }
+
+            // A native checkbox does not derive its checked property from CSS.
+            // Checkbox class operations may opt in to restoring that property
+            // by recording both sides of the state transition in their payload.
+            const checkedState = how === 'undo'
+                ? operation.payload?.previousChecked
+                : operation.payload?.checked;
+            if (
+                typeof HTMLInputElement !== 'undefined'
+                && element instanceof HTMLInputElement
+                && element.type === 'checkbox'
+                && typeof checkedState === 'boolean'
+            ) {
+                element.checked = checkedState;
+            }
         }
 
     }catch(err){
@@ -1485,7 +1544,7 @@ export function handleOpsWithUIVisualOperations({
 
     return {ok: true};
 
-}
+};
 
 
 /**
@@ -1550,6 +1609,124 @@ export function handleOpsWithMutableGridOperations({
             return failCatch(
                 functionName,
                 `Error while processing grid ID "${gridId}": ${err?.message ?? 'Unknown error.'}`
+            );
+        }
+    }
+
+    return {ok: true};
+}
+
+
+/**
+ * Recompute filters for the grids affected by a history chunk.
+ *
+ * On undo, the history callback has already removed the latest group, so the
+ * remaining tablesStates.op buffer is replayed. On redo, the supplied history
+ * chunk is replayed and its last matching grid-filter operation wins.
+ *
+ * @param {object} param0
+ * @param {Array<object>} param0.operations Grid-filter history chunk.
+ * @param {object} param0.tablesStates State containing the current op buffer.
+ * @param {object} param0.registry Grid registry exposing getGrid(gridId).
+ * @param {'undo'|'redo'} [param0.how='redo'] History direction.
+ * @returns {{ok: true} | {ok: false, error: {message: string}}}
+ */
+export function handleOpsWithGridFilterOperations({
+    operations,
+    tablesStates,
+    registry,
+    how = 'redo'
+} = {}) {
+    const functionName = 'handleOpsWithGridFilterOperations';
+    const fail = (message) => utils.fail(functionName, message);
+    const failCatch = (error) => utils.failCatch(
+        functionName,
+        error?.message ?? 'Unknown error.'
+    );
+
+    if (!Array.isArray(operations)) return fail('"operations" must be an array.');
+    if (operations.length === 0) return {ok: true};
+    if (!isObject(tablesStates) || !Array.isArray(tablesStates.op)) {
+        return fail('"tablesStates.op" must be an array.');
+    }
+    if (!isObject(registry) || typeof registry.getGrid !== 'function') {
+        return fail('"registry.getGrid" must be a function.');
+    }
+
+    how = isNonEmptyString(how) ? how.trim().toLowerCase() : how;
+    if (!VALID_HISTORY_EVENTS.has(how)) {
+        return fail('"how" must be either "undo" or "redo".');
+    }
+
+    const affectedGridIds = new Set();
+    for (const operation of operations) {
+        if (!isObject(operation) || !VALID_GRID_FILTER_OPS.has(operation.kind)) {
+            return fail('Every operation must be a grid-filter operation.');
+        }
+        if (!isNonEmptyString(operation.gridId)) {
+            return fail('Every grid-filter operation must have a non-empty "gridId".');
+        }
+        affectedGridIds.add(operation.gridId.trim());
+    }
+
+    const operationBuffer = how === 'undo' ? tablesStates.op : operations;
+
+    for (const gridId of affectedGridIds) {
+        try {
+            utils.unwrapSync(applyGridFilters(operationBuffer, gridId, registry));
+        } catch (err) {
+            return failCatch(err);
+        }
+    }
+
+    return {ok: true};
+};
+
+
+/**
+ * Apply or undo callback-generated grids in history order.
+ *
+ * @param {object} param0
+ * @param {Array<object>} param0.operations Grid creation operations from one history group.
+ * @param {object} param0.registry Grid registry exposing destroyGrid(gridId).
+ * @param {'undo'|'redo'} [param0.how='undo'] History direction.
+ * @returns {{ok: true} | {ok: false, error: {message: string}}}
+ */
+export async function handleOpsWithGridCreation({
+    operations,
+    registry,
+    how = 'undo'
+} = {}) {
+    const functionName = 'handleOpsWithGridCreation';
+    const fail = utils.fail;
+    const failCatch = utils.failCatch;
+
+    if (!Array.isArray(operations)) return fail(functionName, '"operations" must be an array.');
+    if (operations.length === 0) return {ok: true};
+    if (!isObject(registry)) return fail(functionName, '"registry" must be an object.');
+
+    how = isNonEmptyString(how) ? how.trim().toLowerCase() : how;
+    if (!VALID_HISTORY_EVENTS.has(how)) {
+        return fail(functionName, '"how" must be either "undo" or "redo".');
+    }
+
+    const operationsToApply = how === 'undo' ? [...operations].reverse() : operations;
+    for (const operation of operationsToApply) {
+        if (!isObject(operation) || !VALID_CREATE_GRID_OPS.has(operation.kind)) {
+            return fail(functionName, 'Every operation must be a callback grid creation operation.');
+        }
+        if (!isNonEmptyString(operation.gridId)) {
+            return fail(functionName, 'Every grid creation operation must have a non-empty "gridId".');
+        }
+
+        try {
+            await utils.unwrap(
+                applyGridCreation([operation], operation.gridId, registry, how)
+            );
+        } catch (err) {
+            return failCatch(
+                functionName,
+                `Error processing grid "${operation.gridId}": ${err?.message ?? 'Unknown error.'}`
             );
         }
     }

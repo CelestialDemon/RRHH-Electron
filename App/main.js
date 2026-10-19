@@ -12,6 +12,9 @@ import * as fs from 'fs/promises';
 import * as microsoftGraph from './main/ipcHandlers/MicrosoftGraph.js';
 import { createGraphClient } from './main/ipcHandlers/MicrosoftGraph.js';
 import { Client as MicrosoftGraphClientConstructor } from '@microsoft/microsoft-graph-client';
+import { 
+  getEmployeeAndPositionInformationForEmployeeIdQueryParams
+} from "./src/queries/SELECT/queryWrappers.js";
 
 globalThis.locationValidation = locationValidation;
 
@@ -31,6 +34,8 @@ const fail = (functionName, msg) => ({ok: false, error: {message: `Error in [${f
 let sharepointAccessResult;
 let username;
 let employeeId;
+let employeeName, employeeSurname, employeePositions, employeeInitials, employeePositionIds;
+// employeePositionIds and employeePositions should be arrays because they can have more than one.
 let appInfo;
 let microsoftGraphClient;
 let microsoftGraphInitializationPromise;
@@ -154,7 +159,9 @@ function normalizeMicrosoftGraphFilePath(filePath) {
 const ACCESS_TOKEN_EXPIRY_SKEW_MS = 60_000;
 const MICROSOFT_GRAPH_SIMPLE_UPLOAD_MAX_BYTES = 250 * 1024 * 1024;
 
+// estos son los accesos permitidos para modificar ciertas funcionalidades dentro de la aplicación.
 const ALLOWED_EMPLOYEEIDS_TO_MOD_POSITION_REEQUIREMENTS = new Set(['1/0087', '1/0002', '1/0013']);
+const ALLOWED_EMPLOYEEIDS_TO_MOD_DATABASE_TABLES = new Set(['1/0087', '1/0002', '1/0013']);
 
 /**
  * Unwraps the app's standard sync result shape or throws its error message.
@@ -403,8 +410,100 @@ async function getEmployeeIdFromUsername(employeeDatabaseTableName) {
   } catch (err) {
     return failCatch(functionName, err?.message ?? "Unknown error.");
   }
+}; 
+
+
+/**
+ * Function to get all the base information of a user based on the employee ID.
+ * @returns {Promise<{ok: true, data: {employeePositions: string[], employeePositionIds: Array, employeeName: string, employeeSurname: string, employeeInitials: string}} | {ok: false, error: {message: string}}>} The base information of the employee, or an error if not found.
+ */
+async function getAllEmployeeBaseInformation() {
+  const functionName = 'getAllEmployeeBaseInformation';
+  
+  // get the employee ID for the user
+  try{
+    if (!isNonEmptyString(employeeId)) {
+      employeeId = await unwrap(getEmployeeIdFromUsername('employees'));
+    };
+  } catch (err) {
+    return failCatch(functionName, err?.message ?? "Unknown error.");
+  }; 
+
+  if (
+    !Array.isArray(employeePositions)
+    || !Array.isArray(employeePositionIds)
+    || !isNonEmptyString(employeeName)
+    || !isNonEmptyString(employeeSurname)
+    || !isNonEmptyString(employeeInitials)
+  ) {
+    try {
+      const queryParams = unwrapSync(getEmployeeAndPositionInformationForEmployeeIdQueryParams(employeeId));
+      const result = await db.executeMySQL(conn, queryParams, true);
+      const rows = result?.rows;
+
+      if (!Array.isArray(rows) || rows.length === 0) {
+        return fail(functionName, "No employee found for the given employeeId.");
+      }
+
+      const row = rows[0];
+      if (!isNonEmptyString(row?.Name) || !isNonEmptyString(row?.Surname)) {
+        return fail(functionName, "The employee record does not contain a valid Name or Surname.");
+      }
+
+      employeeName = row.Name.trim();
+      employeeSurname = row.Surname.trim();
+      employeeInitials = `${employeeName.charAt(0)}${employeeSurname.charAt(0)}`.toUpperCase();
+
+      const positionNames = new Set();
+      const positionIds = new Set();
+      for (const employeeRow of rows) {
+        const names = Array.isArray(employeeRow?.positionName) ? employeeRow.positionName : [employeeRow?.positionName];
+        const ids = Array.isArray(employeeRow?.positionId) ? employeeRow.positionId : [employeeRow?.positionId];
+        for (const name of names) {
+          if (isNonEmptyString(name)) positionNames.add(name.trim());
+        }
+        for (const id of ids) {
+          if (id !== null && id !== undefined && id !== "") positionIds.add(id);
+        }
+      }
+      employeePositions = Array.from(positionNames);
+      employeePositionIds = Array.from(positionIds);
+    } catch (err) {
+      return failCatch(functionName, err?.message ?? "Unknown error.");
+    }
+  }
+
+  return {
+    ok: true,
+    data: { employeePositions, employeePositionIds, employeeName, employeeSurname, employeeInitials },
+  };
 }
 
+
+/**
+ * Gets the current employee's avatar details from the shared base-information lookup.
+ * @returns {Promise<{ok: true, data: {position: string | null, fullName: string, avatar: string, initials: string}} | {ok: false, error: {message: string}}>}
+ */
+async function getUserAvatarInfo() {
+  const functionName = "getUserAvatarInfo";
+
+  try {
+    const employeeInfo = await unwrap(getAllEmployeeBaseInformation());
+    const fullName = `${employeeInfo.employeeName} ${employeeInfo.employeeSurname}`;
+    const avatar = employeeInfo.employeeInitials;
+    return {
+      ok: true,
+      data: {
+        position: employeeInfo.employeePositions[0] ?? null,
+        fullName,
+        avatar,
+        initials: avatar,
+      },
+    };
+  } catch (err) {
+    return failCatch(functionName, err?.message ?? "Unknown error.");
+  }
+}
 
 // JSON with specific paths read to get database_info.
 const paths = file.readFileSyncJSON(String.raw`C:\Users\diego.SPLELAP133\Desktop\RRHH\App\config_files\paths.json`);
@@ -523,6 +622,19 @@ ipcMain.handle(IPC.SYSTEM_GET_EMPLOYEEID, async (_event, args) => {
 
   return {ok: true, data: employeeId};
 });
+
+
+/** 
+ * Function to get the full name and initials of the current employee.
+ * @returns {Promise<{ok: true, data: {fullName: string, initials: string}} | {ok: false, error: {message: string}}>} The full name and initials of the employee, or an error if not found.
+ */
+ipcMain.handle(IPC.SYSTEM_GET_EMPLOYEE_AVATAR_INFO, async () => await getUserAvatarInfo());
+
+/**
+ * Returns cached or queried base information for the current employee.
+ * @returns {Promise<{ok: true, data: {employeePositions: string[], employeePositionIds: Array, employeeName: string, employeeSurname: string, employeeInitials: string}} | {ok: false, error: {message: string}}>}
+ */
+ipcMain.handle(IPC.SYSTEM_GET_ALL_EMPLOYEE_BASE_INFORMATION, async () => await getAllEmployeeBaseInformation());
 
 
 /**
@@ -1268,6 +1380,37 @@ ipcMain.handle(IPC.VALIDATE_USER_POSITION_REQUIREMENTS_MOD, async (_event, args)
   return {
     ok: true, 
     data: ALLOWED_EMPLOYEEIDS_TO_MOD_POSITION_REEQUIREMENTS.has(userId)
+  };
+
+});
+
+
+/** 
+ * IPC handler to validate user database tables modification permissions.
+ * Expects an object with the employeeDatabaseTableName.
+ */
+ipcMain.handle(IPC.VALIDATE_USER_DATABASE_TABLES_MOD, async (_event, args) => {
+
+  const fail = (message) => ({ ok: false, error: { message: `Error in [IPC.VALIDATE_USER_DATABASE_TABLES_MOD]: ${message ?? 'Unknown Error'}` } });
+  const failCatch = (message) => ({ ok: false, error: { message: `Error caught in [IPC.VALIDATE_USER_DATABASE_TABLES_MOD]: ${message ?? 'Unknown Error'}` } });
+
+  let {
+    employeeDatabaseTableName 
+  } = args || {};
+
+  if (!isNonEmptyString(employeeDatabaseTableName)) return fail("employeeDatabaseTableName must be a non-empty string."); 
+
+  let userId;
+  try {
+    userId = await unwrap(getEmployeeIdFromUsername(employeeDatabaseTableName.trim()));
+    if (!isNonEmptyString(userId)) return fail('Invalid user ID retrieved from the username.');
+  } catch (err) {
+    return failCatch(err.message?? 'Error getting user ID from the username in the database table');
+  }
+
+  return {
+    ok: true, 
+    data: ALLOWED_EMPLOYEEIDS_TO_MOD_DATABASE_TABLES.has(userId)
   };
 
 });

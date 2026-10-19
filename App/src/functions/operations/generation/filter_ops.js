@@ -131,7 +131,7 @@ export function makeRemoveFilterOp(groupId, opId, targetTableId, field = "_searc
  * @param {string} groupId Id of the group of inserted operations (used to keep the operation atomic x operations in 1 for undo or redo).
  * @param {string} targetTableId Id of the table we are going to apply the transformations to.
  * @param {Array} columnList List with the columns that we want to see. 
- * @returns 
+ * @returns
  */
 export function makeColumnFilterOp(groupId, opId, targetTableId, columnList){
 

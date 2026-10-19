@@ -27,6 +27,8 @@ const IPC = {
     CONFIRM_COMMIT_OP: "confirm-commit-op",
     SYSTEM_GET_USERNAME: "system:getUsername",
     SYSTEM_GET_EMPLOYEEID: "system:getEmployeeId",
+    SYSTEM_GET_EMPLOYEE_AVATAR_INFO: "system:getEmployeeAvatarInfo",
+    SYSTEM_GET_ALL_EMPLOYEE_BASE_INFORMATION: "system:getAllEmployeeBaseInformation",
     OPEN_EXTERNAL: "system:open-external",
     GET_FILE_BYTE_SIZE: "file:getByteSize",
     INIT_MICROSOFT_GRAPH_CLIENT: "microsoft-graph:initialize",
@@ -36,7 +38,8 @@ const IPC = {
     CREATE_MICROSOFT_GRAPH_UPLOAD_SESSION_FOR_DRIVE_ITEM: "microsoft-graph:create-upload-session-for-drive-item",
     GET_MICROSOFT_GRAPH_DRIVE_ITEMS_BY_SITE: "microsoft-graph:get-drive-items-by-site",
     GET_MICROSOFT_GRAPH_DRIVE_BY_LOCATION: "microsoft-graph:get-    drive-by-location",
-        VALIDATE_USER_POSITION_REQUIREMENTS_MOD: "user:validate-position-requirements-mod"
+        VALIDATE_USER_POSITION_REQUIREMENTS_MOD: "user:validate-position-requirements-mod",
+        VALIDATE_USER_DATABASE_TABLES_MOD: "user:validate-database-tables-mod"
     };
 
 module.exports = {IPC}; 

@@ -16,12 +16,15 @@ export const allOperationTypes = new Set([
     'load-table-from-cfg',
     'load-table-from-query',
     'load-table-from-callback',
+    'create-grid-from-callback',
     'upload-table', 
     'download-table',
     'toggle-class',
     'remove-class',
     'add-class',
-    'set-grid-cell-value'
+    'set-grid-cell-value',
+    'set-grid-filter',
+    'clear-grid-filter'
 ]);
 
 
@@ -35,6 +38,12 @@ export const allMutableOperationTypes = new Set([
 
 export const allMutableGridOperationTypes = new Set([
     'set-grid-cell-value'
+]);
+
+
+export const allGridFilterOperationTypes = new Set([
+    'set-grid-filter',
+    'clear-grid-filter'
 ]);
 
 
@@ -65,4 +74,3 @@ export const allStyleOperationTypes = new Set([
 ]);
 
 // NOTE: I could subgroup them all, but for the moment i don't find it necessary.
-

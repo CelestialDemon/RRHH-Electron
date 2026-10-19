@@ -441,6 +441,7 @@ export function filterTableByColumn(aqTable, statementFilter, columnName) {
 
 /**
  * Filter an Arquero table by exact matches across multiple columns in a single pass.
+ * Array values match any listed value; filters on separate columns are combined with AND.
  *
  * @param {aq.Table} aqTable The table to filter.
  * @param {object} columnFilters Plain object where key=columnName and value=exact value to match.
@@ -460,18 +461,22 @@ export function filterTableByColumns(aqTable, columnFilters) {
       col.trim().length > 0 &&
       tableCols.has(col.trim()) &&
       value != null &&
-      String(value).trim() !== ""
+      (Array.isArray(value) || String(value).trim() !== "")
     ))
     .map(([col, value]) => [col.trim(), value]);
 
   if (activeFilters.length === 0) return aqTable;
 
-  // columnFilters is an array that contains []
   return aqTable.filter(
     aq.escape(d => {
       for (const [col, expected] of activeFilters) {
         const cell = d[col];
-        if (cell == null || cell !== expected) return false;
+        if (cell == null) return false;
+        if (Array.isArray(expected)) {
+          if (expected.length === 0 || !expected.includes(cell)) return false;
+        } else if (cell !== expected) {
+          return false;
+        }
       }
       return true;
     })

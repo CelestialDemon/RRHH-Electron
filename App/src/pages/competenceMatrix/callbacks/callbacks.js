@@ -20,8 +20,8 @@ import { bindGridBehaviors } from "../../../functions/callbacks/tables/grid_bind
 import { bindFieldInput } from "../../../functions/binders/field_input_binders.js";
 import { applyFilterOperations } from "../../../functions/operations/application/operation_application.js";
 import { makeSetCellFilterToTargetTableOp } from "../../../functions/operations/generation/filter_ops.js";
-import { getCommitableOperations } from "../../../functions/utilities/operation_utilities.js";
-import { onClickCommitAllOps } from "../../../functions/callbacks/actions/commit_callbacks.js";
+import { makeGridCreationOperationFromCallback } from "../../../functions/operations/generation/grid_ops.js";
+import { resolvePendingChangesBeforeTransition } from "../../../functions/callbacks/actions/commit_callbacks.js";
 import {
     makeLogTextContentOp,
     makeRemoveTextContentOp
@@ -553,39 +553,19 @@ function restoreDepartmentSelector(context, previousSelector) {
 
 
 async function commitPendingOperationsBeforeSelection(e, context, functionName) {
-    let commitableOperations;
     try {
-        commitableOperations = utils.unwrapSync(getCommitableOperations(context.tablesStates.op));
+        await utils.unwrap(resolvePendingChangesBeforeTransition(
+            e,
+            context.tablesStates,
+            context.bindingContext.tablesInformation
+        ));
+        return {ok: true, data: true};
     } catch (err) {
-        return failFor(functionName, `Could not read pending operations: ${err?.message ?? "Unknown error"}`);
+        return failFor(
+            functionName,
+            `Could not resolve pending operations: ${err?.message ?? "Unknown error"}`
+        );
     }
-
-    if (commitableOperations.length === 0) return {ok: true, data: true};
-
-    const commitResult = await onClickCommitAllOps(
-        e,
-        context.tablesStates,
-        context.bindingContext.tablesInformation,
-        context.bindingContext.tableData
-    );
-    if (!commitResult?.ok) return commitResult;
-
-    try {
-        const remainingOperations = utils.unwrapSync(getCommitableOperations(context.tablesStates.op));
-        return {ok: true, data: remainingOperations.length === 0};
-    } catch (err) {
-        return failFor(functionName, `Could not verify pending operations: ${err?.message ?? "Unknown error"}`);
-    }
-}
-
-
-function restoreCancelledSelection(input, previousValue, tablesStates, operationStart) {
-    setTimeout(() => {
-        input.value = previousValue;
-        input.dataset.value = previousValue;
-        input.dataset.displayValue = previousValue;
-        tablesStates.op.splice(operationStart);
-    }, 0);
 }
 
 
@@ -617,13 +597,8 @@ export async function onClickPlantCodeFieldInputSelectorsSubMenu(e, context, gro
     const previousPlantCode = plantInput.value.trim();
     if (newPlantCode === previousPlantCode) return {ok: true};
 
-    const selectionOperationStart = ctx.tablesStates.op.length;
     const canChangeSelection = await commitPendingOperationsBeforeSelection(e, ctx, functionName);
     if (!canChangeSelection.ok) return canChangeSelection;
-    if (!canChangeSelection.data) {
-        restoreCancelledSelection(plantInput, previousPlantCode, ctx.tablesStates, selectionOperationStart);
-        return {ok: true};
-    }
 
     const plantDepartmentTable = aqPipelines.filterTableByColumns(
         ctx.tablesStates[ctx.depTableName],
@@ -683,7 +658,20 @@ export async function onClickPlantCodeFieldInputSelectorsSubMenu(e, context, gro
             )));
         }
 
+        const gridCreationOperation = makeGridCreationOperationFromCallback(
+            groupId,
+            ctx.tablesStates.getOpCounter(),
+            ctx.competenceMatrixGridName,
+            ctx.competenceMatrixContainerId,
+            renderFilteredCompetenceMatrix,
+            [ctx]
+        );
+        if (!isObject(gridCreationOperation)) {
+            throw new Error("Could not create the competence-matrix grid operation.");
+        }
+
         await utils.unwrap(renderFilteredCompetenceMatrix(ctx));
+        ctx.tablesStates.op.push(gridCreationOperation);
         return {ok: true};
     } catch (err) {
         ctx.tablesStates.op.splice(operationStart);
@@ -715,25 +703,28 @@ export async function onClickDepartmentNameFieldInputSelectorsSubMenu(e, context
     const previousDepartmentName = departmentInput.value.trim();
     if (newDepartmentName === previousDepartmentName) return {ok: true};
 
-    const selectionOperationStart = ctx.tablesStates.op.length;
     const canChangeSelection = await commitPendingOperationsBeforeSelection(e, ctx, functionName);
     if (!canChangeSelection.ok) return canChangeSelection;
-    if (!canChangeSelection.data) {
-        restoreCancelledSelection(
-            departmentInput,
-            previousDepartmentName,
-            ctx.tablesStates,
-            selectionOperationStart
-        );
-        return {ok: true};
-    }
 
     const operationStart = ctx.tablesStates.op.length;
     try {
         ctx.tablesStates.op.push(...utils.unwrapSync(makeExactFilterOperations(
             ctx, DEPARTMENT_NAME_FIELD, newDepartmentName, groupId
         )));
+        const gridCreationOperation = makeGridCreationOperationFromCallback(
+            groupId,
+            ctx.tablesStates.getOpCounter(),
+            ctx.competenceMatrixGridName,
+            ctx.competenceMatrixContainerId,
+            renderFilteredCompetenceMatrix,
+            [ctx]
+        );
+        if (!isObject(gridCreationOperation)) {
+            throw new Error("Could not create the competence-matrix grid operation.");
+        }
+
         await utils.unwrap(renderFilteredCompetenceMatrix(ctx));
+        ctx.tablesStates.op.push(gridCreationOperation);
         return {ok: true};
     } catch (err) {
         ctx.tablesStates.op.splice(operationStart);

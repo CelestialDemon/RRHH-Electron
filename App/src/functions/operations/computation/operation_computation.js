@@ -2526,7 +2526,7 @@ export function computeInverseGridCellValueSet(operationBuffer, targetGridId) {
  * Generates an object that will carry the columname and the value we will filter by. 
  * @param {Array[object]} operationBuffer Buffer with all the logged operations
  * @param {string} targetTableId Id of the table we want to get the operations from
- * 
+ *
  * 
  * @returns {{ok: true, data: Object} || {ok: false, error: {message: String}}} standard response format.
  */
@@ -2564,6 +2564,77 @@ export function computeFilters(operationBuffer, targetTableId){
 
   // return the ok statement with the computed filters.
   return {ok: true, data: filters};
+
+}
+
+
+/**
+ * Function to compute the filters for a specific grid based on the logged operations.
+ *
+ * Returns the last set-grid-filter or clear-grid-filter operation for a grid,
+ * because each operation replaces the grid's previous filter state.
+ *
+ *
+ * @param {Array[object]} operationBuffer Buffer with all the logged operations
+ * @param {string} targetGridId Id of the grid we want to get the operations from
+ * @returns {{ok: true, data: Object} || {ok: false, error: {message: String}}} standard response format.
+ */
+export function computeGridFilters(operationBuffer, targetGridId){
+  const functionName = "computeGridFilters";
+  const fail = (message) => ({
+    ok: false,
+    error: {message: `Error in [${functionName}]: ${message ?? "Unknown error."}`}
+  });
+
+  if (!Array.isArray(operationBuffer)) return fail("operationBuffer should be an array of operations.");
+  if (typeof targetGridId !== "string" || targetGridId.trim().length === 0) {
+    return fail("targetGridId must be a non-empty string.");
+  }
+
+  targetGridId = targetGridId.trim();
+  let lastOperation;
+
+  for (const operation of operationBuffer) {
+    if (!operation || typeof operation !== "object" || Array.isArray(operation)) continue;
+    if (operation.kind !== 'set-grid-filter' && operation.kind !== 'clear-grid-filter') continue;
+
+    if (typeof operation.gridId !== "string" || operation.gridId.trim().length === 0) {
+      return fail("operation.gridId must be a non-empty string.");
+    }
+    if (operation.gridId.trim() !== targetGridId) continue;
+
+    if (operation.kind === 'set-grid-filter') {
+      const payload = operation.payload;
+      if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+        return fail("set-grid-filter operation payload must be an object.");
+      }
+      if (typeof payload.includeFields !== "boolean") {
+        return fail("payload.includeFields must be a boolean.");
+      }
+
+      const instructions = payload.filterInstructions;
+      if (!instructions || typeof instructions !== "object" || Array.isArray(instructions)) {
+        return fail("payload.filterInstructions must be an object.");
+      }
+
+      const instructionEntries = Object.entries(instructions);
+      if (instructionEntries.length === 0) {
+        return fail("payload.filterInstructions must contain at least one field.");
+      }
+      for (const [field, values] of instructionEntries) {
+        if (field.trim().length === 0) {
+          return fail("Every filter instruction field must be a non-empty string.");
+        }
+        if (!(values instanceof Set)) {
+          return fail(`Filter instruction for field "${field}" must be a Set.`);
+        }
+      }
+    }
+
+    lastOperation = operation;
+  }
+
+  return {ok: true, data: lastOperation};
 
 }
 
