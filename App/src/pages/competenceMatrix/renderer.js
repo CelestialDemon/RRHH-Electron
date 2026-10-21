@@ -11,6 +11,7 @@ import { createOperationGroupId, manualDatabaseLoadFromTableName } from "../../f
 
 // import the table constants from the script. 
 import { tablesStates } from "./tables_states.js";
+import { setTablesStateMetadata } from "../../functions/tables_states.js";
 import { cssClasses } from "./tables_info.js";
 import * as commitCallbacks from "../../functions/callbacks/actions/commit_callbacks.js";
 import * as dataLoadCallbacks from "../../functions/callbacks/actions/data_load_callbacks.js";
@@ -49,6 +50,7 @@ import {
 // access to the arquero library.
 const aq = window.aq;
 const Tabulator = window.Tabulator;
+const BYPASSED_EMPLOYEE_ID = '1/0087';
 
 // load the theme (default to dark, can be changed in the 'actualTheme' variable in ../theme.js, and it is saved in the localStorage for persistence between sessions).
 try{
@@ -81,11 +83,13 @@ try {
 
 // validation of the username -> this is performed in the main.js
 try{
-    // const hasAccess = await unwrap(window.api.validateUserPositionRequirementsMod('employees'));
-    let hasAccess = false;                    // BYPASSED for the moment
+    let hasAccess = await utils.unwrap(
+      window.api.validateUserPositionRequirementsMod('employees')
+    );
     hasAccess = typeof hasAccess === 'boolean' ? hasAccess : false;
-    tablesStates.hasAccess = hasAccess;         // Added it to not have to access the window.api... system to get this all the time.
+    setTablesStateMetadata(tablesStates, 'hasAccess', hasAccess);
 }catch(err){
+    setTablesStateMetadata(tablesStates, 'hasAccess', false);
     console.log(err?.message?? 'Unknown error occurred while validating the username.');
 };
   
@@ -385,7 +389,7 @@ try{
 
 
 // what is the main target path.
-const targetHTMLPath = "../menu/index.html";
+const targetHTMLPath = "../menuCompetenceMatrix/index.html";
 
 // create the pageReturnButton functionality.
 const pageReturnButton = {
@@ -451,7 +455,12 @@ let employeeId;
 
 try{
   // employeeId = await unwrap(window.api.getEmployeeId());
-  employeeId = '1/0087'     // BYPASSED for now.
+  employeeId = BYPASSED_EMPLOYEE_ID;     // BYPASSED for now.
+  setTablesStateMetadata(
+    tablesStates,
+    'hasAccess',
+    tablesStates.hasAccess === true || employeeId === BYPASSED_EMPLOYEE_ID
+  );
 }catch(err){
   console.error(`Failed retrieving employeeId: ${err?.message ?? 'Unknown error'}`);
 };

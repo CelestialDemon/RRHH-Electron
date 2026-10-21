@@ -949,8 +949,32 @@ export async function onDoubleClickEmployeeRenderGraphPopUp(
     // get the row elements both of the position and the employee
     let positionSkills, employeeSkills, skillNames;
     try{
-        const positionRow = grid.getRow(rowPositionId);
-        if (!positionRow) throw new Error(`Position row "${rowPositionId}" was not found.`);
+        let positionRow = grid.getRow(rowPositionId);
+
+        // The global matrix uses one plant as the representative position
+        // model while showing employees from every plant. Equivalent positions
+        // can therefore have different source IDs. If the employee's
+        // plant-specific row is absent, use the displayed position with the
+        // same name.
+        if (!positionRow && typeof grid.getData === 'function') {
+            const normalizedPositionName = selectedPositionName.trim().toLowerCase();
+            const displayedPosition = grid.getData().find(candidate => (
+                String(candidate?.Type ?? '').trim().toUpperCase() === 'P'
+                && isNonEmptyString(candidate?.name)
+                && candidate.name.trim().toLowerCase() === normalizedPositionName
+                && isNonEmptyString(candidate?._id)
+            ));
+
+            if (displayedPosition) {
+                positionRow = grid.getRow(displayedPosition._id.trim());
+            }
+        }
+
+        if (!positionRow) {
+            throw new Error(
+                `No displayed position row was found for "${selectedPositionName}" (${selectedPositionId}).`
+            );
+        }
 
         const positionCells = positionRow.getCells();
         const employeeCells = row.getCells();

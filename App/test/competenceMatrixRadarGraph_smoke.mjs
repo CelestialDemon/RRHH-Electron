@@ -105,6 +105,9 @@ const {
   recreateActiveRadarGraphForTheme,
 } = await import("../src/pages/competenceMatrix/graphs/callbacks.js");
 const {
+  onDoubleClickEmployeeRenderGraphPopUp: onDoubleClickGlobalEmployeeRenderGraphPopUp,
+} = await import("../src/pages/competenceMatrixGlobal/graphs/callbacks.js");
+const {
   generateGraphIndexForRegistry,
   getEmployeeIdFromFormattedIndex,
 } = await import("../src/pages/competenceMatrix/graphs/helpers.js");
@@ -264,4 +267,91 @@ test("radar graph identifiers preserve non-numeric employee ids", () => {
     generateGraphIndexForRegistry("1/0087", 10, "radar").data,
     "1/0087_10_radar",
   );
+});
+
+
+test("global radar graph uses the displayed equivalent position from the representative plant", async () => {
+  popup.classList.add("hidden");
+  graphHost.clientWidth = 800;
+  graphHost.clientHeight = 480;
+
+  const positionRow = {
+    getCells: () => [
+      makeSkillCell("name", "Name", () => "Quality Specialist"),
+      makeSkillCell("skill_101", "Safety", () => 4),
+    ],
+  };
+  const employeeData = {
+    _id: "employee-2/0042",
+    employeeId: "2/0042",
+    Type: "E",
+    name: "Global Employee",
+  };
+  const employeeRow = {
+    getIndex: () => employeeData._id,
+    getData: () => employeeData,
+    getCells: () => [
+      makeSkillCell("name", "Name", () => employeeData.name),
+      makeSkillCell("skill_101", "Safety", () => 3),
+    ],
+  };
+  const grid = {
+    element: new FakeElement("competenceMatrix"),
+    setData() {},
+    destroy() {},
+    getData() {
+      return [{
+        _id: "position-10",
+        positionId: 10,
+        Type: "P",
+        name: "Quality Specialist",
+      }];
+    },
+    getRow(rowId) {
+      return rowId === "position-10" ? positionRow : null;
+    },
+  };
+  const tablesStates = {
+    op: [],
+    opCounter: 0,
+    flexibility: aq.from([{
+      employeeId: "2/0042",
+      departmentName: "Quality",
+      positionId: 20,
+      positionName: "Quality Specialist",
+    }]),
+    getOpCounter() {
+      return this.opCounter++;
+    },
+  };
+  const context = {
+    dtSupervisedPositionEmployeesFlexibilityCheckTableId: "flexibility",
+    departmentNameSelectorInputId: departmentInput.id,
+    gridId: "competenceMatrix",
+    graphPopupContainerId: popup.id,
+    graphContainerId: graphHost.id,
+    graphSkillMapId: graphSkillMap.id,
+    graphPopupTitleId: graphTitle.id,
+    registry: {getGrid: () => ({ok: true, data: grid})},
+    graphRegistry: makeGraphRegistry(),
+    tablesStates,
+  };
+  const cell = {
+    getRow: () => employeeRow,
+    getField: () => "name",
+  };
+
+  const result = await onDoubleClickGlobalEmployeeRenderGraphPopUp(
+    [{target: {closest: () => null}}, cell],
+    context,
+  );
+
+  assert.equal(result.ok, true, result.error?.message);
+  assert.equal(popup.classList.contains("hidden"), false);
+  assert.equal(
+    graphTitle.textContent,
+    "Quality Specialist - Global Employee - 2/0042",
+  );
+  assert.deepEqual(currentGraph.options.at(-1).series[0].data[0].value, [4]);
+  assert.deepEqual(currentGraph.options.at(-1).series[0].data[1].value, [3]);
 });

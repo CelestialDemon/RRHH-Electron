@@ -1,3 +1,5 @@
+import { validateDatabaseTablesManagementAccess } from "../../functions/callbacks/actions/menu_callbacks.js";
+
 export const navigationInfo = [
     {
         sidebarElementId: "home--button",
@@ -9,7 +11,8 @@ export const navigationInfo = [
         sidebarElementId: "management-manager--button",
         sidebarContainerId: "sidebarContainer",
         contentContainerId: "contentContainer",
-        targetURL: "../../pages/menuDBTableManagement/index.html"    
+        targetURL: "../../pages/menuDBTableManagement/index.html",
+        accessCallback: validateDatabaseTablesManagementAccess
     }, 
     {
         sidebarElementId: "position-requirements-manager--button",

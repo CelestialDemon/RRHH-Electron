@@ -161,7 +161,7 @@ const MICROSOFT_GRAPH_SIMPLE_UPLOAD_MAX_BYTES = 250 * 1024 * 1024;
 
 // estos son los accesos permitidos para modificar ciertas funcionalidades dentro de la aplicación.
 const ALLOWED_EMPLOYEEIDS_TO_MOD_POSITION_REEQUIREMENTS = new Set(['1/0087', '1/0002', '1/0013']);
-const ALLOWED_EMPLOYEEIDS_TO_MOD_DATABASE_TABLES = new Set(['1/0087', '1/0002', '1/0013']);
+const ALLOWED_EMPLOYEEIDS_TO_MOD_DATABASE_TABLES = new Set(['1/0002', '1/0013', '1/0087']);
 
 /**
  * Unwraps the app's standard sync result shape or throws its error message.
@@ -1369,7 +1369,7 @@ ipcMain.handle(IPC.VALIDATE_USER_POSITION_REQUIREMENTS_MOD, async (_event, args)
   // get the current user id 
   let userId;
   try{
-    userId = await unwrap(window.api.getEmployeeIdFromUsername()); // Replace with actual logic to get the current user ID.
+    userId = await unwrap(getEmployeeIdFromUsername(employeeDatabaseTableName.trim()));
     if (!isNonEmptyString(userId)) return fail('Invalid user ID retrieved from the username.');
   
   }catch(err){

@@ -78,6 +78,32 @@ export function createTablesStates({ tableIds = [] } = {}) {
 
 
 /**
+ * Store page metadata without including it in table-state reset loops.
+ * Values such as access permissions describe the active page session rather
+ * than a loaded table and must survive refresh/commit resets.
+ * @param {object} state tables-state object.
+ * @param {string} key metadata property name.
+ * @param {*} value metadata value.
+ * @returns {object} the same state object.
+ */
+export function setTablesStateMetadata(state, key, value) {
+  if (!isObject(state)) throw new TypeError("state must be an object");
+  if (typeof key !== "string" || key.trim().length === 0) {
+    throw new TypeError("key must be a non-empty string");
+  }
+
+  Object.defineProperty(state, key.trim(), {
+    configurable: true,
+    enumerable: false,
+    writable: true,
+    value,
+  });
+
+  return state;
+}
+
+
+/**
  * Function to reset the tableStates variable. 
  * @param {object} state The current state object to reset.
  * @returns {void}

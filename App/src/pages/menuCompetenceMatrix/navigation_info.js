@@ -9,6 +9,8 @@
  * If there is no cardId but there is a sidebar element:
  *  -> Shows SPA content and and also modifies the sidebar (highlight the actual SPA section).
  */
+import { validateDatabaseTablesManagementAccess } from "../../functions/callbacks/actions/menu_callbacks.js";
+
 export const navigationInfo = [
     // sidebar element and card menu element that show a contentId and hides previous content. 
     // {
@@ -41,7 +43,8 @@ export const navigationInfo = [
         sidebarElementId: "management-manager--button",
         sidebarContainerId: "sidebarContainer",
         contentContainerId: "contentContainer",
-        targetURL: "../../pages/menuDBTableManagement/index.html"    
+        targetURL: "../../pages/menuDBTableManagement/index.html",
+        accessCallback: validateDatabaseTablesManagementAccess
     }, 
     
     // sidebar element and card menu element that show a contentId and hides previous content. 

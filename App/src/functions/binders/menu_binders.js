@@ -172,20 +172,36 @@ export function bindSidebarElementToURL(sidebarContainerId, contentContainerId, 
             sidebarElementId, 
             targetURL
         } = navItem;
+        const accessCallback = navItem.accessCallback;
+        const accessCallbackArgs = navItem.accessCallbackArgs ?? [];
 
         // validate them
         if (!isNonEmptyString(sidebarElementId)) return fail("sidebarElementId must be a non-empty string.");
         if (!isNonEmptyString(targetURL)) return fail("targetURL must be a non-empty string.");
+        if (accessCallback != null && typeof accessCallback !== "function") return fail(`accessCallback must be a function for sidebarElementId "${sidebarElementId}".`);
+        if (!Array.isArray(accessCallbackArgs)) return fail(`accessCallbackArgs must be an array for sidebarElementId "${sidebarElementId}".`);
         
         // get the sidebar element and validate it
         const sidebarElement = document.getElementById(sidebarElementId);
         if (!sidebarElement || !(sidebarElement instanceof HTMLElement)) return fail(`No HTML element found with id "${sidebarElementId}".`);
 
         // bind the redirect to the new URL to the sidebar element
-        sidebarElement.addEventListener('click', (e) => {
-            const callbackResult = onClickRedirectCardItem(e, targetURL);
-            if (!callbackResult?.ok) {
-                console.error(callbackResult?.error?.message ?? `Error in [${functionName}] callback execution.`);
+        sidebarElement.addEventListener('click', async (e) => {
+            try {
+                if (accessCallback) {
+                    const callbackResult = await accessCallback(e, ...accessCallbackArgs);
+                    if (typeof callbackResult !== "boolean") {
+                        throw new Error(`accessCallback must return true or false for sidebarElementId "${sidebarElementId}".`);
+                    }
+                    if (callbackResult === false) return;
+                }
+
+                const redirectResult = onClickRedirectCardItem(e, targetURL);
+                if (!redirectResult?.ok) {
+                    console.error(redirectResult?.error?.message ?? `Error in [${functionName}] callback execution.`);
+                }
+            } catch (err) {
+                console.error(`Error in [${functionName}] callback execution: ${err?.message ?? "Unknown error."}`);
             }
         }, false);
     }; 
@@ -248,10 +264,20 @@ export function bindCardMenuElements(sidebarContainerId, contentContainerId, nav
             }
         };
     };
+    const getCardAccessCallbackConfig = (navItem, cardId) => {
+        const accessCallback = navItem?.accessCallback;
+        if (accessCallback == null) return {ok: true, data: null};
+        if (typeof accessCallback !== "function") return fail(`accessCallback must be a function for cardId "${cardId}".`);
+
+        const accessCallbackArgs = navItem.accessCallbackArgs ?? [];
+        if (!Array.isArray(accessCallbackArgs)) return fail(`accessCallbackArgs must be an array for cardId "${cardId}".`);
+
+        return {ok: true, data: {accessCallback, accessCallbackArgs}};
+    };
 
     const runCardCallback = async (e, callbackConfig) => {
         if (!callbackConfig) return;
-        await unwrapEventListenerCallback(callbackConfig.callback(e, ...callbackConfig.callbackArgs));
+        return await unwrapEventListenerCallback(callbackConfig.callback(e, ...callbackConfig.callbackArgs));
     };
 
     // validate the types
@@ -282,7 +308,7 @@ export function bindCardMenuElements(sidebarContainerId, contentContainerId, nav
         if (!navItem || typeof navItem !== "object") return false;
         const matchesContainers = navItem.sidebarContainerId === sidebarContainerId && navItem.contentContainerId === contentContainerId;
         const hasRedirectCard = Boolean(navItem.targetURL && navItem.cardId);
-        const hasCallbackCard = Boolean(navItem.cardId && navItem.callback != null);
+        const hasCallbackCard = Boolean(navItem.cardId && (navItem.callback != null || navItem.accessCallback != null));
         return matchesContainers || hasRedirectCard || hasCallbackCard;
     }); // we also want to include the items that are just redirects or callbacks, since they also need to be bound even if they don't have the sidebarContainerId and contentContainerId.
 
@@ -328,6 +354,9 @@ export function bindCardMenuElements(sidebarContainerId, contentContainerId, nav
             const callbackConfigResult = getCardCallbackConfig(navItem, cardId);
             if (!callbackConfigResult?.ok) return callbackConfigResult;
             const callbackConfig = callbackConfigResult.data;
+            const accessCallbackConfigResult = getCardAccessCallbackConfig(navItem, cardId);
+            if (!accessCallbackConfigResult?.ok) return accessCallbackConfigResult;
+            const accessCallbackConfig = accessCallbackConfigResult.data;
 
             // if redirect, just check the URL, apply the callback to the cardId and thats it.
             if (isRedirect){
@@ -341,6 +370,14 @@ export function bindCardMenuElements(sidebarContainerId, contentContainerId, nav
                 // apply the callback
                 cardElement.addEventListener('click', async (e) => {
                     try{
+                        if (accessCallbackConfig) {
+                            const accessResult = await accessCallbackConfig.accessCallback(e, ...accessCallbackConfig.accessCallbackArgs);
+                            if (typeof accessResult !== "boolean") {
+                                throw new Error(`accessCallback must return true or false for cardId "${cardId}".`);
+                            }
+                            if (!accessResult) return;
+                        }
+
                         await runCardCallback(e, callbackConfig);
                         unwrapSync(onClickRedirectCardItem(e, targetURL)); 
                     // possible logger implementation.
@@ -411,4 +448,3 @@ export function bindCardMenuElements(sidebarContainerId, contentContainerId, nav
 
     return {ok: true};
 };
-

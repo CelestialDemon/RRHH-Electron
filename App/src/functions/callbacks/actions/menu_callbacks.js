@@ -7,6 +7,15 @@ import {isNumeric, isString, isNonEmptyString, isObject} from "../../utilities/t
 import {makeToggleClassOp, makeRemoveClassOp} from "../../operations/generation/class_ops.js"; 
 import {makeLogTextContentOp, makeRemoveTextContentOp} from "../../operations/generation/visual_ops.js";
 
+export async function validateDatabaseTablesManagementAccess() {
+    const result = await window.api.validateUserDatabaseTablesMod("employees");
+    if (!result?.ok) {
+        console.error(result?.error?.message ?? "Could not validate database tables management access.");
+        return false;
+    }
+
+    return result.data === true;
+}
 
 /**
  * Callback to toggle the 'selected' (selectClassName) class to the navigation item clicked. 
