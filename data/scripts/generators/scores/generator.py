@@ -63,7 +63,7 @@ def restructure_score_dataframe(base_columns, new_df, employee_df):
 
 def main():
     # path to the data folder
-    folderpath = r"C:\Users\diego.SPLELAP133\Desktop\github\RRHH\data\scripts\generators\scores"
+    folderpath = Path(__file__).resolve().parent
     employeeFilepath = os.path.join(folderpath, "EMPLOYEEDATA.xlsx")
 
     # read the employee data 

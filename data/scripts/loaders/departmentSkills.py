@@ -10,11 +10,11 @@ from helpers.DBHelper import DB, generateDynamicQuery
 from helpers.dataframes import remove_duplicates_by_subset as remove
     
 # path of the excel folder
-FILE_DIR = r"C:\Users\diego.SPLELAP133\Desktop\github\RRHH\data\excels"
+FILE_DIR = Path(__file__).resolve().parents[3] / "data" / "excels"
 
 # database information
 database_info = {
-    'database': 'RRHH',
+    'database': 'newdatabase',
     'password': 'root',
     'host': '127.0.0.1',
     'user': 'root',

@@ -1,0 +1,42 @@
+Added the microsoft graph implementation.
+
+Added the main\ipcHandlers\MicrosoftGraph.js file to create and use
+the clients for the ips.
+Added the corresponding main.js functionaties for the API.
+
+# Please enter the commit message for your changes. Lines starting
+# with '#' will be ignored, and an empty message aborts the commit.
+#
+# On branch main
+# Your branch is ahead of 'origin/main' by 9 commits.
+#   (use "git push" to publish your local commits)
+#
+# Changes to be committed:
+#	modified:   config_files/user_info.json
+#	modified:   main.js
+#	modified:   main/ipcHandlers/FileHandler.js
+#	modified:   main/ipcHandlers/MSALAuth.js
+#	new file:   main/ipcHandlers/MicrosoftGraph.js
+#	modified:   package-lock.json
+#	modified:   package.json
+#	modified:   preload/data.cjs
+#	modified:   preload/preload.cjs
+#	modified:   src/functions/utilities/type_utilities.js
+#	modified:   src/pages/departmentLinkSkills/renderer.js
+#	modified:   src/pages/plants/renderer.js
+#	new file:   test/ipcHandlers/FileByteSize_smoke.mjs
+#	new file:   test/ipcHandlers/MicrosoftGraphPreload_smoke.cjs
+#	new file:   test/ipcHandlers/MicrosoftGraph_smoke.mjs
+#
+# Changes not staged for commit:
+#	modified:   ../data/powerBI/rrhh.pbix
+#
+# Untracked files:
+#	../AGENT_CODEBASE_GUIDE.md
+#	"../Data/COMPETENCIAS DE PUESTOS ESPA\303\221A.xlsm"
+#	../Data/DatabaseInsertionScripts/
+#	../Data/matriz de polivalencia CALIDAD ZLATE.xlsm
+#	../Data/puestos.zip
+#	../Data/tables.xlsx
+#	../Puestos/
+#

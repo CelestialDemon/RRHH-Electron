@@ -13,7 +13,19 @@ from helpers.generics import get_common_list_values, get_uncommon_list_values
 def get_position_id(positions_df: pd.DataFrame, filtering_instructions: dict):
     df = positions_df.copy()
     df = filter_by_field(df, filtering_instructions)
-    
+
+    if len(df) == 0:
+        fallback_instructions = {
+            'plantCode': filtering_instructions['plantCode'],
+            'positionName': filtering_instructions['positionName'],
+        }
+        df = filter_by_field(positions_df.copy(), fallback_instructions)
+        if len(df) == 1:
+            print(
+                "Using position match without department: "
+                f"{fallback_instructions}"
+            )
+
     if (len(df) == 0):
         raise ValueError(f"No position found for filtering instructions: {filtering_instructions}")
     if (len(df) > 1):
@@ -87,15 +99,18 @@ def restructure_position_requirements_dataframe(base_columns, new_df):
 
 def main():
     # path to the data folder
-    folderpath = r"C:\Users\diego.SPLELAP133\Desktop\github\RRHH\data\scripts\generators\positionRequirements"
+    folderpath = os.path.dirname(os.path.abspath(__file__))
     positionsFilepath = os.path.join(folderpath, "POSITIONS.xlsx")
 
     # read the employee data 
     positions = pd.read_excel(positionsFilepath)
+    positions.columns = positions.columns.str.strip()
+    for column in ['positionName', 'plantCode', 'departmentName']:
+        positions.loc[:, column] = positions[column].astype(str).str.strip()
     print(positions)
 
     # plant that we want to recalculate to get the tables from 
-    plantCodes = ['DEFTAESP', 'Group']
+    plantCodes = ['DEFTAESP', 'Group', '2100', '6000', 'GNM', '7000' ]
 
     # dictionary to rename the file name to the real department name
     file_rename_dict = {
@@ -112,8 +127,8 @@ def main():
         'ENGINEERING': 'Project Engineering', 
         'PROJECT_ENGINEERING': 'Project Engineering',
         'HR': 'HR', 
-        'PLANT_ENGINEERING': 'Plant Engineering', 
-        'OPERATIONS_PLANT_ENGINEERING': 'Operations Plant Engineering',
+        'PLANT_ENGINEERING': 'Production', 
+        'OPERATIONS_PLANT_ENGINEERING': 'Production',
         'OPERATIONS_MANAGER': 'Operations Management', 
         'PRODUCTION': 'Production', 
         'TOOLING': 'Tooling', 
@@ -134,7 +149,12 @@ def main():
         # get the folderpath 
         plantFolderPath = os.path.join(folderpath, plantCode)
         # get all the filenames in the folder
-        filenames = os.listdir(plantFolderPath)
+        filenames = [
+            filename
+            for filename in os.listdir(plantFolderPath)
+            if filename.endswith('.xlsx')
+            and not filename.startswith('POSITION_REQUIRED_SCORES_')
+        ]
         
         # re-structured dataframes
         restructured_dfs = []
@@ -144,6 +164,8 @@ def main():
             filepath = os.path.join(plantFolderPath, filename)
             # read the excel file
             new_df = pd.read_excel(filepath)
+            new_df.columns = new_df.columns.str.strip()
+            new_df = new_df.rename(columns={'Operations Management': 'Operations Manager'})
             # get the department name from the file_rename_dict
             departmentName = file_rename_dict.get(filename.replace('.xlsx', ''))
 
